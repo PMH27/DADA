@@ -1,0 +1,36 @@
+# Motor determinista de veredictes: toleràncies configurables. Cap LLM hi intervé.
+version: 1
+
+# Indicadors de tipus «rate» (taxes en %): diferència ABSOLUTA en punts percentuals (pp)
+rate:
+  exact_abs: 0.15      # <= això: Verdader (cobreix l'arrodoniment: 10,9 vs 10,85)
+  imprecise_abs: 1.0   # <= això: Dada imprecisa; per sobre: Enganyós
+
+# Indicadors de tipus «level» (poblacions, imports): diferència RELATIVA
+level:
+  exact_rel: 0.02      # <= 2%: Verdader
+  imprecise_rel: 0.10  # <= 10%: Dada imprecisa; per sobre: Enganyós
+
+# «uns / aproximadament / casi»: es compara amb una tolerància més àmplia
+approx_factor: 2.5     # multiplica la tolerància exacta (rate: 0,15 -> 0,375 pp; level: 2% -> 5%)
+
+# Si la xifra és certa però falta context (període o territori no indicats), el veredicte és «Falta context».
+downgrade_true_without_period: true
+downgrade_true_with_assumed_territory: true
+
+# Normes (BOE/DOGC): data de la disposició
+norm:
+  date_exact: Verdader        # data coincident
+  date_same_year: Dada imprecisa
+  date_other_year: Enganyós
+
+# Confiança (0-1) per etiqueta i supervisió humana
+confidence:
+  Verdader: 0.9
+  "Dada imprecisa": 0.75
+  Enganyós: 0.8
+  "Falta context": 0.6
+  "No verificable": 0.3
+penalty_llm_engine: 0.15        # un LLM ha intervingut en classificar/extreure (augmenta la incertesa)
+penalty_incomplete_slots: 0.15  # falten camps (p. ex. sense període)
+review_below: 0.6               # confiança per sota => «cal revisió humana»

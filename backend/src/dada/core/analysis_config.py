@@ -61,6 +61,38 @@ class BlindspotConfig(BaseModel):
     thresholds: BlindspotThresholds = Field(default_factory=BlindspotThresholds)
 
 
+class RateRules(BaseModel):
+    exact_abs: float = 0.15
+    imprecise_abs: float = 1.0
+
+
+class LevelRules(BaseModel):
+    exact_rel: float = 0.02
+    imprecise_rel: float = 0.10
+
+
+class NormRules(BaseModel):
+    date_exact: str = "Verdader"
+    date_same_year: str = "Dada imprecisa"
+    date_other_year: str = "Enganyós"
+
+
+class VerdictRules(BaseModel):
+    version: int = 1
+    rate: RateRules = RateRules()
+    level: LevelRules = LevelRules()
+    approx_factor: float = 2.5
+    downgrade_true_without_period: bool = True
+    downgrade_true_with_assumed_territory: bool = True
+    norm: NormRules = NormRules()
+    confidence: dict[str, float] = {
+        "Verdader": 0.9, "Dada imprecisa": 0.75, "Enganyós": 0.8, "Falta context": 0.6, "No verificable": 0.3,
+    }
+    penalty_llm_engine: float = 0.15
+    penalty_incomplete_slots: float = 0.15
+    review_below: float = 0.6
+
+
 def _load(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
@@ -78,6 +110,15 @@ def _clustering(config_dir: str) -> ClusteringConfig:
 @lru_cache
 def _blindspot(config_dir: str) -> BlindspotConfig:
     return BlindspotConfig.model_validate(_load(Path(config_dir) / "blindspot.yaml"))
+
+
+@lru_cache
+def _verdict_rules(config_dir: str) -> VerdictRules:
+    return VerdictRules.model_validate(_load(Path(config_dir) / "verdict_rules.yaml"))
+
+
+def verdict_rules() -> VerdictRules:
+    return _verdict_rules(str(get_settings().config_dir))
 
 
 def framing_config() -> FramingConfig:

@@ -1,11 +1,13 @@
 {
-  "_nota": "DADES OFICIALS SIMULADES (mode demo). No són dades reals de l'INE, Idescat, Eurostat ni del Banc d'Espanya. Els connectors reals (Bloc 3) consultaran les APIs oficials.",
+  "_nota": "DADES OFICIALS SIMULADES (mode demo). Els valors són inventats: no són dades reals de l'INE, Idescat, Eurostat ni del Banc d'Espanya. En mode live, els connectors consulten les APIs oficials.",
   "simulated": true,
-  "series": [
-    {"source": "ine", "series_id": "SIM.EPA.TASA_PARO.ES", "name": "Taxa d'atur (Espanya)", "unit": "%", "territory": "Espanya", "url": "https://www.ine.es/", "points": [{"period": "2026T2", "value": 11.4}, {"period": "2026T3", "value": 10.9}]},
-    {"source": "idescat", "series_id": "SIM.EPA.TASA_PARO.CAT", "name": "Taxa d'atur (Catalunya)", "unit": "%", "territory": "Catalunya", "url": "https://www.idescat.cat/", "points": [{"period": "2026T2", "value": 9.1}, {"period": "2026T3", "value": 8.7}]},
-    {"source": "eurostat", "series_id": "SIM.UNE_RT_M.EU27", "name": "Taxa d'atur (UE-27)", "unit": "%", "territory": "UE-27", "url": "https://ec.europa.eu/eurostat", "points": [{"period": "2026-09", "value": 5.9}]},
-    {"source": "ine", "series_id": "SIM.IPC.VAR_ANUAL.ES", "name": "IPC, variació anual (Espanya)", "unit": "%", "territory": "Espanya", "url": "https://www.ine.es/", "points": [{"period": "2026-09", "value": 2.6}, {"period": "2026-10", "value": 2.4}]},
-    {"source": "bde", "series_id": "SIM.DEUDA_PUBLICA.ES", "name": "Deute públic (% del PIB)", "unit": "% PIB", "territory": "Espanya", "url": "https://www.bde.es/", "points": [{"period": "2026T2", "value": 101.2}]}
-  ]
+  "series": {
+    "atur_espanya": [["2026T1", 11.8], ["2026T2", 11.4], ["2026T3", 10.9]],
+    "ipc_espanya": [["2026-08", 2.7], ["2026-09", 2.6], ["2026-10", 2.4]],
+    "poblacio_espanya": [["2026T1", 49698699], ["2026T2", 49805419], ["2026T3", 49935642]],
+    "atur_ue": [["2026-08", 6.0], ["2026-09", 5.9], ["2026-10", 5.9]],
+    "deute_public_espanya": [["2025T4", 101.9], ["2026T1", 101.6], ["2026T2", 101.2]],
+    "poblacio_catalunya": [["2024", 8012000], ["2025", 8124000]],
+    "atur_catalunya": [["2026T1", 9.4], ["2026T2", 9.1], ["2026T3", 8.7]]
+  }
 }

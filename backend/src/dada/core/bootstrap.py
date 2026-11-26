@@ -11,6 +11,7 @@ from dada.modules.press.analysis import process_articles
 from dada.modules.press.catalog import load_outlet_configs, sync_outlets
 from dada.modules.press.ingestion import FixtureSource, ingest_all, rebase_demo_dates
 from dada.modules.trackrecord.fixtures import load_actor_fixtures
+from dada.modules.trackrecord.service import detect_contradictions
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ def bootstrap(force_demo_data: bool = False) -> dict:
             if force_demo_data or not has_actors:
                 result["actors"] = load_actor_fixtures(session, settings.fixtures_dir)
             result["rebased_dates"] = rebase_demo_dates(session, settings.fixtures_dir)
-        result["processing"] = process_articles(session)  # clustering + framing dels articles nous
+        result["processing"] = process_articles(session)
+        result["contradictions"] = detect_contradictions(session)  # només marca parells «pendent de revisió humana»  # clustering + framing dels articles nous
     log.info("Bootstrap complet (mode=%s): %s", settings.dada_mode, result)
     return result

@@ -1,0 +1,85 @@
+# Catàleg d'indicadors: relaciona (mètrica + territori) amb una sèrie OFICIAL.
+# Només es poden verificar afirmacions sobre indicadors d'aquest catàleg; la resta són «No verificable».
+# `live: false` = sense endpoint real verificat: només funciona amb fixtures (mode demo).
+# Endpoints verificats el 2026-11-26 (veure docs/adr/0006-connectors-oficials.md).
+indicators:
+  - id: atur_espanya
+    name: Taxa d'atur (EPA), total nacional
+    metric: atur
+    territory: Espanya
+    source: ine
+    series_id: EPA815
+    unit: "%"
+    kind: rate
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=EPA815&c=2
+
+  - id: ipc_espanya
+    name: IPC, variació anual de l'índex general (nacional)
+    metric: ipc
+    territory: Espanya
+    source: ine
+    series_id: IPC251856
+    unit: "%"
+    kind: rate
+    frequency: monthly
+    human_url: https://www.ine.es/consul/serie.do?s=IPC251856&c=2
+
+  - id: poblacio_espanya
+    name: Població resident (Estadística Continua de Població), total nacional
+    metric: poblacio
+    territory: Espanya
+    source: ine
+    series_id: ECP320
+    unit: persones
+    kind: level
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=ECP320&c=2
+
+  - id: atur_ue
+    name: Taxa d'atur mensual, UE-27 (desestacionalitzada)
+    metric: atur
+    territory: UE-27
+    source: eurostat
+    series_id: une_rt_m
+    params: {geo: EU27_2020, sex: T, age: TOTAL, unit: PC_ACT, s_adj: SA}
+    unit: "%"
+    kind: rate
+    frequency: monthly
+    human_url: https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table
+
+  - id: deute_public_espanya
+    name: Deute públic segons el PDE (% del PIB), total AAPP
+    metric: deute_public
+    territory: Espanya
+    source: bde
+    series_id: DTNPDE2010_P0000P_PS_APU
+    unit: "% PIB"
+    kind: rate
+    frequency: quarterly
+    human_url: https://www.bde.es/webbe/es/estadisticas/
+
+  - id: poblacio_catalunya
+    name: Població de Catalunya (Cens de població anual, Idescat)
+    metric: poblacio
+    territory: Catalunya
+    source: idescat
+    series_id: f171
+    params: {id: "09", scheme: ca}
+    unit: persones
+    kind: level
+    frequency: annual
+    human_url: https://www.idescat.cat/emex/?lang=ca
+
+  - id: atur_catalunya
+    name: Taxa d'atur (EPA), Catalunya
+    metric: atur
+    territory: Catalunya
+    source: idescat
+    series_id: SIM-EPA-CAT
+    unit: "%"
+    kind: rate
+    frequency: quarterly
+    human_url: https://www.idescat.cat/indicadors/?lang=ca
+    live: false
+    note: L'API d'indicadors d'Idescat retornava error 503 en verificar-la; sense endpoint real, només demo.

@@ -205,3 +205,189 @@ export const AXIS_LABEL: Record<string, string> = {
   esquerra_dreta: "Esquerra ↔ Dreta",
   nacional: "Centralisme ↔ Sobiranisme",
 };
+
+// --- Verificador, hemeroteca i transparència (Bloc 3) ---
+
+export type VerdictLabel = "Verdader" | "Enganyós" | "Falta context" | "Dada imprecisa" | "No verificable";
+
+export interface VerdictSource {
+  source: string;
+  source_name: string;
+  series_id: string;
+  human_url: string;
+  api_url: string;
+  queried_at: string;
+  simulated: boolean;
+  from_cache: boolean;
+  stale: boolean;
+}
+
+export interface VerdictCheck {
+  name: string;
+  passed: boolean | null;
+  detail: string;
+}
+
+export interface Verdict {
+  label: VerdictLabel;
+  rationale: string;
+  confidence: number;
+  needs_review: boolean;
+  claimed_value: number | null;
+  official_value: number | null;
+  official_period: string | null;
+  unit: string | null;
+  difference: number | null;
+  difference_kind: string | null;
+  rule: string;
+  checks: VerdictCheck[];
+  sources: VerdictSource[];
+  ai_assisted: boolean;
+}
+
+export interface ClaimReport {
+  claim_id: number;
+  segment_id: number;
+  text: string;
+  kind: "factual" | "opinion" | "unknown";
+  check_worthy: boolean;
+  classification_confidence: number;
+  reasons: string[];
+  engine: string;
+  slots: Record<string, unknown> | null;
+  indicator_id: string | null;
+  verdict: Verdict | null;
+}
+
+export interface VerificationReport {
+  mode: "demo" | "live";
+  provider: string;
+  language: string | null;
+  segments: number;
+  claims: ClaimReport[];
+  counts: Record<string, number>;
+  disclaimer: string;
+}
+
+export interface ClaimSummary {
+  claim_id: number;
+  text: string;
+  kind: string;
+  label: VerdictLabel | null;
+  confidence: number | null;
+  needs_review: boolean | null;
+  official_period: string | null;
+  simulated: boolean;
+  created_at: string;
+}
+
+export interface ClaimDetail {
+  claim_id: number;
+  text: string;
+  kind: string;
+  check_worthy: boolean;
+  slots: Record<string, unknown>;
+  segment_text: string;
+  language: string | null;
+  source_type: string;
+  created_at: string;
+  label: VerdictLabel | null;
+  confidence: number | null;
+  needs_review: boolean | null;
+  rationale: string | null;
+  details: {
+    match?: string;
+    indicator?: string;
+    indicator_name?: string;
+    series_points?: { period: string; value: number }[];
+    checks?: VerdictCheck[];
+    sources?: VerdictSource[];
+    rule?: string;
+    unit?: string | null;
+    official_period?: string | null;
+    candidates?: { identifier: string; title: string; date: string; source: string; url: string }[];
+  };
+  evidence: { source: string; series_id: string; value: number | null; unit: string | null; period: string | null; url: string; queried_at: string; simulated: boolean }[];
+  rules: { rate: { exact_abs: number; imprecise_abs: number }; level: { exact_rel: number; imprecise_rel: number }; approx_factor: number };
+  disclaimer: string;
+}
+
+export interface StatementOut {
+  id: number;
+  kind: "statement" | "vote";
+  text: string;
+  topic: string | null;
+  said_at: string;
+  vote: string | null;
+  source: string | null;
+  source_url: string | null;
+  is_synthetic: boolean;
+}
+
+export interface ActorSummary {
+  slug: string;
+  name: string;
+  role: string | null;
+  party: string | null;
+  is_synthetic: boolean;
+  statements: number;
+  votes: number;
+  pending: number;
+  confirmed: number;
+}
+
+export interface ContradictionOut {
+  id: number;
+  actor_slug: string;
+  actor_name: string;
+  status: "pendent_revisio" | "confirmada" | "descartada";
+  confidence: number;
+  topic_overlap: number;
+  engine: string;
+  earlier: StatementOut;
+  later: StatementOut;
+  reviewer: string | null;
+  reviewed_at: string | null;
+  note: string | null;
+  notice: string;
+}
+
+export interface ActorDetail {
+  actor: ActorSummary;
+  timeline: StatementOut[];
+  contradictions: ContradictionOut[];
+}
+
+export interface SearchHit {
+  actor_slug: string;
+  actor_name: string;
+  snippet: string;
+  statement: StatementOut;
+}
+
+export interface Overview {
+  ai: AIStatus & { providers: { id: string; description: string }[] };
+  methodology: {
+    framing: FramingConfig;
+    clustering: Record<string, number>;
+    blindspot: { thresholds: Record<string, number> };
+    verdict_rules: { rate: { exact_abs: number; imprecise_abs: number }; level: { exact_rel: number; imprecise_rel: number }; approx_factor: number; review_below: number };
+    indicators: { id: string; name: string; source: string; live: boolean }[];
+  };
+  data_protection: {
+    mode: string;
+    retention: { articles_days: number; segments_days: number; ai_log_days: number };
+    stores: { name: string; contents: string; personal_data: string; retention: string }[];
+    local_only: string;
+  };
+  human_oversight: { pending_contradictions: number; verdicts_needing_review: number; outlets_provisional: number; outlets_total: number };
+  principles: string[];
+  limitations: string[];
+}
+
+export interface RetentionReport {
+  dry_run: boolean;
+  run_at: string;
+  cutoffs: Record<string, string>;
+  deleted: Record<string, number>;
+}

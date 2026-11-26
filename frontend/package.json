@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "gen:api": "openapi-typescript http://localhost:8100/openapi.json -o src/shared/api/schema.d.ts"
+    "gen:api": "openapi-typescript http://localhost:8100/openapi.json -o src/shared/api/schema.d.ts",
+    "e2e": "node e2e/clean.mjs && playwright test",
+    "check": "tsc --noEmit && vitest run && vite build"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",

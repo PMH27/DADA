@@ -11,6 +11,8 @@ from pydantic import BaseModel
 from sqlmodel import Session, col, func, select
 
 from dada.ai.factory import select_provider
+from dada.compliance.overview import build_overview
+from dada.compliance.retention import run_retention
 from dada.core.db import get_session
 from dada.domain.models import AIDecisionLog
 
@@ -76,3 +78,15 @@ def export_ai_decisions(
         "﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8",  # BOM: Excel obre bé els accents
         headers={"Content-Disposition": 'attachment; filename="ai_decision_log.csv"'},
     )
+
+
+@router.get("/overview")
+def overview(session: Session = Depends(get_session)) -> dict:
+    """Metodologia, models, polítiques de retenció i supervisió humana (pàgina «Transparència»)."""
+    return build_overview(session)
+
+
+@router.post("/retention/run")
+def retention(dry_run: bool = True, session: Session = Depends(get_session)) -> dict:
+    """Aplica la política de retenció. Per defecte és una simulació (`dry_run=true`): diu què s'esborraria."""
+    return run_retention(session, dry_run=dry_run)

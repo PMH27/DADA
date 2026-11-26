@@ -31,8 +31,10 @@ class Settings(BaseSettings):
     http_timeout_s: float = 15.0
     http_user_agent: str = "DADA/0.1 (eina local de recerca; lector RSS)"
 
-    # RGPD: retenció d'articles (dies)
+    # RGPD: retenció (dies). Titulars; textos enganxats i afirmacions verificades (poden contenir dades personals); registre d'IA
     retention_days: int = 90
+    segment_retention_days: int = 30
+    ai_log_retention_days: int = 365
 
     cors_origins: list[str] = ["http://localhost:5180", "http://127.0.0.1:5180"]
 

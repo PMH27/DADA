@@ -49,13 +49,15 @@ backend/src/dada/
   ai/          base.py, schemas.py, rules/ (lexicons + RulesProvider), llm.py (Ollama/OpenAICompatible/Anthropic),
                audit.py (ai_decision_log), factory.py (AI_PROVIDER), prompts/ (versionats)
   pipeline/    segmenter, checkworthiness, slot_extractor, matcher, verdict_engine   <- NUCLI COMPARTIT
-  connectors/official/   idescat, ine, eurostat, bde, boe, dogc (live + fixture)
+  connectors/official/   base (cau), ine, idescat, eurostat, bde, norms (boe+dogc), registry (gateway demo/live)
   modules/     press/ (catalog, ingestion, clustering, analysis=blindspot+framing, api), factcheck/, trackrecord/,
                validator/ (F2), live/ (F3)
-  compliance/  audit log, transparència, retenció, exportació
+  compliance/  api (export ai_decision_log), overview (transparència), retention
   api/         routers i esquemes públics
 frontend/src/  app/, shared/, features/{press,factcheck,trackrecord,validator,live,transparency}
 config/        outlets/*.yaml, spectrum_axes.yaml, clustering.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
+frontend/e2e/  Playwright (mode demo, ports 8100/5180, BD data/e2e.db, navegador del sistema)
+docs/          architecture.md, adr/, ai-act/, rgpd/, methodology-spectrum.md
 data/          fixtures/ (versionat) · dada.db, cache/ (gitignored)
 docs/          architecture.md, adr/, methodology-spectrum.md, ai-act/, rgpd/
 scripts/       dev.ps1, seed.py, check_feeds.py
@@ -104,3 +106,14 @@ Cada bloc acaba amb tests en verd i un commit.
   Absència al RSS no implica absència de cobertura (ho diu la UI).
 - **Demo:** `rebase_demo_dates` reajusta les dates sintètiques a cada arrencada perquè la finestra de 72 h no les deixi enrere.
 - Encara no hi ha FTS5 (cerca amb `ILIKE`) ni etiquetatge de clústers amb LLM.
+
+## Decisions i límits del Bloc 3 (Fase 1 tancada)
+
+- **Verificador:** `pipeline/service.py::verify_text`. Normes (BOE/DOGC) i sèries numèriques tenen jutges separats a `verdict_engine`. Una xifra certa sense
+  període, o amb territori ambigu, és «Falta context». La mètrica d'una frase és la que apareix PRIMER (el «PIB» de «% del PIB» és el denominador).
+- **Connectors:** endpoints verificats amb peticions reals el 2026-11-26 (`docs/adr/0006`). Idescat indicadors (503) i votacions del Congrés (només imatges) NO
+  s'han pogut usar: l'atur de Catalunya és `live: false` i l'importador de vots té fixtures + adaptador JSON genèric.
+- **Hemeroteca:** FTS5 per cerca i per trobar candidats; detecció heurística (falsos positius esperats) → sempre `pendent_revisio`; revisió humana per API/UI.
+- **Retenció:** tasca diària a les 03:30 UTC; una migració que reconstrueixi `statement` ha de recrear els triggers FTS5.
+- **E2E:** `npm run e2e` (a `frontend/`) neteja `data/e2e.db`, arrenca backend+frontend i recorre totes les pantalles; falla si hi ha errors JS/consola o HTTP >= 400.
+- **Pendent (Fases 2 i 3):** validador d'URL/vídeo, àudio en temps real, segona pantalla; revisió manual dels mitjans (provisionals) i de les fonts.

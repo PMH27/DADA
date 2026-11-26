@@ -73,7 +73,7 @@ def test_claims_neutral_sentence_is_unknown(p):
         ("El preu mitjà del lloguer a Barcelona supera els 1.100 euros",
          dict(metric="lloguer", territory="Barcelona", value=1100.0, unit="euros", comparator="more_than")),
         ("En 2025 el deuda pública de España fue del 101,2% del PIB",
-         dict(metric="pib", territory="Espanya", period="2025", value=101.2, unit="%")),
+         dict(metric="deute_public", territory="Espanya", period="2025", value=101.2, unit="%")),
         ("La inflació va baixar al 2,4% a Espanya", dict(metric="ipc", value=2.4, comparator="down")),
     ],
 )

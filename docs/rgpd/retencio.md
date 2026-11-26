@@ -1,0 +1,20 @@
+# Retenció i exercici de drets
+
+## Retenció automàtica
+`compliance/retention.py` s'executa cada dia a les 03:30 (UTC) i és configurable amb variables d'entorn:
+
+| Dades | Variable | Per defecte | Què s'esborra |
+|---|---|---|---|
+| Titulars | `RETENTION_DAYS` | 90 | articles + framing + temes orfes |
+| Textos enganxats i verificacions | `SEGMENT_RETENTION_DAYS` | 30 | segments + afirmacions + evidències + veredictes |
+| Registre de decisions d'IA | `AI_LOG_RETENTION_DAYS` | 365 | entrades antigues del registre |
+
+Declaracions i votacions d'actors públics **no** es purguen (informació pública amb finalitat periodística); s'esborren a mà.
+`POST /api/compliance/retention/run` fa una **simulació** per defecte (`dry_run=true`); `?dry_run=false` l'aplica. La pàgina Transparència mostra la simulació.
+
+## Esborrat a mà (drets de supressió/rectificació)
+```powershell
+backend\.venv\Scripts\python scripts\delete_actor.py SLUG          # simulació
+backend\.venv\Scripts\python scripts\delete_actor.py SLUG --yes    # esborra actor, declaracions, votacions i contradiccions
+```
+Els triggers mantenen l'índex FTS5 al dia. Per esborrar-ho tot, atureu l'app i elimineu `data/dada.db*` i `data/cache/`.

@@ -48,7 +48,7 @@ _COMPARATORS = (
     ("less_than", r"\b(?:menys de|menos de|per sota de|por debajo de|inferior)\b"),
     ("about", r"\b(?:uns|unes|aproximadament|aproximadamente|casi|quasi|alrededor de|cerca de|prop de)\b"),
     ("down", r"\b(?:baix\w*|cau\b|caigut\w*|cae\b|caido|disminu\w*|descend\w*|descens|redu\w*|baj\w*)"),
-    ("up", r"\b(?:puj\w*|augment\w*|creix\w*|crescut|crece\w*|crecido|sube\b|suben|subido|subir|aument\w*)"),
+    ("up", r"\b(?:puj\w*|augment\w*|creix\w*|crescut|crece\w*|crecido|sube\b|suben|subido|subir|subi[óo]\b|subieron|creci[óo]\b|crecieron|aument\w*)"),
 )
 
 
@@ -146,11 +146,14 @@ class RulesProvider(AIProvider):
     # ------------------------------------------------------------------ camps
     @staticmethod
     def _metric(norm: str) -> str | None:
+        # La mètrica és la que apareix PRIMER al text («el deute públic ... del PIB» és deute, no PIB)
+        best: tuple[int, str] | None = None
         for key, kws in lx.METRIC_KEYWORDS.items():
             for kw in kws:
-                if re.search(rf"\b{re.escape(kw)}\b", norm):
-                    return key
-        return None
+                m = re.search(rf"\b{re.escape(kw)}\b", norm)
+                if m and (best is None or m.start() < best[0]):
+                    best = (m.start(), key)
+        return best[1] if best else None
 
     def extract_slots(self, claim: str) -> Slots:
         norm = normalize(claim)

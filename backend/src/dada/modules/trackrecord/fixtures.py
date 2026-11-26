@@ -7,12 +7,13 @@ from pathlib import Path
 from sqlmodel import Session, select
 
 from dada.domain.models import Actor, Statement
+from dada.modules.trackrecord.votes import FixtureVotesAdapter, import_votes
 
 
 def load_actor_fixtures(session: Session, fixtures_dir: Path) -> dict[str, int]:
     data = json.loads((fixtures_dir / "actors.json").read_text(encoding="utf-8"))
     now = datetime.now(UTC).replace(microsecond=0)
-    stats = {"actors": 0, "statements": 0}
+    stats = {"actors": 0, "statements": 0, "votes": 0}
     for a in data["actors"]:
         actor = session.exec(select(Actor).where(Actor.slug == a["slug"])).first()
         if actor is None:
@@ -30,9 +31,11 @@ def load_actor_fixtures(session: Session, fixtures_dir: Path) -> dict[str, int]:
             session.add(
                 Statement(
                     actor_id=actor.id, kind=s["kind"], text=s["text"], topic=s.get("topic"),
-                    said_at=now - timedelta(days=s["days_ago"]), is_synthetic=True,
+                    said_at=now - timedelta(days=s["days_ago"]), source="fixture", is_synthetic=True,
                 )
             )
             stats["statements"] += 1
     session.commit()
+    votes = import_votes(session, FixtureVotesAdapter(fixtures_dir), synthetic=True)
+    stats["votes"] = votes["imported"]
     return stats

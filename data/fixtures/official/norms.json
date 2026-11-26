@@ -1,0 +1,39 @@
+{
+  "_nota": "Registres REALS de normativa, desats el 2026-11-26 de les APIs de BOE i DOGC perquè la demo funcioni fora de línia. Són dades oficials (no simulades).",
+  "simulated": false,
+  "records": [
+    {
+      "source": "boe",
+      "identifier": "BOE-A-2023-12203",
+      "rank": "Ley",
+      "number": "12/2023",
+      "title": "Ley 12/2023, de 24 de mayo, por el derecho a la vivienda.",
+      "date": "2023-05-24",
+      "published": "2023-05-25",
+      "in_force": true,
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2023-12203"
+    },
+    {
+      "source": "boe",
+      "identifier": "BOE-A-2023-26637",
+      "rank": "Ley",
+      "number": "12/2023",
+      "title": "Ley 12/2023, de 23 de noviembre, de los servicios de prevención y extinción de incendios y salvamento.",
+      "date": "2023-11-23",
+      "published": "2023-12-29",
+      "in_force": true,
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2023-26637"
+    },
+    {
+      "source": "dogc",
+      "identifier": "22063018",
+      "rank": "Llei",
+      "number": "1/2022",
+      "title": "LLEI 1/2022, del 3 de març, de modificació de la Llei 18/2007, la Llei 24/2015 i la Llei 4/2016 per a afrontar l'emergència en l'àmbit de l'habitatge.",
+      "date": "2022-03-03",
+      "published": "2022-03-07",
+      "in_force": true,
+      "url": "https://portaljuridic.gencat.cat/eli/es-ct/l/2022/03/03/1/dof/cat/html"
+    }
+  ]
+}

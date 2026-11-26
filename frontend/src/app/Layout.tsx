@@ -10,9 +10,9 @@ const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/temes", label: "Temes" },
   { to: "/blindspot", label: "Blindspot Radar" },
   { to: "/framing", label: "Termòmetre de framing" },
-  { to: "/verificador", label: "Verificador", soon: "Bloc 3" },
-  { to: "/hemeroteca", label: "Hemeroteca", soon: "Bloc 3" },
-  { to: "/transparencia", label: "Transparència", soon: "Bloc 3" },
+  { to: "/verificador", label: "Verificador" },
+  { to: "/hemeroteca", label: "Hemeroteca" },
+  { to: "/transparencia", label: "Transparència" },
   { to: "/validador", label: "Validador URL/vídeo", soon: "Fase 2" },
   { to: "/debat-tv", label: "Debat TV", soon: "Fase 3" },
 ];

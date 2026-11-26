@@ -1,0 +1,253 @@
+import { expect, test } from "./fixtures";
+
+const SCREENS: { path: string; heading: string }[] = [
+  { path: "/", heading: "Titulars" },
+  { path: "/mitjans", heading: "Mitjans i metodologia" },
+  { path: "/temes", heading: "Temes" },
+  { path: "/blindspot", heading: "Blindspot Radar" },
+  { path: "/framing", heading: "Termòmetre de framing" },
+  { path: "/verificador", heading: "Verificador" },
+  { path: "/hemeroteca", heading: "Hemeroteca" },
+  { path: "/transparencia", heading: "Transparència" },
+  { path: "/validador", heading: "Validador de notícies i vídeos" },
+  { path: "/debat-tv", heading: "Debat TV · Segona pantalla" },
+];
+
+test.describe("Totes les pantalles (mode demo)", () => {
+  for (const s of SCREENS) {
+    test(`carrega ${s.path} sense errors`, async ({ page, problems }) => {
+      await page.goto(s.path);
+      await expect(page.getByRole("heading", { level: 1, name: s.heading })).toBeVisible();
+      await expect(page.getByText("Dades sintètiques de demostració")).toBeVisible(); // la UI avisa que és la demo
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test("el menú lateral porta a cada pantalla", async ({ page }) => {
+    await page.goto("/");
+    for (const [link, heading] of [
+      ["Mitjans i metodologia", "Mitjans i metodologia"], ["Temes", "Temes"], ["Blindspot Radar", "Blindspot Radar"],
+      ["Termòmetre de framing", "Termòmetre de framing"], ["Verificador", "Verificador"], ["Hemeroteca", "Hemeroteca"],
+      ["Transparència", "Transparència"], ["Validador URL/vídeo", "Validador de notícies i vídeos"], ["Debat TV", "Debat TV · Segona pantalla"],
+    ]) {
+      await page.getByRole("navigation").getByRole("link", { name: link, exact: false }).first().click();
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    }
+  });
+
+  test("les fases 2 i 3 apareixen com a pendents", async ({ page }) => {
+    await page.goto("/validador");
+    await expect(page.getByText("Pendent · Fase 2")).toBeVisible();
+    await page.goto("/debat-tv");
+    await expect(page.getByText("Pendent · Fase 3")).toBeVisible();
+  });
+
+  test("una ruta inexistent mostra «No trobat»", async ({ page }) => {
+    await page.goto("/aixo-no-existeix");
+    await expect(page.getByRole("heading", { name: "No trobat" })).toBeVisible();
+  });
+});
+
+test.describe("Premsa", () => {
+  test("titulars: filtre per mitjà i cerca", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("60 titulars", { exact: true })).toBeVisible();
+    await page.getByRole("combobox").selectOption({ label: "Ara" });
+    await expect(page.getByText("5 titulars", { exact: true })).toBeVisible();
+    await page.getByRole("combobox").selectOption({ label: "Tots els mitjans" });
+    await page.getByPlaceholder("Cerca en titulars").fill("Rodalies");
+    await expect(page.getByText(/^\d+ titulars$/)).toBeVisible();
+    await expect(page.locator("li", { hasText: "Rodalies" }).first()).toBeVisible();
+    await expect(page.getByText("sintètic").first()).toBeVisible();
+  });
+
+  test("mitjans: classificació provisional, justificada i desplegable", async ({ page }) => {
+    await page.goto("/mitjans");
+    await expect(page.getByText("Classificació provisional i auditable")).toBeVisible();
+    await expect(page.locator("td span", { hasText: /^provisional$/ })).toHaveCount(20);
+    await page.getByRole("cell", { name: "Ara ca" }).click();
+    await expect(page.getByText("Valoració provisional pendent de revisió").first()).toBeVisible();
+    await expect(page.getByText("No avaluada")).toBeVisible();                      // la fiabilitat no s'inventa
+  });
+
+  test("temes: llista amb cobertura i detall amb framing", async ({ page }) => {
+    await page.goto("/temes");
+    const cards = page.locator("a[href^='/temes/']");
+    await expect(cards).toHaveCount(7);
+    await expect(page.getByText("Punt cec").first()).toBeVisible();
+    await cards.first().click();
+    await expect(page.getByRole("heading", { name: "Cobertura per eix" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Termòmetre de framing per mitjà" })).toBeVisible();
+    await expect(page.locator("svg.recharts-surface[role='application']")).toBeVisible();                   // el gràfic s'ha pintat
+    await expect(page.getByText("A qui es dona veu")).toBeVisible();
+    await expect(page.getByText("regles · sense IA generativa").first()).toBeVisible();
+  });
+
+  test("temes: un tema inexistent mostra un error clar", async ({ page }) => {
+    await page.goto("/temes/99999");
+    await expect(page.getByText("no existeix o ha sortit de la finestra")).toBeVisible();
+  });
+
+  test("blindspot: 4 alertes amb avís de prudència", async ({ page }) => {
+    await page.goto("/blindspot");
+    await expect(page.getByRole("article")).toHaveCount(4);
+    await expect(page.getByText("Compte:")).toBeVisible();
+    await expect(page.getByText("Ho cobreix").first()).toBeVisible();
+    await expect(page.getByText("Centralisme ↔ Sobiranisme")).toBeVisible();
+  });
+
+  test("framing: rànquing, metodologia i avís de dades sintètiques", async ({ page }) => {
+    await page.goto("/framing");
+    await expect(page.getByText("NO reflecteixen el to real")).toBeVisible();
+    await expect(page.getByText("Com es calcula")).toBeVisible();
+    await expect(page.locator("svg.recharts-surface[role='application']")).toBeVisible();
+    expect(await page.locator("tbody tr").count()).toBeGreaterThanOrEqual(19);
+  });
+});
+
+test.describe("Verificador", () => {
+  async function verifyExample(page: import("@playwright/test").Page, title: string) {
+    await page.goto("/verificador");
+    await page.getByLabel("Exemples").selectOption({ label: title });
+    await expect(page.getByLabel("Text a verificar")).not.toHaveValue("");
+    await page.getByRole("button", { name: "Verificar" }).click();
+    await expect(page.getByRole("region", { name: "Resultat" })).toBeVisible();
+  }
+
+  test("dada correcta + opinió: targeta amb valor oficial i enllaç a la font", async ({ page }) => {
+    await verifyExample(page, "Dada correcta + opinió");
+    const cards = page.getByTestId("claim-card");
+    await expect(cards).toHaveCount(2);
+    const verdict = cards.first();
+    await expect(verdict.getByText("Verdader", { exact: true })).toBeVisible();
+    await expect(verdict.getByText("10,9 %").first()).toBeVisible();
+    const link = verdict.getByRole("link", { name: /Font oficial: INE/ });
+    await expect(link).toHaveAttribute("href", /ine\.es\/consul\/serie\.do\?s=EPA815/);
+    await expect(verdict.getByText("simulada")).toBeVisible();                        // dada de la demo: s'indica
+    await expect(cards.nth(1).getByText("Opinió", { exact: true })).toBeVisible();                     // l'opinió no es verifica
+    await expect(page.getByText("DEMO · dades oficials simulades")).toBeVisible();
+  });
+
+  test("xifra errònia → Enganyós; sense font → No verificable", async ({ page }) => {
+    await page.goto("/verificador");
+    await page.getByLabel("Text a verificar").fill("L'atur a Espanya és del 14% el tercer trimestre del 2026. El preu de la gasolina a Girona és de 1,62 euros el litre.");
+    await page.getByRole("button", { name: "Verificar" }).click();
+    const cards = page.getByTestId("claim-card");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first().getByText("Enganyós", { exact: true })).toBeVisible();
+    await expect(cards.nth(1).getByText("No verificable", { exact: true })).toBeVisible();
+    await expect(cards.nth(1).getByText("cal revisió humana")).toBeVisible();          // confiança baixa -> supervisió humana
+  });
+
+  test("falta context i llei del BOE", async ({ page }) => {
+    await verifyExample(page, "Falta context (sense període ni territori)");
+    await expect(page.getByText("Falta context", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("no precisa el període")).toBeVisible();
+    await verifyExample(page, "Llei (BOE) en castellà");
+    await expect(page.getByRole("link", { name: /Font oficial: BOE/ })).toHaveAttribute("href", /boe\.es\/buscar\/act\.php\?id=BOE-A-2023-12203/);
+  });
+
+  test("detall d'evidència: camps, comprovacions, sèrie i regla", async ({ page }) => {
+    await verifyExample(page, "Dada correcta + opinió");
+    await page.getByRole("link", { name: "Veure evidència →" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Detall d'evidència" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Camps extrets" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comprovacions del motor de regles" })).toBeVisible();
+    await expect(page.getByText("2026T3").first()).toBeVisible();
+    await expect(page.getByText("SIMULADA (demo)")).toBeVisible();
+    await expect(page.getByText("config/verdict_rules.yaml")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sèrie oficial (darrers períodes)" })).toBeVisible();
+  });
+
+  test("l'historial enllaça amb els detalls i un id inexistent no peta", async ({ page }) => {
+    await verifyExample(page, "Xifra errònia");
+    await page.goto("/verificador");
+    await expect(page.getByRole("heading", { name: "Verificacions recents" })).toBeVisible();
+    await page.locator("section").filter({ hasText: "Verificacions recents" }).getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/verificador\/\d+$/);
+    await page.goto("/verificador/999999");
+    await expect(page.getByText("no existeix")).toBeVisible();
+  });
+
+  test("el botó queda desactivat amb un text massa curt", async ({ page }) => {
+    await page.goto("/verificador");
+    await page.getByLabel("Text a verificar").fill("curt");
+    await expect(page.getByRole("button", { name: "Verificar" })).toBeDisabled();
+  });
+});
+
+test.describe("Hemeroteca", () => {
+  test("cerca full-text amb termes ressaltats", async ({ page }) => {
+    await page.goto("/hemeroteca");
+    await expect(page.getByText("Revisió humana obligatòria")).toBeVisible();
+    await page.getByLabel("Cerca a les declaracions").fill("lloguers");
+    const results = page.getByRole("region", { name: "Resultats de la cerca" });
+    await expect(results.locator("mark").first()).toHaveText(/lloguers/i);
+    await expect(results.locator("li")).toHaveCount(4);
+  });
+
+  test("fitxa d'actor: cronologia, possibles contradiccions i revisió humana", async ({ page }) => {
+    await page.goto("/hemeroteca");
+    await page.getByRole("link", { name: /Joan Serra/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Joan Serra/ })).toBeVisible();
+    expect(await page.getByTestId("timeline-item").count()).toBe(4);
+    const cards = page.getByTestId("contradiction");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first().getByText("possible contradicció · pendent de revisió humana")).toBeVisible();
+    await expect(cards.first().getByText("regles · sense IA generativa")).toBeVisible();
+
+    // decisió humana: confirmar i desfer (la BD de l'E2E queda neta per al següent test)
+    await cards.first().getByLabel("Nota de revisió").fill("Revisat a l'E2E");
+    await cards.first().getByRole("button", { name: "Confirmar" }).click();
+    await expect(cards.first().getByText("confirmada per una persona")).toBeVisible();
+    await expect(cards.first().getByText(/Revisat per revisor local/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("contradiction").first().getByText("confirmada per una persona")).toBeVisible();   // persistent
+    await page.getByTestId("contradiction").first().getByRole("button", { name: "Tornar a pendent" }).click();
+    await expect(page.getByTestId("contradiction").first().getByText("pendent de revisió humana")).toBeVisible();
+  });
+
+  test("un actor inexistent mostra un missatge", async ({ page, problems }) => {
+    await page.goto("/hemeroteca/ningu");
+    await expect(page.getByText("Actor no trobat")).toBeVisible();
+    problems.length = 0; // el 404 és esperat en aquest cas
+  });
+});
+
+test.describe("Transparència", () => {
+  test("mostra IA, metodologia, RGPD, supervisió i límits", async ({ page }) => {
+    await page.goto("/transparencia");
+    await expect(page.getByTestId("ai-effective")).toHaveText("rules");
+    await expect(page.getByText("No: només regles deterministes")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dades personals i retenció (RGPD)" })).toBeVisible();
+    await expect(page.getByText("30 dies")).toBeVisible();
+    await expect(page.getByText("possibles contradiccions pendents de revisió")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Limitacions conegudes" })).toBeVisible();
+    await expect(page.getByText("El framing es calcula amb llistes de paraules")).toBeVisible();
+  });
+
+  test("el registre d'IA és exportable (CSV i JSON)", async ({ page, request }) => {
+    await page.goto("/transparencia");
+    const csv = page.getByRole("link", { name: "Exporta el registre (CSV)" });
+    const json = page.getByRole("link", { name: "Exporta el registre (JSON)" });
+    await expect(csv).toHaveAttribute("href", /format=csv/);
+    await expect(json).toHaveAttribute("href", /format=json/);
+    const r = await request.get("/api/compliance/ai-decisions?format=csv&limit=5");
+    expect(r.ok()).toBeTruthy();
+    expect(r.headers()["content-disposition"]).toContain("ai_decision_log.csv");
+    expect((await r.text()).split("\n")[0]).toContain("provider");
+    const j = await (await request.get("/api/compliance/ai-decisions?format=json&limit=3")).json();
+    expect(j).toHaveLength(3);
+  });
+
+  test("la simulació de purga no esborra res", async ({ page }) => {
+    await page.goto("/transparencia");
+    await page.getByRole("button", { name: "Simula la purga ara" }).click();
+    await expect(page.getByTestId("retention-result")).toContainText("s'esborrarien 0 titulars");
+  });
+});
+
+test("l'API és en mode demo i amb IA de regles", async ({ request }) => {
+  const h = await (await request.get("/api/health")).json();
+  expect(h).toMatchObject({ status: "ok", mode: "demo", ai_effective: "rules", counts: { outlets: 20, articles: 60, actors: 5 } });
+});

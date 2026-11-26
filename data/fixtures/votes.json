@@ -1,0 +1,10 @@
+{
+  "_nota": "VOTACIONS SINTÈTIQUES de demostració (actors inventats). Format de referència per a l'importador JSON: cada registre és una votació d'un actor.",
+  "votes": [
+    {"actor": "marta-vidal-demo", "days_ago": 200, "topic": "habitatge", "title": "el topall als lloguers", "vote": "a_favor", "session_ref": "DEMO-2026-014"},
+    {"actor": "joan-serra-demo", "days_ago": 100, "topic": "habitatge", "title": "el topall als lloguers", "vote": "en_contra", "session_ref": "DEMO-2026-014"},
+    {"actor": "laura-pons-demo", "days_ago": 120, "topic": "financament", "title": "el nou model de finançament", "vote": "a_favor", "session_ref": "DEMO-2026-021"},
+    {"actor": "pere-casals-demo", "days_ago": 60, "topic": "financament", "title": "el nou model de finançament", "vote": "en_contra", "session_ref": "DEMO-2026-021"},
+    {"actor": "anna-ribas-demo", "days_ago": 40, "topic": "seguretat", "title": "el pla de reforç policial als barris", "vote": "a_favor", "session_ref": "DEMO-2026-033"}
+  ]
+}

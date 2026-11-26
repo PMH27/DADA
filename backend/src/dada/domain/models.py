@@ -113,7 +113,28 @@ class Statement(SQLModel, table=True):
     topic: str | None = Field(default=None, index=True)
     said_at: datetime
     source_url: str | None = None
+    vote: str | None = None  # a_favor | en_contra | abstencio (només kind=vote)
+    source: str | None = None  # fixture | manual | json_import
     is_synthetic: bool = False
+
+
+class Contradiction(SQLModel, table=True):
+    """POSSIBLE contradicció entre dues declaracions/votacions d'un actor. Sempre per a revisió humana."""
+
+    __table_args__ = (UniqueConstraint("statement_a_id", "statement_b_id", name="uq_contradiction_pair"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    actor_id: int = Field(foreign_key="actor.id", index=True)
+    statement_a_id: int = Field(foreign_key="statement.id")  # la més antiga
+    statement_b_id: int = Field(foreign_key="statement.id")  # la més recent
+    topic_overlap: float = 0.0
+    confidence: float = 0.0
+    engine: str = "rules"
+    status: str = "pendent_revisio"  # pendent_revisio | confirmada | descartada
+    reviewer: str | None = None
+    reviewed_at: datetime | None = None
+    note: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)
 
 
 # --- Nucli compartit F1/F2/F3 -----------------------------------------------------------------
@@ -161,6 +182,7 @@ class Verdict(SQLModel, table=True):
     rationale: str = ""
     evidence_id: int | None = Field(default=None, foreign_key="evidence.id")
     needs_review: bool = False
+    details: dict = Field(default_factory=dict, sa_column=Column(JSON))  # comprovacions, font, regla aplicada
     created_at: datetime = Field(default_factory=utcnow)
 
 

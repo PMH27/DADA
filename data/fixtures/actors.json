@@ -1,19 +1,18 @@
 {
-  "_nota": "ACTORS I DECLARACIONS SINTÈTICS de demostració. Els noms són inventats i no corresponen a cap persona real; el seu propòsit és provar la hemeroteca i la detecció de contradiccions.",
+  "_nota": "ACTORS I DECLARACIONS SINTÈTICS de demostració. Els noms són inventats i no corresponen a cap persona real; el seu propòsit és provar la hemeroteca i la detecció de possibles contradiccions.",
   "actors": [
     {
       "slug": "marta-vidal-demo", "name": "Marta Vidal (demo)", "role": "Portaveu d'Economia", "party": "Partit Demo A",
       "statements": [
-        {"kind": "statement", "topic": "atur", "days_ago": 400, "text": "L'atur és el gran problema i cal una reforma laboral profunda."},
-        {"kind": "statement", "topic": "atur", "days_ago": 20, "text": "L'atur ha baixat gràcies a la reforma laboral; no cal tocar-la."},
-        {"kind": "vote", "topic": "habitatge", "days_ago": 200, "text": "Ha votat a favor del topall als lloguers."}
+        {"kind": "statement", "topic": "atur", "days_ago": 400, "text": "L'atur és el gran problema del país i cal una reforma laboral profunda."},
+        {"kind": "statement", "topic": "atur", "days_ago": 20, "text": "L'atur ha baixat gràcies a la reforma laboral i no cal tocar la reforma laboral."}
       ]
     },
     {
       "slug": "joan-serra-demo", "name": "Joan Serra (demo)", "role": "Diputat", "party": "Partit Demo B",
       "statements": [
-        {"kind": "statement", "topic": "habitatge", "days_ago": 300, "text": "Els topalls als lloguers són l'única solució a l'emergència habitacional."},
-        {"kind": "statement", "topic": "habitatge", "days_ago": 15, "text": "Els topalls als lloguers han reduït l'oferta i són contraproduents."},
+        {"kind": "statement", "topic": "habitatge", "days_ago": 300, "text": "El topall als lloguers és l'única solució a l'emergència habitacional."},
+        {"kind": "statement", "topic": "habitatge", "days_ago": 15, "text": "El topall als lloguers ha reduït l'oferta i és contraproduent."},
         {"kind": "statement", "topic": "sanitat", "days_ago": 60, "text": "Destinarem més recursos a l'atenció primària."}
       ]
     },
@@ -21,15 +20,14 @@
       "slug": "laura-pons-demo", "name": "Laura Pons (demo)", "role": "Consellera de Salut", "party": "Partit Demo A",
       "statements": [
         {"kind": "statement", "topic": "sanitat", "days_ago": 90, "text": "No hi ha retallades a la sanitat pública."},
-        {"kind": "statement", "topic": "sanitat", "days_ago": 8, "text": "La vaga de metges es resoldrà amb una millora salarial."},
-        {"kind": "vote", "topic": "financament", "days_ago": 120, "text": "Ha votat a favor del nou model de finançament."}
+        {"kind": "statement", "topic": "sanitat", "days_ago": 8, "text": "Les retallades a la sanitat pública són un problema greu que cal corregir."}
       ]
     },
     {
       "slug": "pere-casals-demo", "name": "Pere Casals (demo)", "role": "Senador", "party": "Partit Demo C",
       "statements": [
-        {"kind": "statement", "topic": "financament", "days_ago": 500, "text": "El finançament autonòmic actual és just i no s'ha de reformar."},
-        {"kind": "statement", "topic": "financament", "days_ago": 10, "text": "El finançament autonòmic s'ha de reformar amb urgència."},
+        {"kind": "statement", "topic": "financament", "days_ago": 500, "text": "El model de finançament és just i suficient i no s'ha de reformar."},
+        {"kind": "statement", "topic": "financament", "days_ago": 10, "text": "El model de finançament és injust i insuficient i s'ha de reformar amb urgència."},
         {"kind": "statement", "topic": "seguretat", "days_ago": 25, "text": "Cal més policia als barris."}
       ]
     },
@@ -37,7 +35,7 @@
       "slug": "anna-ribas-demo", "name": "Anna Ribas (demo)", "role": "Alcaldessa", "party": "Partit Demo B",
       "statements": [
         {"kind": "statement", "topic": "seguretat", "days_ago": 180, "text": "La seguretat als barris no és un problema greu a la meva ciutat."},
-        {"kind": "statement", "topic": "seguretat", "days_ago": 12, "text": "Reforçarem les patrulles als barris pel augment de robatoris."},
+        {"kind": "statement", "topic": "seguretat", "days_ago": 12, "text": "La inseguretat als barris és un problema greu i reforçarem les patrulles."},
         {"kind": "statement", "topic": "rodalies", "days_ago": 28, "text": "El pla de Rodalies s'ha de complir en els terminis anunciats."}
       ]
     }

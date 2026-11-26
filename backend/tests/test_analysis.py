@@ -163,7 +163,7 @@ def test_process_endpoint_is_idempotent(client):
 
 def test_compliance_status_and_exports(client):
     st = client.get("/api/compliance/ai-status").json()
-    assert st["effective"] == "rules" and st["generative"] is False and st["decisions_logged"] == 60
+    assert st["effective"] == "rules" and st["generative"] is False and st["decisions_logged"] >= 60  # 60 de framing + les de stance de la hemeroteca
     assert client.get("/api/health").json()["ai_effective"] == "rules"
 
     js = client.get("/api/compliance/ai-decisions", params={"limit": 5}).json()

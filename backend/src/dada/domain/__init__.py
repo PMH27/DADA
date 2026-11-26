@@ -5,6 +5,7 @@ from dada.domain.models import (  # noqa: F401
     ArticleFraming,
     Claim,
     Cluster,
+    Contradiction,
     Evidence,
     Outlet,
     OutletClassificationHistory,

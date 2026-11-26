@@ -13,6 +13,8 @@ frontend/dist/
 # Local data / secrets
 .env
 data/dada.db*
+data/e2e.db*
+data/cache-e2e/
 data/cache/
 
 # Editors / OS
@@ -25,3 +27,7 @@ Thumbs.db
 .playwright-mcp/
 *.png.tmp
 frontend/*.tsbuildinfo
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
