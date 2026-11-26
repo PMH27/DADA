@@ -21,8 +21,11 @@ export function fmtNumber(v: number | null | undefined, unit?: string | null): s
   return unit ? `${n} ${unit}` : n;
 }
 
+/** El que necessita la targeta: serveix tant per al Verificador (`ClaimReport`) com per al Validador (`ValidatorClaim`). */
+export type CardClaim = Pick<ClaimReport, "claim_id" | "text" | "kind" | "engine" | "verdict"> & { reasons?: string[] };
+
 /** Targeta de veredicte: afirmació, xifra afirmada vs oficial, justificació, font oficial i etiquetes de transparència. */
-export function VerdictCard({ claim }: { claim: ClaimReport }) {
+export function VerdictCard({ claim }: { claim: CardClaim }) {
   const v = claim.verdict;
   if (!v) {
     const label = claim.kind === "opinion" ? "Opinió" : claim.kind === "factual" ? "Fet sense indicador comprovable" : "Sense afirmació verificable";
@@ -33,7 +36,7 @@ export function VerdictCard({ claim }: { claim: ClaimReport }) {
           <span className="text-slate-400">no es verifica contra fonts oficials</span>
         </div>
         <p className="text-sm text-slate-700">«{claim.text}»</p>
-        {claim.reasons.length > 0 && <p className="mt-1 text-xs text-slate-400">{claim.reasons.join(" · ")}</p>}
+        {claim.reasons && claim.reasons.length > 0 && <p className="mt-1 text-xs text-slate-400">{claim.reasons.join(" · ")}</p>}
       </article>
     );
   }

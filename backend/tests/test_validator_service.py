@@ -137,7 +137,8 @@ def test_demo_video_has_precise_timestamps(db, settings_env):
     r = validate_video_url(db, "demo-atur-01")
     assert r.access == "ok" and r.origin == "mock" and r.source_type == "video_transcript"
     assert [(c.timestamp, c.verdict.label) for c in r.claims] == [("0:04", "Verdader"), ("0:20", "Verdader"), ("0:27", "Enganyós")]
-    assert [t.timestamp for t in r.transcript] == ["0:00", "1:10"] and "[Música]" not in str(r.transcript)
+    assert [t.timestamp for t in r.transcript][:3] == ["0:00", "0:04", "0:14"] and "[Música]" not in str(r.transcript)  # una línia per cue
+    assert r.transcript[-1].timestamp == "1:10" and all(t.start_s is not None for t in r.transcript)
     rebuilt = build_report(db, r.run_id)
     assert rebuilt.transcript is None                                 # la transcripció no es desa
     assert [c.model_dump() for c in rebuilt.claims] == [c.model_dump() for c in r.claims]
@@ -258,3 +259,29 @@ def test_retention_purges_validation_reports(db):
     assert count(db, ValidationRun) == 0 and count(db, ValidationClaimRef) == 0 and count(db, Claim) == 0
     with pytest.raises(ValidatorError):
         build_report(db, r.run_id)
+
+
+def test_llm_crossref_candidate_makes_the_report_ai_assisted_but_not_the_verdict(db, settings_env, monkeypatch):
+    """Etiquetatge d'IA coherent: si un LLM tria una candidata de l'Hemeroteca, l'informe ho diu; els veredictes segueixen sent de regles."""
+
+    class FakeLlm(RulesProvider):
+        name = "ollama"
+
+        def stance(self, a, b):
+            return super().stance(a, b).model_copy(update={"engine": "llm"})
+
+    monkeypatch.setattr(service, "select_provider", lambda _s: ProviderSelection(FakeLlm(), "ollama"))
+    r = validate_article_url(db, ARTICLE)
+    with_candidates = [c for c in r.claims if c.crossref]
+    assert with_candidates and all(x.engine == "llm" for c in with_candidates for x in c.crossref)
+    assert r.ai_assisted is True and any(label.startswith("Assistit per IA") for label in r.labels)
+    assert all(c.ai_assisted is False and not c.verdict.ai_assisted for c in r.claims)      # el veredicte és del motor de regles
+    assert build_report(db, r.run_id).ai_assisted is True
+
+
+def test_pasted_text_url_must_be_plain_http(db):
+    for bad in ("javascript:alert(1)", "data:text/html,<b>x</b>", "ftp://exemple.cat/a", "https://usuari:clau@exemple.cat/a", "//exemple.cat/a"):
+        with pytest.raises(ValidatorError):
+            validate_article_text(db, "T", "Segons l'INE, l'atur a Espanya és del 14% el tercer trimestre del 2026.", url=bad)
+    ok = validate_article_text(db, "T", "Segons l'INE, l'atur a Espanya és del 14% el tercer trimestre del 2026.", url="https://exemple.cat/a")
+    assert ok.source_url == "https://exemple.cat/a"

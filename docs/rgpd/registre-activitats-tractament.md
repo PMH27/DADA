@@ -20,3 +20,14 @@
   i mitjà). No es desa el cos dels articles ni cap dada del lector; la captura la dispara la persona des de la pàgina que ja està veient.
 - Els `TextSegment` de captura (`browser_capture`) segueixen la retenció de segments (30 d); els titulars, la dels titulars (90 d).
 - Cap transferència a tercers: tot és local; les peticions de descobriment van només al mitjà i amb User-Agent identificable.
+
+## Addenda (2026-11-27): Validador de notícies (URL/text) i vídeos (transcripció)
+
+- **Què entra:** una URL que indica la persona (DADA descarrega només aquella pàgina, respectant `robots.txt`, sense cookies ni compte), un text enganxat o una transcripció
+  enganxada/pujada. És contingut de tercers amb drets d'autor i pot contenir dades personals accidentals.
+- **Què es desa (retenció de segments, 30 d):** les afirmacions verificables (una frase literal cadascuna) amb veredicte, font oficial i segon; metadades públiques (títol, mitjà, URL o id de vídeo);
+  un resum extractiu de ≤ 3 frases; l'orador (persona pública de l'Hemeroteca) si la persona l'indica o l'heurística el detecta. **No es desa** el cos de la notícia ni la transcripció
+  (es buiden `TextSegment.text` i les frases no verificables després de cada tros, també si falla; el registre d'IA hi guarda només longitud + sha256).
+- **Proveïdors remots:** amb `openai_compatible`/`anthropic` el text de tercers sortiria de la màquina; el validador usa `rules` tret que `VALIDATOR_ALLOW_REMOTE_LLM=true` (decisió explícita del responsable).
+- **Destinataris / transferències:** cap per defecte. Els enllaços de temps obren YouTube en una pestanya nova a petició de la persona; DADA no carrega cap embed ni script de YouTube.
+- **Drets:** una persona que trobi una afirmació seva a un informe pot demanar-ne l'esborrat (el termini de 30 d l'elimina igualment); les candidates de contradicció no són dades de l'Hemeroteca fins que una persona les afegeix.

@@ -15,6 +15,8 @@ d'una afirmació i, opcionalment, valorar la relació entre dues declaracions. N
 | Clustering | TF-IDF (scikit-learn) | titulars | temes | no és IA generativa |
 | Relació entre declaracions | regles heurístiques (o LLM) | dues declaracions | contradictòria/consistent/no relacionada | idem |
 | Veredicte | **motor de regles** | camps + dada oficial | etiqueta + justificació | no usa IA |
+| Resum del Validador | **extractiu** (TextRank: TF-IDF + PageRank) | paràgrafs o transcripció | ≤ 3 frases literals | no és IA generativa |
+| Atribució d'orador (Validador) | regles: nom complet + verb de citació | frase | actor de l'Hemeroteca o cap | no usa IA |
 
 ## Proveïdors configurables (`AI_PROVIDER`)
 `rules` (per defecte, sense xarxa) · `ollama` (local) · `openai_compatible` (tercer) · `anthropic` (tercer). Amb proveïdors remots, el text enviat surt de la màquina.
@@ -25,7 +27,7 @@ drets, feina, crèdit, etc.). Limitacions: lèxics finits; ironia i context pode
 contradiccions és heurística. Tota la sortida amb poca confiança o assistida per IA es marca «cal revisió humana».
 
 ## Transparència a la interfície
-Etiqueta «regles · sense IA generativa» o «assistit per IA · {proveïdor}» a framing, veredicts i contradiccions; pàgina **Transparència** amb proveïdor,
+Etiqueta «regles · sense IA generativa» o «assistit per IA · {proveïdor}» a framing, veredicts, contradiccions i informes del Validador (el resum hi porta «resum extractiu per regles (TextRank) — sense IA»); pàgina **Transparència** amb proveïdor,
 model, versió del prompt, metodologia i límits; registre `ai_decision_log` exportable (CSV/JSON).
 
 ## Registre i traçabilitat

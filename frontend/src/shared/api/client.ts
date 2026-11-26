@@ -464,3 +464,98 @@ export interface CaptureResult {
   check_worthy: number;
   notice: string;
 }
+
+// --- Validador de notícies (URL) i vídeos (transcripció) · Fase 2 ---
+
+export type ValidatorAccess =
+  | "ok" | "url_no_permesa" | "bloquejat_robots" | "bloquejat" | "paywall" | "no_trobat" | "no_html" | "massa_gran"
+  | "error_xarxa" | "error_http" | "demo_sense_xarxa" | "text_insuficient" | "sense_transcripcio";
+
+export interface ValidatorSpeaker {
+  slug: string;
+  name: string;
+  how: "indicat" | "atribuida";
+}
+
+/** Candidata «possible contradicció — pendent de revisió humana» (mai és una `Contradiction` de l'Hemeroteca). */
+export interface ValidatorCrossref {
+  label: string;
+  statement_id: number;
+  statement_text: string;
+  said_at: string;
+  source_url: string | null;
+  kind: string;
+  vote: string | null;
+  actor_slug: string | null;
+  actor_name: string | null;
+  topic_overlap: number;
+  confidence: number;
+  engine: string;
+  needs_review: boolean;
+}
+
+export interface ValidatorClaim {
+  claim_id: number;
+  text: string;
+  kind: "factual" | "opinion" | "unknown";
+  classification_confidence: number;
+  engine: string;
+  ai_assisted: boolean;
+  slots: Record<string, unknown>;
+  indicator_id: string | null;
+  start_s: number | null;
+  timestamp: string;
+  watch_url: string | null;
+  speaker: ValidatorSpeaker | null;
+  verdict: Verdict | null;
+  crossref: ValidatorCrossref[];
+}
+
+export interface ValidatorSummarySentence {
+  text: string;
+  start_s: number | null;
+  timestamp: string;
+  watch_url: string | null;
+  score: number;
+}
+
+export interface ValidatorTranscriptLine {
+  start_s: number | null;
+  timestamp: string;
+  text: string;
+  watch_url: string | null;
+}
+
+export interface ValidationReport {
+  run_id: number | null;
+  source_type: "article_url" | "pasted_text" | "video_transcript";
+  origin: "fetched" | "pasted" | "uploaded" | "mock";
+  access: ValidatorAccess;
+  access_note: string;
+  limited: boolean;
+  title: string;
+  author: string | null;
+  outlet_slug: string | null;
+  outlet_name: string | null;
+  source_url: string | null;
+  video_id: string | null;
+  published_at: string | null;
+  language: string | null;
+  provider: string;
+  provider_note: string | null;
+  ai_assisted: boolean;
+  summary: { method: string; label: string; sentences: ValidatorSummarySentence[] };
+  counts: Record<string, number>;
+  claims: ValidatorClaim[];
+  transcript: ValidatorTranscriptLine[] | null;
+  labels: string[];
+  disclaimer: string;
+  retention_note: string;
+}
+
+export interface ValidatorExamples {
+  url: { title: string; value: string }[];
+  video: { title: string; value: string }[];
+  text: { title: string; text: string } | null;
+  transcript: { video_url: string; title: string; text: string } | null;
+}

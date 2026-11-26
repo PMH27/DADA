@@ -52,7 +52,7 @@ backend/src/dada/
   connectors/official/   base (cau), ine, idescat, eurostat, bde, norms (boe+dogc), registry (gateway demo/live)
   modules/     press/ (catalog, ingestion, discovery+robots (Público), capture (bookmarklet), clustering, analysis=blindspot+framing,
                focus+explain («Com s'explica»), api), factcheck/, trackrecord/,
-               validator/ (F2), live/ (F3)
+               validator/ (F2: safe_fetch, url_extractor, transcript, youtube, summary, attribution, crossref, service, export, api), live/ (F3)
   compliance/  api (export ai_decision_log), overview (transparència), retention
   api/         routers i esquemes públics
 frontend/src/  app/, shared/, features/{press,factcheck,trackrecord,validator,live,transparency}
@@ -123,8 +123,23 @@ Cada bloc acaba amb tests en verd i un commit.
 - **Hemeroteca:** FTS5 per cerca i per trobar candidats; detecció heurística (falsos positius esperats) → sempre `pendent_revisio`; revisió humana per API/UI.
 - **Retenció:** tasca diària a les 03:30 UTC; una migració que reconstrueixi `statement` ha de recrear els triggers FTS5.
 - **E2E:** `npm run e2e` (a `frontend/`) neteja `data/e2e.db`, arrenca backend+frontend i recorre totes les pantalles; falla si hi ha errors JS/consola o HTTP >= 400.
-- **Pendent (Fases 2 i 3):** validador d'URL/vídeo, àudio en temps real, segona pantalla.
+- **Pendent (Fase 3):** àudio en temps real, segona pantalla. (El validador d'URL/vídeo, de la Fase 2, és als blocs 4a i 4b; vegeu més avall.)
 - **Mitjans (2026-11-26):** els 20 estan `revisat` per Pol; la propietat només és `verificat` en 8 (la resta, sense contrastar) i les fonts són majoritàriament la Viquipèdia: substituir-les per fonts primàries (qui som, OJD/EFCSN). El Confidencial: la font el diu «conservador» i el valor és 0.
 - **Captura i descobriment (ADR 0009):** Público s'ingereix per portada respectuosa (`tipus: portada_html`: robots.txt amb comodins, Crawl-delay ≥ 5 s, UA honest); El Periódico (WAF 406) només per captura des del navegador (`/captura`, `POST /api/segments`: capçalera `X-DADA-Client`, `Host` local, només dominis del catàleg, sense camp per al cos). Mai se suplanta un navegador; davant 403/406/429/503 la passada s'atura i el mitjà queda en pausa 1 h (pressupost de 30 peticions, delay persistit). L'E2E de captura és a `z-captura.spec.ts` (s'executa l'últim perquè afegeix un titular).
 - **«Com s'explica» (docs/ai-act/com-s-explica.md):** dues capes SEPARADES a la taula del tema: classificació humana del mitjà (YAML) i anàlisi del text per regles (framing, veus, enfocament de `config/focus.yaml`). Etiquetes aproximades; mai es deriva un «biaix del mitjà» del text.
 - **E2E «fitxa d'actor» (resolt 2026-11-26):** el `getByText("pendent de revisió humana")` per subcadena trobava 2 elements en estat pendent (l'etiqueta d'estat i l'avís de l'API «…pendent de revisió humana. No és una conclusió.») → violació de strict mode; només passava per carrera si la UI encara no s'havia refrescat. Ara s'usa el text exacte de l'etiqueta i s'espera que desaparegui «Tornar a pendent». No era de sinònims ni de mitjans.
+
+## Decisions i límits dels Blocs 4a/4b (Fase 2: validador d'URL i vídeo)
+
+- **Disseny:** ADR 0010. El validador és una *font de segments* + una vista; `pipeline/` no es toca. `service.py` crida `verify_text` per tros i després **buida el cos**
+  (`TextSegment.text`, frases no verificables, entrada de `classify_claims` del registre d'IA → longitud + sha256). Només es desa el que és verificable.
+- **API (`/api/validator/*`, bloc 4b):** `POST /url` (notícia o YouTube), `POST /text` (text enganxat), `POST /transcript` (enganxada/pujada), `GET /examples` (demo),
+  `GET /runs/{id}` i `GET /runs/{id}/export?format=json|csv|md`. Els POST exigeixen `Host` local + `X-DADA-Client: validator` + `Origin` vàlid (com la captura, ADR 0009);
+  esquemes amb `extra="forbid"`; les URL que arriben com a camp (`/text`) han de ser http(s). Un accés bloquejat/no permès/sense transcripció retorna **200 amb un informe buit tipat** (`access`, `access_note`) i no desa res.
+- **Transcripció:** només a la resposta de creació (una línia **per cue**, amb el seu enllaç `watch?v=ID&t=Ns`); `GET /runs/{id}` ja no la té. `source_url` és `null` per als vídeos (hi ha `video_id`).
+- **Exportació:** afirmació literal, orador, segon, veredicte, xifra oficial, URL de la font i data de consulta + resum extractiu; **mai el cos ni la transcripció**. El CSV neutralitza fórmules (`=`, `+`, `-`, `@`).
+- **UI `/validador`:** pestanyes URL · Vídeo · Text (rol `tablist`, fletxes); l'informe es reobre amb `?run=ID`. Els segons són enllaços a YouTube en **pestanya nova** (`noreferrer noopener`), mai un embed ni scripts de tercers.
+  Etiquetes: «resum extractiu per regles (TextRank) — sense IA» al resum; «assistit per IA» només si hi ha intervingut un LLM (`engine == "llm"`; `rules_fallback` no compta), també a les candidates de l'Hemeroteca, que compten per a `ai_assisted` de l'informe;
+  la Hemeroteca mostra «possible contradicció — pendent de revisió humana» i no crea cap `Contradiction`.
+- **No hi ha client OpenAPI generat:** `frontend/src/shared/api/client.ts` té els tipus escrits a mà (el script `gen:api` no s'usa); els tipus del validador hi són (`ValidationReport`…). Un test de backend vigila que les rutes i l'esquema `ValidationReportOut` són a `/openapi.json`.
+- **Pendent:** transcripció automàtica de YouTube (cal `guardian` + ADR; `youtube-transcript-api` va quedar en GROC) i transcripció local amb `faster-whisper`; extractor millor (`trafilatura`) només amb `guardian`; `TrustedHostMiddleware` global (els GET no passen per la guarda local, com la resta de l'API).

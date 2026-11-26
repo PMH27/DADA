@@ -35,9 +35,10 @@ test.describe("Totes les pantalles (mode demo)", () => {
     }
   });
 
-  test("les fases 2 i 3 apareixen com a pendents", async ({ page }) => {
+  test("la fase 3 apareix com a pendent i el validador (fase 2) ja no", async ({ page }) => {
     await page.goto("/validador");
-    await expect(page.getByText("Pendent · Fase 2")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "URL" })).toBeVisible();
+    await expect(page.getByText("Pendent · Fase 2")).toHaveCount(0);
     await page.goto("/debat-tv");
     await expect(page.getByText("Pendent · Fase 3")).toBeVisible();
   });
@@ -268,7 +269,9 @@ test.describe("Transparència", () => {
     await expect(page.getByTestId("ai-effective")).toHaveText("rules");
     await expect(page.getByText("No: només regles deterministes")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Dades personals i retenció (RGPD)" })).toBeVisible();
-    await expect(page.getByText("30 dies")).toBeVisible();
+    await expect(page.getByRole("row", { name: /Textos enganxats i afirmacions/ })).toContainText("30 dies");
+    await expect(page.getByRole("row", { name: /Informes del Validador/ })).toContainText("30 dies");
+    await expect(page.getByRole("row", { name: /Informes del Validador/ })).toContainText("Mai el text de la notícia ni la transcripció");
     await expect(page.getByText("possibles contradiccions pendents de revisió")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Limitacions conegudes" })).toBeVisible();
     await expect(page.getByText("El framing es calcula amb llistes de paraules")).toBeVisible();

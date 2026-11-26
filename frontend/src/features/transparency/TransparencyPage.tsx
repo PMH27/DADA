@@ -90,7 +90,7 @@ export function TransparencyPage() {
           <button className="rounded border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={dry.isPending} onClick={() => dry.mutate()}>Simula la purga ara</button>
           {dry.data && (
             <span className="text-sm text-slate-600" data-testid="retention-result">
-              Simulació: s'esborrarien {dry.data.deleted.articles} titulars, {dry.data.deleted.segments} textos, {dry.data.deleted.claims} afirmacions i {dry.data.deleted.ai_decisions} decisions d'IA.
+              Simulació: s'esborrarien {dry.data.deleted.articles} titulars, {dry.data.deleted.segments} textos, {dry.data.deleted.claims} afirmacions, {dry.data.deleted.validation_runs ?? 0} informes del validador i {dry.data.deleted.ai_decisions} decisions d'IA.
             </span>
           )}
         </div>

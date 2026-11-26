@@ -38,6 +38,17 @@ class TimedSegment:
     # (posició del caràcter on comença cada cue dins `text`, segon d'inici): serveix per datar una frase concreta del segment
     offsets: tuple[tuple[int, float | None], ...] = ()
 
+    def cue_lines(self) -> list[tuple[float | None, str]]:
+        """(segon, text) de cada cue original del segment: serveix per mostrar la transcripció amb una marca de temps per línia."""
+        if not self.offsets:
+            return [(self.start_s, self.text)]
+        bounds = [off for off, _ in self.offsets] + [len(self.text) + 1]
+        return [
+            (start, self.text[bounds[i]:bounds[i + 1] - 1].strip())
+            for i, (_, start) in enumerate(self.offsets)
+            if self.text[bounds[i]:bounds[i + 1] - 1].strip()
+        ]
+
     def start_at(self, sentence: str) -> float | None:
         """Segon on comença `sentence` dins aquest segment (el del segment si no se la troba)."""
         idx = self.text.find(sentence)

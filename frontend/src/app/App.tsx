@@ -11,6 +11,7 @@ import { TopicsPage } from "../features/press/TopicsPage";
 import { ActorPage } from "../features/trackrecord/ActorPage";
 import { TrackRecordPage } from "../features/trackrecord/TrackRecordPage";
 import { TransparencyPage } from "../features/transparency/TransparencyPage";
+import { ValidatorPage } from "../features/validator/ValidatorPage";
 import { Placeholder } from "../shared/ui/Placeholder";
 import { Layout } from "./Layout";
 
@@ -34,7 +35,7 @@ export function App() {
         <Route path="hemeroteca" element={<TrackRecordPage />} />
         <Route path="hemeroteca/:slug" element={<ActorPage />} />
         <Route path="transparencia" element={<TransparencyPage />} />
-        <Route path="validador" element={<Placeholder title="Validador de notícies i vídeos" note="Enganxa una URL i obtén un informe amb fonts." phase="Fase 2" />} />
+        <Route path="validador" element={<ValidatorPage />} />
         <Route path="debat-tv" element={<Placeholder title="Debat TV · Segona pantalla" note="Targetes de verificació en temps real." phase="Fase 3" />} />
         <Route path="*" element={<Placeholder title="No trobat" note="Aquesta pàgina no existeix." phase="" />} />
       </Route>

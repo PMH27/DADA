@@ -7,6 +7,7 @@
 |---|---|---|---|
 | Titulars | `RETENTION_DAYS` | 90 | articles + framing + temes orfes |
 | Textos enganxats i verificacions | `SEGMENT_RETENTION_DAYS` | 30 | segments + afirmacions + evidències + veredictes |
+| Informes del Validador | `SEGMENT_RETENTION_DAYS` | 30 | `ValidationRun` + `ValidationClaimRef` + afirmacions (el cos de la notícia/transcripció no es desa mai) |
 | Registre de decisions d'IA | `AI_LOG_RETENTION_DAYS` | 365 | entrades antigues del registre |
 
 Declaracions i votacions d'actors públics **no** es purguen (informació pública amb finalitat periodística); s'esborren a mà.

@@ -19,6 +19,8 @@ Eina local que ingereix titulars públics, verifica afirmacions amb fonts oficia
 | Dades personals en textos enganxats | Avís a la UI, retenció de 30 dies, execució local |
 | Enviament a proveïdors remots | Opt-in; avís a Transparència; preferència per `rules`/`ollama` locals |
 | Exactitud | Fonts primàries, cites, data de consulta, confiança i revisió humana |
+| Contingut de tercers al Validador (F2) | No es desa el cos de la notícia/transcripció; només afirmacions verificables, veredictes i un resum de ≤ 3 frases; retenció de 30 dies; descàrrega segura (SSRF, `robots.txt`); proveïdors remots bloquejats per defecte (`VALIDATOR_ALLOW_REMOTE_LLM`) |
+| Atribuir una frase a una persona pel nom (orador) | Heurística visible com a «atribuït pel text»; es pot indicar o corregir a mà; les contradiccions són candidates «pendent de revisió humana» i no s'afegeixen soles a l'Hemeroteca |
 
 ## 4. Conclusió
 Risc residual **baix** amb la configuració per defecte (tot local, `rules`). Amb proveïdors remots o contingut de tercers (F2/F3) cal revisar contractes de

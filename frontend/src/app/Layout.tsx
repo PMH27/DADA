@@ -14,7 +14,7 @@ const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/verificador", label: "Verificador" },
   { to: "/hemeroteca", label: "Hemeroteca" },
   { to: "/transparencia", label: "Transparència" },
-  { to: "/validador", label: "Validador URL/vídeo", soon: "Fase 2" },
+  { to: "/validador", label: "Validador URL/vídeo" },
   { to: "/debat-tv", label: "Debat TV", soon: "Fase 3" },
 ];
 

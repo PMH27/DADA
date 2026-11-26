@@ -14,6 +14,7 @@ from dada.modules.press.analysis_api import router as analysis_router
 from dada.modules.press.api import router as press_router
 from dada.modules.press.capture import router as capture_router
 from dada.modules.trackrecord.api import router as trackrecord_router
+from dada.modules.validator.api import router as validator_router
 
 api_router = APIRouter()
 
@@ -38,3 +39,4 @@ api_router.include_router(analysis_router)
 api_router.include_router(compliance_router)
 api_router.include_router(factcheck_router)
 api_router.include_router(trackrecord_router)
+api_router.include_router(validator_router)

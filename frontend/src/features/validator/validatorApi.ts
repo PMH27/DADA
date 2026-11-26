@@ -1,0 +1,76 @@
+import type { ValidationReport } from "../../shared/api/client";
+
+/** Error amb el missatge que el backend adreça a la persona (`detail`), no un «422 Unprocessable Entity» genèric. */
+export class ValidatorRequestError extends Error {}
+
+const HEADERS = { "Content-Type": "application/json", Accept: "application/json", "X-DADA-Client": "validator" };
+
+export type ValidatorRequest =
+  | { kind: "url"; url: string; speaker_slug: string | null }
+  | { kind: "text"; title: string; text: string; url: string | null; speaker_slug: string | null }
+  | {
+      kind: "transcript"; transcript: string; video_url: string | null; title: string; channel: string | null;
+      speaker_slug: string | null; origin: "pasted" | "uploaded";
+    };
+
+export function detailMessage(body: unknown, fallback: string): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length) {
+    const first = detail[0] as { msg?: string; loc?: unknown[] };
+    const where = Array.isArray(first.loc) ? first.loc.filter((p) => p !== "body").join(".") : "";
+    return `Dades no vàlides${where ? ` (${where})` : ""}${first.msg ? `: ${first.msg}` : ""}`;
+  }
+  return fallback;
+}
+
+export async function postValidation(req: ValidatorRequest): Promise<ValidationReport> {
+  const { kind, ...body } = req;
+  const res = await fetch(`/api/validator/${kind}`, { method: "POST", headers: HEADERS, body: JSON.stringify(body) });
+  if (!res.ok) {
+    const parsed = await res.json().catch(() => null);
+    throw new ValidatorRequestError(detailMessage(parsed, `L'anàlisi ha fallat (${res.status}). Torna-ho a provar.`));
+  }
+  return (await res.json()) as ValidationReport;
+}
+
+export async function getRun(id: number): Promise<ValidationReport> {
+  const res = await fetch(`/api/validator/runs/${id}`, { headers: { Accept: "application/json" } });
+  if (!res.ok) {
+    const parsed = await res.json().catch(() => null);
+    throw new ValidatorRequestError(detailMessage(parsed, "No s'ha pogut carregar l'informe."));
+  }
+  return (await res.json()) as ValidationReport;
+}
+
+/** Només es renderitza com a enllaç una URL http(s): mai `javascript:`/`data:` (les URL de tercers poden venir d'un camp lliure). */
+export function safeHttpUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export const exportUrl = (runId: number, format: "json" | "csv" | "md") => `/api/validator/runs/${runId}/export?format=${format}`;
+
+/** Un fitxer pujat es llegeix al navegador i només se'n envia el text al backend (que no el desa). */
+export const MAX_FILE_CHARS = 400_000;
+
+export const ACCESS_TITLE: Record<string, string> = {
+  ok: "",
+  url_no_permesa: "Aquesta adreça no es pot analitzar",
+  bloquejat_robots: "El mitjà no permet l'accés automàtic (robots.txt)",
+  bloquejat: "El mitjà ha bloquejat l'accés automàtic",
+  paywall: "Contingut de pagament",
+  no_trobat: "Pàgina no trobada",
+  no_html: "L'adreça no és una pàgina web",
+  massa_gran: "La pàgina és massa gran",
+  error_xarxa: "No s'ha pogut connectar amb el mitjà",
+  error_http: "El mitjà ha respost amb un error",
+  demo_sense_xarxa: "Mode demo: sense accés a Internet",
+  text_insuficient: "No s'ha trobat prou text a la pàgina",
+  sense_transcripcio: "Falta la transcripció del vídeo",
+};

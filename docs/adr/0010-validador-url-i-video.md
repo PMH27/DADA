@@ -39,3 +39,19 @@ per baixar els subtítols d'un vídeo aliè (segons la documentació, `captions.
 - Cap dependència nova (`scikit-learn`, `numpy` i `httpx` ja estaven fixats). Migració Alembic 0004 (`validationrun`, `validationclaimref`).
 - El mode `live` només pot analitzar URLs si el mitjà ho permet; en cas contrari es cau a «enganxa el text» (igual que a l'ADR 0009).
 - Els segons de cada afirmació de vídeo són els de la primera cue de la frase dins el tros (`TimedSegment.start_at`).
+
+## Addenda — Bloc 4b: API i pantalla (2026-11-27)
+
+8. **API.** `modules/validator/api.py` exposa `POST /api/validator/url` (detecta si és YouTube amb `parse_video_id`), `POST /text`, `POST /transcript`, `GET /examples` (només en demo),
+   `GET /runs/{id}` i `GET /runs/{id}/export?format=json|csv|md`. Els POST són els únics que fan xarxa o escriuen: exigeixen `Host` local, `X-DADA-Client: validator` (valor propi, la clau de la
+   captura no val) i, si hi ha `Origin`, que sigui de `CORS_ORIGINS`. Esquemes `extra="forbid"` i mides màximes; les URL com a camp (`/text`, `/transcript`) han de ser http(s) sense credencials;
+   `ValidatorError` → 422 amb un missatge per a la persona; un id inexistent o purgat → 404.
+   Un accés no permès o bloquejat **no és un error HTTP**: és un informe buit amb `access`/`access_note` (res no es desa), perquè la UI pugui explicar-ho i proposar enganxar el text.
+9. **Transcripció per cue.** L'informe de creació porta una línia per cue original (`TimedSegment.cue_lines`), no per tros agrupat, perquè cada marca de temps porti al segon exacte. La transcripció
+   segueix sense desar-se (`GET /runs/{id}` no la retorna).
+10. **Exportació.** JSON (l'informe sense `transcript` + `export_notice`), CSV (BOM per a Excel; una fila per afirmació; cel·les que comencen per `= + - @` es prefixen amb `'`) i Markdown (text de tercers escapat).
+    Només hi ha el que ja és a la BD: mai el cos. Una afirmació és una única frase literal i el resum, ≤ 3 frases de ≤ 300 caràcters (cita acotada).
+11. **UI.** `/validador` té pestanyes URL · Vídeo · Text. Els enllaços de temps van a `https://www.youtube.com/watch?v=ID&t=Ns` amb `target="_blank" rel="noreferrer noopener"`; **no hi ha embed** ni
+    cap script de YouTube (es podria oferir com a opció explícita més endavant, amb el seu propi avís de privadesa). El fitxer .vtt/.srt es llegeix al navegador i només se'n envia el text.
+    L'informe es reobre amb `?run=ID`. Només es renderitzen com a enllaç les URL http(s). L'etiqueta «assistit per IA» surt només si hi ha intervingut un LLM (també a les candidates de l'Hemeroteca); el resum porta «resum extractiu per regles (TextRank) — sense IA».
+12. **Client tipat.** El repositori no genera `schema.d.ts` (el script `gen:api` no s'usa): els tipus són a `client.ts`. La coherència amb l'API la vigila un test (`/openapi.json`) i l'E2E.

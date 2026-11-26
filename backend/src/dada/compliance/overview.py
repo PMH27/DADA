@@ -15,6 +15,7 @@ PRINCIPLES = [
     "Els mitjans els classifiquen persones, amb justificació i fonts; cap IA classifica mitjans.",
     "Les possibles contradiccions queden sempre «pendents de revisió humana»; DADA no les afirma automàticament.",
     "Cada sortida d'IA es registra (proveïdor, model, versió del prompt, entrada i sortida) i es pot exportar.",
+    "El Validador no desa el text de les notícies ni de les transcripcions (drets d'autor): només afirmacions verificables, veredictes, metadades públiques i un resum extractiu de ≤ 3 frases.",
 ]
 
 STORES = [
@@ -22,6 +23,9 @@ STORES = [
      "personal_data": "No (contingut públic de mitjans)", "retention": "articles_days"},
     {"name": "Textos enganxats i afirmacions", "contents": "Text que l'usuari envia al Verificador, afirmacions, evidències i veredicts.",
      "personal_data": "Possible (si l'usuari hi enganxa dades personals)", "retention": "segments_days"},
+    {"name": "Informes del Validador (notícies i vídeos)",
+     "contents": "Afirmacions verificables (una frase literal cadascuna) amb veredicte, font oficial i segon del vídeo; metadades públiques (títol, mitjà, URL) i un resum extractiu de ≤ 3 frases. Mai el text de la notícia ni la transcripció.",
+     "personal_data": "Possible: orador atribuït (persona pública de l'Hemeroteca) i el que hi hagi a les frases citades", "retention": "segments_days"},
     {"name": "Declaracions i votacions", "contents": "Declaracions públiques i vots d'actors amb rellevància pública, amb la font.",
      "personal_data": "Sí: dades de persones amb rellevància pública (finalitat periodística, art. 85 RGPD)",
      "retention": "indefinida (esborrable a mà)"},
@@ -36,6 +40,9 @@ LIMITATIONS = [
     "La detecció de contradiccions és heurística i produeix falsos positius: per això és sempre revisió humana.",
     "Només es poden verificar afirmacions sobre els indicadors del catàleg i sobre normes del BOE/DOGC.",
     "Les classificacions dels mitjans són judicis editorials humans i revisables (estat «revisat» no vol dir objectiu); la propietat no contrastada i la fiabilitat factual queden marcades com a tals.",
+    "El Validador no baixa subtítols de YouTube: la transcripció l'aporta la persona. L'orador es detecta amb una heurística de nom complet + verb de citació i pot errar (es pot indicar a mà).",
+    "El Validador només llegeix la part pública d'una notícia (sense saltar murs de pagament) i s'atura davant bloquejos o robots.txt: pot no poder analitzar certs mitjans.",
+    "El resum del Validador és extractiu (TextRank): tria frases literals; no és un resum fet per una persona ni per una IA generativa i pot no recollir el més important.",
     "No és assessorament jurídic: la documentació de compliment és orientació tècnica.",
 ]
 

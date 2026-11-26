@@ -340,7 +340,12 @@ def _run_pipeline(
         counts["claims_total"] = sum(counts.get(k, 0) for k in ("opinion", "factual", "unknown"))
         counts["check_worthy"] = len(kept)
 
-        ai_assisted = any(k.report.engine == "llm" or (k.report.verdict and k.report.verdict.ai_assisted) for k in kept.values())
+        # «assistit per IA» a l'informe: un LLM ha intervingut en alguna classificació, extracció o candidata de l'Hemeroteca
+        # (a cada afirmació, `ai_assisted` només descriu la classificació/veredicte; la candidata porta el seu propi `engine`)
+        ai_assisted = any(
+            k.report.engine == "llm" or (k.report.verdict and k.report.verdict.ai_assisted) or any(c.engine == "llm" for c in k.crossref)
+            for k in kept.values()
+        )
         segs = {u.start_s: u.segment for u in units if u.segment is not None}
         summary = [
             {"text": s.text, "start_s": segs[s.start_s].start_at(s.text) if s.start_s in segs else s.start_s, "score": s.score}
@@ -381,12 +386,14 @@ def _run_pipeline(
 
 
 def _lines(segments: list[TimedSegment], video_id: str | None) -> list[TranscriptLine]:
+    """Una línia per cue original (no per tros agrupat): cada marca de temps és clicable i duu al segon exacte."""
     return [
         TranscriptLine(
-            start_s=s.start_s, timestamp=format_timestamp(s.start_s), text=s.text,
-            watch_url=watch_url(video_id, s.start_s) if video_id else None,
+            start_s=start, timestamp=format_timestamp(start), text=text,
+            watch_url=watch_url(video_id, start) if video_id else None,
         )
-        for s in segments
+        for seg in segments
+        for start, text in seg.cue_lines()
     ]
 
 
@@ -427,6 +434,10 @@ def validate_article_text(
     settings = settings or get_settings()
     if len(text or "") > settings.validator_max_input_chars:
         raise ValidatorError("El text és massa llarg.")
+    if url:  # la URL es desa i es mostra com a enllaç: només http(s) amb domini i sense credencials (mai `javascript:`/`data:`)
+        parts = urlsplit(url)
+        if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username or parts.password:
+            raise ValidatorError("L'adreça original ha de ser una URL http(s) sense usuari ni contrasenya.")
     art = article_from_text(title, text, url)
     if not art.paragraphs:
         raise ValidatorError("Cal enganxar el text de la notícia.")
