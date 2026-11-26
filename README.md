@@ -35,4 +35,8 @@ cd frontend; npm test ; npm run build
 
 ## Estat
 
-Fase 1, Bloc 1 (esquelet, catàleg de mitjans, ingesta RSS). Veure `CLAUDE.md` per al pla complet.
+Fase 1: Bloc 1 (esquelet, catàleg de mitjans, ingesta RSS) i Bloc 2 (capa d'IA, temes, Blindspot Radar, framing) fets.
+Pendent: Bloc 3 (pipeline d'afirmacions, connectors oficials, hemeroteca, transparència, E2E). Veure `CLAUDE.md`.
+
+Proveïdors d'IA: `AI_PROVIDER=rules` (per defecte) · `ollama` · `openai_compatible` (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`) · `anthropic`. Veure `.env.example`.
+Registre d'ordres d'IA exportable: `/api/compliance/ai-decisions?format=csv|json`.

@@ -1,0 +1,20 @@
+# Blindspot Radar: bandes de l'espectre i llindars d'alerta (configurable).
+# Una alerta salta quan una banda extrema cobreix un tema (>= high_coverage dels seus mitjans amb dades)
+# i l'altra banda extrema l'ignora (<= low_coverage).
+bands:
+  esquerra_dreta:
+    - {id: esquerra, label: "Esquerra / centre-esquerra", min: -3, max: -1}
+    - {id: centre, label: "Centre", min: 0, max: 0}
+    - {id: dreta, label: "Dreta / centre-dreta", min: 1, max: 3}
+  nacional:
+    - {id: centralista, label: "Centralista / unionista", min: -3, max: -1}
+    - {id: neutral, label: "Neutral", min: 0, max: 0}
+    - {id: sobiranista, label: "Sobiranista", min: 1, max: 3}
+compare:
+  esquerra_dreta: [esquerra, dreta]
+  nacional: [centralista, sobiranista]
+thresholds:
+  high_coverage: 0.70
+  low_coverage: 0.15
+  min_articles: 4
+  min_outlets: 3

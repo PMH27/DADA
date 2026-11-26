@@ -46,14 +46,16 @@ Cada sortida d'IA es registra a `ai_decision_log` (proveïdor, model, versió de
 backend/src/dada/
   core/        config, db, logging, event_bus, scheduler, http_client, cache
   domain/      Outlet, Article, Cluster, Actor, Statement, TextSegment, Claim, Evidence, Verdict, AIDecisionLog
-  ai/          base.py, rules/, ollama.py, openai_compatible.py, anthropic.py, prompts/
+  ai/          base.py, schemas.py, rules/ (lexicons + RulesProvider), llm.py (Ollama/OpenAICompatible/Anthropic),
+               audit.py (ai_decision_log), factory.py (AI_PROVIDER), prompts/ (versionats)
   pipeline/    segmenter, checkworthiness, slot_extractor, matcher, verdict_engine   <- NUCLI COMPARTIT
   connectors/official/   idescat, ine, eurostat, bde, boe, dogc (live + fixture)
-  modules/     press/, factcheck/, trackrecord/, validator/ (F2), live/ (F3)
+  modules/     press/ (catalog, ingestion, clustering, analysis=blindspot+framing, api), factcheck/, trackrecord/,
+               validator/ (F2), live/ (F3)
   compliance/  audit log, transparència, retenció, exportació
   api/         routers i esquemes públics
 frontend/src/  app/, shared/, features/{press,factcheck,trackrecord,validator,live,transparency}
-config/        outlets/*.yaml, spectrum_axes.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
+config/        outlets/*.yaml, spectrum_axes.yaml, clustering.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
 data/          fixtures/ (versionat) · dada.db, cache/ (gitignored)
 docs/          architecture.md, adr/, methodology-spectrum.md, ai-act/, rgpd/
 scripts/       dev.ps1, seed.py, check_feeds.py
@@ -87,3 +89,18 @@ Cada bloc acaba amb tests en verd i un commit.
 - Backend en un `venv` a `backend/.venv` (gitignored). Dependències fixades a `backend/requirements*.txt` (+ `requirements.lock.txt` amb les transitives); `frontend/package.json` amb versions exactes. Ports de desenvolupament: API 8100, web 5180 (5173/8000 poden estar ocupats per altres projectes).
 - No es fan commits amb secrets; `.env` mai al repo (només `.env.example`).
 - Abans d'implementar cada connector oficial es verifica l'endpoint actual a la documentació.
+
+## Decisions i límits del Bloc 2 (per no oblidar-los)
+
+- **Framing determinista:** tots els proveïdors (també els LLM) deleguen `score_framing` al RulesProvider: és una mesura
+  comparable i reproduïble entre mitjans, no una opinió d'un model. Les puntuacions són aproximades (llistes de paraules).
+- **Anti-al·lucinació als LLM (`ai/llm.py`):** les afirmacions han de ser frases literals del text i els valors numèrics
+  han d'aparèixer al text; si no, es descarten. Si el servei falla, sortida del RulesProvider amb `engine=rules_fallback`.
+- **`ai_assisted`** (etiqueta de la UI) només és true quan hi ha intervingut un LLM en aquella sortida concreta.
+- **Clustering:** assignació incremental per similitud amb el membre més proper o el centroide, llindar 0.08 i com a mínim
+  2 arrels comunes (`config/clustering.yaml`). Calibrat sobre les fixtures de demo (que tenen resums coherents per esdeveniment);
+  amb feeds reals cal re-calibrar-lo i, més endavant, valorar embeddings multilingües opcionals.
+- **Blindspot:** la cobertura es normalitza pels mitjans AMB dades a la finestra; un feed caigut no compta com a «ignorant».
+  Absència al RSS no implica absència de cobertura (ho diu la UI).
+- **Demo:** `rebase_demo_dates` reajusta les dates sintètiques a cada arrencada perquè la finestra de 72 h no les deixi enrere.
+- Encara no hi ha FTS5 (cerca amb `ILIKE`) ni etiquetatge de clústers amb LLM.

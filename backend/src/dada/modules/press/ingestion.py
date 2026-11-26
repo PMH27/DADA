@@ -242,3 +242,25 @@ def ingest_all(session: Session, source: FeedSource | None = None) -> dict:
     if totals["new"]:
         event_bus.publish("articles.ingested", totals)
     return {"totals": totals, "outlets": per_outlet}
+
+
+def rebase_demo_dates(session: Session, fixtures_dir: Path) -> int:
+    """Mode demo: reajusta les dates dels titulars sintètics a «ara - hours_ago», perquè la
+    finestra d'anàlisi (72 h) no els deixi enrere si l'app s'arrenca dies després del seed."""
+    data = json.loads((fixtures_dir / "headlines.json").read_text(encoding="utf-8"))
+    hours = {
+        f"https://demo.dada.invalid/{it['outlet']}/{title_hash(it['title'])}": it["hours_ago"]
+        for it in data["items"]
+    }
+    now = datetime.now(UTC).replace(microsecond=0)
+    changed = 0
+    for a in session.exec(select(Article).where(Article.is_synthetic)).all():
+        h = hours.get(a.url)
+        if h is not None:
+            new = now - timedelta(hours=h)
+            if abs((a.published_at - new).total_seconds()) > 60:
+                a.published_at = new
+                session.add(a)
+                changed += 1
+    session.commit()
+    return changed

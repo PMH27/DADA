@@ -22,7 +22,8 @@ class EventBus:
         self._loop = loop
 
     def subscribe(self, topic: str, handler: Handler) -> None:
-        self._handlers[topic].append(handler)
+        if handler not in self._handlers[topic]:  # idempotent: cada app/test pot registrar-lo
+            self._handlers[topic].append(handler)
 
     def publish(self, topic: str, payload: Any = None) -> None:
         for handler in list(self._handlers.get(topic, ())):

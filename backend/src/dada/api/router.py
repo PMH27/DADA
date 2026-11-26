@@ -4,9 +4,12 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, func, select
 
 from dada import __version__
+from dada.ai.factory import select_provider
+from dada.compliance.api import router as compliance_router
 from dada.core.config import get_settings
 from dada.core.db import get_session
 from dada.domain.models import Actor, Article, Outlet
+from dada.modules.press.analysis_api import router as analysis_router
 from dada.modules.press.api import router as press_router
 
 api_router = APIRouter()
@@ -21,8 +24,11 @@ def health(session: Session = Depends(get_session)) -> dict:
         "version": __version__,
         "mode": s.dada_mode,
         "ai_provider": s.ai_provider,
+        "ai_effective": select_provider(s).effective,
         "counts": {"outlets": count(Outlet), "articles": count(Article), "actors": count(Actor)},
     }
 
 
 api_router.include_router(press_router)
+api_router.include_router(analysis_router)
+api_router.include_router(compliance_router)

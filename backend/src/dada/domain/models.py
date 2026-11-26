@@ -74,6 +74,23 @@ class Article(SQLModel, table=True):
     is_synthetic: bool = False  # titulars de demostració
 
 
+class ArticleFraming(SQLModel, table=True):
+    """Resultat del termòmetre de framing d'un titular (determinista; desglossament complet)."""
+
+    article_id: int = Field(foreign_key="article.id", primary_key=True)
+    score: float
+    label: str
+    clickbait: float = 0.0
+    evaluative: float = 0.0
+    emotional: float = 0.0
+    evaluative_ratio: float = 0.0
+    matched: dict = Field(default_factory=dict, sa_column=Column(JSON))  # termes que han puntuat
+    quoted_actors: list = Field(default_factory=list, sa_column=Column(JSON))
+    quote_count: int = 0
+    provider: str = "rules"
+    computed_at: datetime = Field(default_factory=utcnow)
+
+
 # --- Hemeroteca -------------------------------------------------------------------------------
 
 

@@ -1,0 +1,102 @@
+"""Lèxics ca/es del RulesProvider. Tot en minúscules i SENSE accents (es compara amb `normalize`).
+
+Les entrades de `*_STEMS` es comparen per prefix de paraula; les de `*_PHRASES` són regex sobre el text
+normalitzat. Són llistes obertes i auditables: afegir-hi paraules no requereix tocar la lògica.
+"""
+
+# Adjectius/adverbis/noms valoratius: expressen judici, no un fet
+EVALUATIVE_STEMS: tuple[str, ...] = (
+    "escandal", "vergony", "vergonz", "caotic", "historic", "brutal", "terribl", "lamentabl",
+    "grotesc", "ridicul", "demoledor", "polemic", "penos", "inadmissibl", "inaceptabl",
+    "indignant", "indigne", "esperpent", "fracas", "espectacular", "increibl", "impressionant",
+    "sorprenent", "sorprendent", "dramatic", "alarmant", "preocupant", "absurd", "injust",
+    "arbitrari", "nefast", "pessim", "magnific", "excelent", "enesim", "bochorn", "cinic",
+    "mentider", "desastros", "catastrofic", "insostenibl", "intolerabl", "criminal", "obscen",
+    "vergonyos", "vergonzos", "maquillaj", "fiasco", "chapuza", "calamitos", "genial", "brillant",
+    "aberrant", "demagog", "populis", "radical", "sectari", "tendencios", "ambigu",
+    "contraproduent", "insuficient",
+)
+
+# Lèxic emocional / d'alarma
+EMOTIONAL_STEMS: tuple[str, ...] = (
+    "alarm", "caos", "crisi", "panic", "pavor", "desastr", "tragedi", "tragic", "amenaz", "amenac",
+    "perill", "peligr", "colaps", "collaps", "emergenc", "escalad", "dispar", "explot", "esclat",
+    "furi", "indignaci", "terror", "guerra", "atac", "ataqu", "mentir", "espoli", "angoix", "angust",
+    "horror", "odi", "rabia", "rabi", "infern", "bomba", "devast", "cataclism", "ruina", "ruines",
+    "agonia", "agonitz", "asfixi", "sagnant", "sangrant", "escanyar", "ofeg", "cruel", "salvatj",
+    "invasio", "avalanch", "allau", "saturaci", "exhaust", "precari", "privatitz", "retall", "recort",
+    "infrafinan", "agreuj", "agrav", "expuls", "inseguretat", "inseguridad", "empeny", "empuj",
+    "desamparad", "abandon", "colapse", "colapso", "disparan", "disparen", "fracas", "estafa", "estafa",
+)
+
+# Patrons de clickbait / titular cridaner (sobre text normalitzat)
+CLICKBAIT_PHRASES: tuple[str, ...] = (
+    r"\bno (?:ho )?creur", r"\bno creeras\b", r"\bno vas a creer\b", r"\bincreibl", r"\bimpactant",
+    r"\blo que nadie\b", r"\bel que ningu\b", r"\bte vas a\b", r"\bet sorprendra\b", r"\bsorprenent",
+    r"\basi es\b", r"\bas[i] ha\b", r"\bel motivo\b", r"\bel motiu\b", r"\bel truco\b", r"\bel truc\b",
+    r"\bsecreto\b", r"\bsecret\b", r"\bultima hora\b", r"\burgent", r"\bviral\b", r"\bdescobreix",
+    r"\bdescubre\b", r"\bmira (?:que|lo|com|como)\b", r"\bse filtra\b", r"\bbomba\b",
+    r"\b(?:esto|aixo) (?:es|ha|va)\b", r"\bnadie (?:lo )?esperaba\b", r"\bla (?:foto|imatge|imagen)\b",
+    r"\bsin (?:palabras|filtros)\b", r"\bsense paraules\b", r"\bpara (?:llorar|flipar)\b",
+)
+CLICKBAIT_LIST_RE = r"^\s*\d+\s+(?:claus|claves|coses|cosas|motius|motivos|trucs|trucos|raons|razones)\b"
+
+# Verbs/estructures d'atribució (per detectar "a qui es dona veu")
+ATTRIBUTION_VERBS: tuple[str, ...] = (
+    "afirma", "assegura", "asegura", "diu", "dice", "denuncia", "adverteix", "advierte", "reclama",
+    "exigeix", "exige", "defensa", "defiende", "critica", "acusa", "reconeix", "reconoce", "explica",
+    "sosté", "sostiene", "anuncia", "avisa", "alerta", "demana", "pide", "assenyala", "senala",
+    "insisteix", "insiste", "rebutja", "rechaza", "celebra", "lamenta", "proposa", "propone",
+)
+
+# ---- Afirmacions factuals vs opinions ----
+OPINION_PHRASES: tuple[str, ...] = (
+    r"\bcrec que\b", r"\bcreo que\b", r"\bpenso que\b", r"\bem sembla\b", r"\bme parece\b", r"\bopino\b",
+    r"\bsegons el meu\b", r"\ba mi parecer\b", r"\bhauria de\b", r"\bdeberia\b", r"\bcal que\b",
+    r"\bhay que\b", r"\bes una (?:verguenca|vergonya|barbaridad|aberracio|aberracion|llastima|pena)\b",
+    r"\bmillor\b", r"\bpitjor\b", r"\bmejor\b", r"\bpeor\b", r"\bsense dubte\b", r"\bsin duda\b",
+    r"\bevidentment\b", r"\bobviament\b", r"\bevidentemente\b", r"\bobviamente\b",
+)
+FACTUAL_KEYWORDS: tuple[str, ...] = (
+    "segons", "segun", "llei", "ley", "decret", "decreto", "boe", "dogc", "pressupost", "presupuest",
+    "milions", "millones", "milers", "miles", "percentatge", "porcentaje", "xifra", "cifra", "dades",
+    "datos", "ine", "idescat", "eurostat", "banc d espanya", "banco de espana", "sentencia", "sentencia",
+    "aprovat", "aprobado", "aprovada", "aprobada", "votat", "votado", "ha pujat", "ha baixat",
+    "ha subido", "ha bajado", "ha crescut", "ha crecido", "ha caigut", "ha caido",
+)
+
+# Mètriques oficials (clau canònica -> paraules, sense accents)
+METRIC_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "atur": ("atur", "paro", "desocupacio", "desempleo", "aturats", "parados", "desocupats"),
+    "ipc": ("ipc", "inflacio", "inflacion", "preus de consum", "precios de consumo"),
+    "pib": ("pib", "producte interior brut", "producto interior bruto"),
+    "deute_public": ("deute public", "deuda publica", "deute", "deuda"),
+    "poblacio": ("poblacio", "poblacion", "habitants", "habitantes", "empadronats"),
+    "afiliacio": ("afiliats", "afiliados", "seguretat social", "seguridad social", "cotitzants"),
+    "salari": ("salari", "salario", "sou minim", "smi", "salario minimo"),
+    "lloguer": ("lloguer", "alquiler"),
+    "deficit": ("deficit",),
+    "pressupost": ("pressupost", "presupuesto"),
+}
+
+TERRITORIES: dict[str, tuple[str, ...]] = {
+    "Catalunya": ("catalunya", "cataluna", "catalans", "catalanes"),
+    "Espanya": ("espanya", "espana", "espanyol", "espanol", "estat espanyol"),
+    "UE-27": ("unio europea", "union europea", "ue", "eurozona", "zona euro", "europa"),
+    "Barcelona": ("barcelona",),
+    "Madrid": ("madrid",),
+    "València": ("valencia", "pais valencia", "comunitat valenciana"),
+}
+
+# ---- Polaritat (per a stance) ----
+POSITIVE_STEMS: tuple[str, ...] = (
+    "solucio", "solucion", "necessari", "necesari", "just", "benefici", "millor", "mejor", "exit",
+    "suficient", "correct", "adequat", "adecuad", "garant", "avanc", "progres", "positiu", "positiv",
+    "reduir", "reducir", "baixa", "baja", "millora", "mejora", "gracies", "gracias", "favor",
+)
+NEGATIVE_STEMS: tuple[str, ...] = (
+    "problema", "contraproduent", "contraproducent", "injust", "insuficient", "retall", "recort",
+    "fracas", "pitjor", "peor", "perjudic", "dolent", "malo", "negatiu", "negativ", "crisi", "crisis",
+    "empitjor", "empeor", "grav", "greu", "contra", "rebutj", "rechaz", "urgenc", "urgent",
+)
+NEGATORS: frozenset[str] = frozenset({"no", "ni", "cap", "ningun", "ninguna", "tampoc", "jamas", "mai", "sin", "sense"})

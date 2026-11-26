@@ -1,0 +1,13 @@
+# Termòmetre de framing: pesos i etiquetes. Tot el càlcul és determinista i auditable.
+# score (0-100) = 100 * (w_clickbait*clickbait + w_evaluatiu*evaluatiu + w_emocional*emocional)
+weights:
+  clickbait: 0.35   # patrons de titular cridaner, !, ?, MAJÚSCULES, llistes "10 claus"
+  evaluative: 0.30  # proporció d'adjectius/adverbis valoratius sobre les paraules de contingut
+  emotional: 0.35   # lèxic emocional i d'alarma (caos, alarma, crisi, tragèdia...)
+evaluative_saturation_ratio: 0.15
+emotional_saturation_hits: 2.0
+clickbait_saturation: 1.0
+bands:
+  - [15, "informatiu"]
+  - [40, "emfàtic"]
+  - [101, "alarmista / clickbait"]

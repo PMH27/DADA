@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
 import { api, type Health } from "../shared/api/client";
@@ -6,9 +7,9 @@ import { api, type Health } from "../shared/api/client";
 const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/", label: "Titulars" },
   { to: "/mitjans", label: "Mitjans i metodologia" },
-  { to: "/temes", label: "Temes", soon: "Bloc 2" },
-  { to: "/blindspot", label: "Blindspot Radar", soon: "Bloc 2" },
-  { to: "/framing", label: "Framing", soon: "Bloc 2" },
+  { to: "/temes", label: "Temes" },
+  { to: "/blindspot", label: "Blindspot Radar" },
+  { to: "/framing", label: "Termòmetre de framing" },
   { to: "/verificador", label: "Verificador", soon: "Bloc 3" },
   { to: "/hemeroteca", label: "Hemeroteca", soon: "Bloc 3" },
   { to: "/transparencia", label: "Transparència", soon: "Bloc 3" },
@@ -60,7 +61,7 @@ export function Layout() {
                 <span className="text-slate-600">Dades sintètiques de demostració: no són notícies reals.</span>
               )}
               <span className="ml-auto text-slate-500">
-                IA: {health.data.ai_provider} · {health.data.counts.outlets} mitjans · {health.data.counts.articles} titulars
+                IA: {health.data.ai_effective}{health.data.ai_effective !== health.data.ai_provider ? ` (demanat: ${health.data.ai_provider})` : ""} · {health.data.counts.outlets} mitjans · {health.data.counts.articles} titulars
               </span>
             </>
           ) : health.isError ? (
@@ -70,7 +71,9 @@ export function Layout() {
           )}
         </header>
         <main className="min-w-0 flex-1 p-6">
-          <Outlet />
+          <Suspense fallback={<p className="text-slate-500">Carregant…</p>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
