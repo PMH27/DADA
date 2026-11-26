@@ -50,12 +50,13 @@ backend/src/dada/
                audit.py (ai_decision_log), factory.py (AI_PROVIDER), prompts/ (versionats)
   pipeline/    segmenter, checkworthiness, slot_extractor, matcher, verdict_engine   <- NUCLI COMPARTIT
   connectors/official/   base (cau), ine, idescat, eurostat, bde, norms (boe+dogc), registry (gateway demo/live)
-  modules/     press/ (catalog, ingestion, clustering, analysis=blindspot+framing, api), factcheck/, trackrecord/,
+  modules/     press/ (catalog, ingestion, discovery+robots (Público), capture (bookmarklet), clustering, analysis=blindspot+framing,
+               focus+explain («Com s'explica»), api), factcheck/, trackrecord/,
                validator/ (F2), live/ (F3)
   compliance/  api (export ai_decision_log), overview (transparència), retention
   api/         routers i esquemes públics
 frontend/src/  app/, shared/, features/{press,factcheck,trackrecord,validator,live,transparency}
-config/        outlets/*.yaml, spectrum_axes.yaml, synonyms.yaml, clustering.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
+config/        outlets/*.yaml, spectrum_axes.yaml, synonyms.yaml, focus.yaml, clustering.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
 frontend/e2e/  Playwright (mode demo, ports 8100/5180, BD data/e2e.db, navegador del sistema)
 docs/          architecture.md, adr/, ai-act/, rgpd/, methodology-spectrum.md
 data/          fixtures/ (versionat) · dada.db, cache/ (gitignored)
@@ -124,4 +125,6 @@ Cada bloc acaba amb tests en verd i un commit.
 - **E2E:** `npm run e2e` (a `frontend/`) neteja `data/e2e.db`, arrenca backend+frontend i recorre totes les pantalles; falla si hi ha errors JS/consola o HTTP >= 400.
 - **Pendent (Fases 2 i 3):** validador d'URL/vídeo, àudio en temps real, segona pantalla.
 - **Mitjans (2026-11-26):** els 20 estan `revisat` per Pol; la propietat només és `verificat` en 8 (la resta, sense contrastar) i les fonts són majoritàriament la Viquipèdia: substituir-les per fonts primàries (qui som, OJD/EFCSN). El Confidencial: la font el diu «conservador» i el valor és 0.
+- **Captura i descobriment (ADR 0009):** Público s'ingereix per portada respectuosa (`tipus: portada_html`: robots.txt amb comodins, Crawl-delay ≥ 5 s, UA honest); El Periódico (WAF 406) només per captura des del navegador (`/captura`, `POST /api/segments`: capçalera `X-DADA-Client`, `Host` local, només dominis del catàleg, sense camp per al cos). Mai se suplanta un navegador; davant 403/406/429/503 la passada s'atura i el mitjà queda en pausa 1 h (pressupost de 30 peticions, delay persistit). L'E2E de captura és a `z-captura.spec.ts` (s'executa l'últim perquè afegeix un titular).
+- **«Com s'explica» (docs/ai-act/com-s-explica.md):** dues capes SEPARADES a la taula del tema: classificació humana del mitjà (YAML) i anàlisi del text per regles (framing, veus, enfocament de `config/focus.yaml`). Etiquetes aproximades; mai es deriva un «biaix del mitjà» del text.
 - **E2E «fitxa d'actor» (resolt 2026-11-26):** el `getByText("pendent de revisió humana")` per subcadena trobava 2 elements en estat pendent (l'etiqueta d'estat i l'avís de l'API «…pendent de revisió humana. No és una conclusió.») → violació de strict mode; només passava per carrera si la UI encara no s'havia refrescat. Ara s'usa el text exacte de l'etiqueta i s'espera que desaparegui «Tornar a pendent». No era de sinònims ni de mitjans.

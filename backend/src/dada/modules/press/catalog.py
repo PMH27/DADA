@@ -23,6 +23,8 @@ log = logging.getLogger(__name__)
 class FeedConfig(BaseModel):
     url: str
     seccio: str = "portada"
+    # rss = feed RSS/Atom · portada_html = descobriment respectuós d'una portada pública (robots.txt + Crawl-delay; ADR 0009)
+    tipus: Literal["rss", "portada_html"] = "rss"
 
 
 class EixValor(BaseModel):

@@ -7,6 +7,7 @@ import { framingLabel, useFramingConfig } from "../../shared/hooks";
 import { capitalize, FramingLabel, MatchedTerms, MethodTag, SyntheticTag } from "../../shared/ui/Badges";
 import { CoverageBars } from "../../shared/ui/CoverageBars";
 import { FramingChart } from "../../shared/ui/FramingChart";
+import { ExplainTable } from "./ExplainTable";
 
 export function TopicDetailPage() {
   const { id } = useParams();
@@ -80,6 +81,8 @@ export function TopicDetailPage() {
           ))}
         </ul>
       </section>
+
+      <ExplainTable topicId={t.id} />
 
       <section>
         <h2 className="mb-3 font-semibold">Titulars</h2>

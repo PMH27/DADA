@@ -14,5 +14,8 @@ Classificació provisional: **risc limitat** (obligacions de transparència, art
 | 7 | Dades de demo preses per reals | Mitjana | Alt | Etiquetes «sintètic/simulada», banner DEMO, fixtures amb `_nota` | Mitigat |
 | 8 | Disponibilitat de fonts oficials | Mitjana | Baix | Memòria cau, còpia caducada marcada, «No verificable» amb motiu | Mitigat |
 | 9 | Ús indegut per perfilar persones | Baixa | Alt | Només persones amb rellevància pública i declaracions públiques; sense dades personals de lectors | Parcial |
+| 10 | Etiquetes d'enfocament preses com a veritat o com a biaix del mitjà | Mitjana | Mitjà | Dues capes separades; avís «aproximades» i límits a la UI; termes activats visibles; docs/ai-act/com-s-explica.md | Mitigat/parcial |
+| 11 | Captura des del navegador: un web maliciós envia dades a l'endpoint local | Baixa | Mitjà | Capçalera `X-DADA-Client` + `Host` local + `Origin` validat + només dominis del catàleg + sense credencials a la URL + esquema sense cos (ADR 0009). Risc residual: un fragment `/captura#…` forjat pot mostrar un titular fals (la persona ha de desar-lo i la pàgina l'avisa) | Mitigat/parcial |
+| 12 | Descobriment de portada que sobrecarrega o desobeeix un mitjà | Baixa | Mitjà | `robots.txt` (comodins, cost lineal), Crawl-delay ≥ 5 s persistit entre passades, UA honest, pressupost de 30 peticions per passada, pausa d'1 h i aturada davant 403/406/429/503, redireccions només al mateix host | Mitigat |
 
 Revisió: cada vegada que s'afegeixi un proveïdor, una font o una funcionalitat (en especial F2 i F3).

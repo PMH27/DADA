@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     ingest_interval_minutes: int = 15
     http_timeout_s: float = 15.0
     http_user_agent: str = "DADA/0.1 (eina local de recerca; lector RSS)"
+    # Descobriment de portades sense RSS (Público): espera mínima entre peticions i màxim d'articles per execució
+    discovery_min_delay_s: float = 5.0
+    discovery_max_articles: int = 15
 
     # RGPD: retenció (dies). Titulars; textos enganxats i afirmacions verificades (poden contenir dades personals); registre d'IA
     retention_days: int = 90

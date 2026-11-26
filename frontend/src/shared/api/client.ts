@@ -391,3 +391,76 @@ export interface RetentionReport {
   cutoffs: Record<string, string>;
   deleted: Record<string, number>;
 }
+
+// --- «Com s'explica»: comparació d'un tema segons com exposa la informació (regles, sense IA generativa) ---
+
+export type ExplainSort = "data" | "carrega" | "veus" | "enfocament";
+
+export interface FocusOut {
+  primary: string;
+  primary_label: string;
+  secondary: string[];
+  scores: Record<string, number>;
+  matched: Record<string, string[]>;
+  engine: string;
+  approximate: boolean;
+}
+
+/** Classificació HUMANA del mitjà (YAML revisat). */
+export interface OutletClassification {
+  esquerra_dreta: { valor: number; fonts: number } | null;
+  nacional: { valor: number; fonts: number } | null;
+  estat: string;
+  revisor: string | null;
+  revisat_el: string | null;
+  propietat_verificada: boolean;
+}
+
+/** Anàlisi AUTOMÀTICA del text d'aquest titular (regles). */
+export interface TextAnalysis {
+  framing: Framing | null;
+  focus: FocusOut;
+  voices: string[];
+  quote_count: number;
+  engine: string;
+  ai_assisted: boolean;
+}
+
+export interface ExplainRow {
+  article_id: number;
+  title: string;
+  summary: string;
+  url: string;
+  published_at: string;
+  outlet_slug: string;
+  outlet_name: string;
+  classification: OutletClassification;
+  analysis: TextAnalysis;
+}
+
+export interface ExplainOut {
+  topic_id: number;
+  label: string;
+  sort: ExplainSort;
+  order: "asc" | "desc";
+  notice: string;
+  limits: string[];
+  focus_labels: Record<string, string>;
+  focus_distribution: Record<string, number>;
+  voices: { name: string; outlets: string[]; count: number }[];
+  rows: ExplainRow[];
+}
+
+// --- Captura des del navegador (bookmarklet) ---
+
+export interface CaptureResult {
+  status: "new" | "duplicate";
+  outlet_slug: string;
+  outlet_name: string;
+  article_id: number | null;
+  url: string;
+  segments: number;
+  claims: number;
+  check_worthy: number;
+  notice: string;
+}

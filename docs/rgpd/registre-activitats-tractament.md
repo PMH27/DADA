@@ -13,3 +13,10 @@
 | Retenció | Titulars 90 d · textos enganxats i verificacions 30 d · registre d'IA 365 d · declaracions públiques fins a retirada (veure `retencio.md`) |
 | Mesures de seguretat | Execució local; sense comptes ni analítica de tercers; BD amb permisos del sistema operatiu; xifratge de disc recomanat; `.env` fora del repositori |
 | Drets | Accés, rectificació, supressió i oposició: esborrat manual d'actors/declaracions (veure `retencio.md`) |
+
+## Addenda (2026-11-26): captura i descobriment de titulars
+
+- **Captura des del navegador** (`POST /api/segments`) i **descobriment de portada** (només Público): només metadades públiques (titular, entradeta, URL, data
+  i mitjà). No es desa el cos dels articles ni cap dada del lector; la captura la dispara la persona des de la pàgina que ja està veient.
+- Els `TextSegment` de captura (`browser_capture`) segueixen la retenció de segments (30 d); els titulars, la dels titulars (90 d).
+- Cap transferència a tercers: tot és local; les peticions de descobriment van només al mitjà i amb User-Agent identificable.

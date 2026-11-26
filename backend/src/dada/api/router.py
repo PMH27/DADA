@@ -12,6 +12,7 @@ from dada.domain.models import Actor, Article, Outlet
 from dada.modules.factcheck.api import router as factcheck_router
 from dada.modules.press.analysis_api import router as analysis_router
 from dada.modules.press.api import router as press_router
+from dada.modules.press.capture import router as capture_router
 from dada.modules.trackrecord.api import router as trackrecord_router
 
 api_router = APIRouter()
@@ -32,6 +33,7 @@ def health(session: Session = Depends(get_session)) -> dict:
 
 
 api_router.include_router(press_router)
+api_router.include_router(capture_router)
 api_router.include_router(analysis_router)
 api_router.include_router(compliance_router)
 api_router.include_router(factcheck_router)

@@ -1,0 +1,58 @@
+# Enfocament d'un titular (vista «Com s'explica»): classificació DETERMINISTA per regles, sense IA generativa.
+# Lèxic obert i editable. Tot en minúscules i SENSE accents (es compara amb `normalize`).
+#
+# Com puntua: per a cada enfocament es compten les coincidències DISTINTES al titular (pes `pes_titular`) i a l'entradeta (pes 1).
+#   - termes:  paraules senceres, comparades per forma canònica (config/synonyms.yaml: plurals i variants ca/es)
+#   - arrels:  prefixos de paraula. COMPTE: «aprov» casaria «aprovechar»; només s'hi posen arrels que no tenen un altre sentit habitual
+#   - frases:  expressions de diverses paraules
+#   - patrons: expressions regulars sobre el text normalitzat (cadascun amb l'etiqueta que es mostra a la UI)
+# L'enfocament principal és el de més puntuació (empat: l'ordre de `prioritat`); si cap arriba a `min_puntuacio`, és «indeterminat».
+# Amb pes_titular 2 i min_puntuacio 2, UNA sola coincidència al titular ja decideix: per això no s'hi posen paraules ambigües
+# (partit de futbol, recursos hídrics, medalla de bronze, atacant, assegurança, desplaçament...).
+#
+# LÍMITS (docs/ai-act/com-s-explica.md): són llistes de paraules; no entenen ironia, negacions ni context; un titular pot tenir
+# diversos enfocaments (es mostren els secundaris) i les etiquetes són APROXIMADES. No mesuren veritat ni biaix del mitjà.
+version: 1
+pes_titular: 2
+min_puntuacio: 2
+prioritat: [conflicte, consequencia_humana, dada_xifra, declaracio_politica, procediment]
+
+enfocaments:
+  dada_xifra:
+    etiqueta: Dada / xifra
+    descripcio: El titular s'ancora en una xifra, un percentatge, una estadística o un indicador.
+    termes: [cifra, dato, porcentaje, percentatge, tasa, taxa, indice, estadistica, encuesta, enquesta, mitjana, ipc, pib, ine, idescat, eurostat, sondeo, barometro]
+    arrels: [percent, porcent, estadisti]
+    frases: [segons dades, segun datos, segons l ine, segun el ine]
+    patrons:
+      - {etiqueta: percentatge, regex: '\d+(?:[.,]\d+)?\s?(?:%|per cent|por ciento)'}
+      - {etiqueta: quantitat, regex: '\d+(?:[.,]\d+)*\s?(?:milions|millones|mil|euros|persones|personas|habitants|habitantes)\b'}
+      - {etiqueta: import en euros, regex: '\d+(?:[.,]\d+)*\s?€'}
+
+  conflicte:
+    etiqueta: Conflicte
+    descripcio: El titular presenta un enfrontament, una crítica, una disputa o una tensió entre parts.
+    termes: [huelga, conflicto, conflicte, guerra, polemica, polemic, bronca, choque, xoc, enfrentamiento, enfrontament, disputa, tension, tensio, amenaza, amenaca, boicot, pugna, critica, critic, ataque, atac, rechazo, rebuig, ruptura, crisis, crisi, escandalo, escandol, denuncia, acusacion, acusacio]
+    arrels: [enfronta, enfronten, enfrenta, enfrentan, acusa, acusad, acusat, denunci, rebutj, rechaz, amenac, critic, reprov, retret, pugn]
+    frases: [a la guerra, planta cara, planta cara a, se enfrenta, s enfronta, trenca amb, rompe con]
+
+  consequencia_humana:
+    etiqueta: Conseqüència humana
+    descripcio: El titular posa el focus en persones afectades (víctimes, famílies, ciutadans) o en l'impacte a la vida quotidiana.
+    termes: [victima, muerto, ferit, herido, afectado, afectat, familia, desahucio, ciudadano, vecino, paciente, pacient, nino, infant, migrante, refugiado, refugiat, superviviente, supervivent, desplazado, desplacat, damnificado, damnificat, trabajador, joven, jubilado, jubilat, drama, tragedia, testimonio, testimoni, sinhogarismo]
+    arrels: [victim, supervivi, afectad, afectat, damnific, desnonad, desahuci]
+    frases: [sense sostre, sin hogar, sin techo, perdre la feina, perder el empleo, no arriba a final de mes, no llega a fin de mes, viuen amb, viven con]
+
+  declaracio_politica:
+    etiqueta: Declaració política
+    descripcio: El titular és una declaració, promesa o posicionament d'un càrrec o partit.
+    termes: [presidente, ministro, conseller, consejero, alcalde, portavoz, portaveu, gobierno, oposicion, candidato, candidat, diputado, diputat, pp, psoe, junts, erc, vox, pnv, govern, executiu, ejecutivo, assegura, asegura, afirma, afirman, afirmen, anuncia, anuncian, anuncien, replica, replican, adverteix, advierte, insisteix, insiste, descarta, desmenteix, desmiente]
+    arrels: [promet, prometi, proclam]
+    frases: [segons el govern, segun el gobierno, diu que, dice que, assegura que, asegura que]
+
+  procediment:
+    etiqueta: Procediment
+    descripcio: El titular explica un tràmit, una norma, una votació, un judici o un calendari (com es decideix, no què es diu).
+    termes: [ley, decreto, pleno, votacion, tribunal, sentencia, juicio, juez, fiscal, fiscalia, tramite, reforma, presupuesto, congreso, parlamento, comision, boe, dogc, calendario, convocatoria, enmienda, esmena, imputacion, imputat, investigacion, procedimiento, procediment, acuerdo, pacto, negociacion]
+    arrels: [aprova, aprovad, aprovat, aprovac, aprueb, aprobad, aprobac, tramit, ajorn, aplaz, convoc, sentenci, imput, votac, enmend, ratific, derog]
+    frases: [consell de ministres, consejo de ministros, ordre del dia, orden del dia, ple del, pleno del, presenta un recurs, presenta un recurso]

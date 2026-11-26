@@ -122,6 +122,15 @@ class LiveRssSource:
         self._cache_dir = settings.cache_dir / "feeds"
         self._cache_dir.mkdir(parents=True, exist_ok=True)
 
+    def _discovery(self):
+        from dada.modules.press.discovery import (
+            PortadaDiscovery,  # import tardà: discovery depèn d'aquest mòdul
+        )
+
+        if getattr(self, "_portada", None) is None:
+            self._portada = PortadaDiscovery(self._settings)
+        return self._portada
+
     def _cache_file(self, url: str) -> Path:
         return self._cache_dir / (hashlib.sha1(url.encode()).hexdigest()[:16] + ".json")
 
@@ -155,6 +164,9 @@ class LiveRssSource:
             follow_redirects=True,
         ) as client:
             for feed in outlet.feeds:
+                if feed.get("tipus") == "portada_html":
+                    items.extend(self._discovery().discover(outlet.slug, feed["url"], outlet.language))
+                    continue
                 try:
                     content = self._fetch_feed(client, feed["url"])
                 except httpx.HTTPError as exc:
@@ -205,37 +217,46 @@ def ingest_outlet(session: Session, outlet: Outlet, source: FeedSource) -> dict[
 
     for raw in raw_items:
         stats["fetched"] += 1
-        url = canonicalize_url(raw.url)
-        thash = title_hash(raw.title)
-        exists = session.exec(
-            select(Article.id).where(
-                (Article.url == url)
-                | ((Article.outlet_id == outlet.id) & (Article.title_hash == thash))
-            )
-        ).first()
-        if exists:
+        if store_item(session, outlet, raw) is None:
             stats["duplicates"] += 1
-            continue
-        session.add(
-            Article(
-                outlet_id=outlet.id,
-                url=url,
-                title=clean_text(raw.title),
-                summary=clean_text(raw.summary, SUMMARY_MAX_CHARS),
-                language=outlet.language,
-                published_at=raw.published_at,
-                title_hash=thash,
-                is_synthetic=raw.synthetic,
-            )
-        )
-        stats["new"] += 1
+        else:
+            stats["new"] += 1
     session.commit()
     return stats
 
 
+def existing_article_id(session: Session, outlet_id: int, url: str, title: str) -> int | None:
+    """Id de l'article que ja tenim (mateixa URL o mateix titular al mateix mitjà), si n'hi ha."""
+    return session.exec(
+        select(Article.id).where(
+            (Article.url == canonicalize_url(url)) | ((Article.outlet_id == outlet_id) & (Article.title_hash == title_hash(title)))
+        )
+    ).first()
+
+
+def store_item(session: Session, outlet: Outlet, raw: RawItem) -> Article | None:
+    """Desa només metadades públiques (titular, entradeta, URL, data). None si ja existia (mateixa URL o titular)."""
+    url = canonicalize_url(raw.url)
+    thash = title_hash(raw.title)
+    exists = session.exec(
+        select(Article.id).where((Article.url == url) | ((Article.outlet_id == outlet.id) & (Article.title_hash == thash)))
+    ).first()
+    if exists:
+        return None
+    article = Article(
+        outlet_id=outlet.id, url=url, title=clean_text(raw.title), summary=clean_text(raw.summary, SUMMARY_MAX_CHARS),
+        language=outlet.language, published_at=raw.published_at, title_hash=thash, is_synthetic=raw.synthetic,
+    )
+    session.add(article)
+    session.flush()
+    return article
+
+
 def ingest_all(session: Session, source: FeedSource | None = None) -> dict:
     source = source or get_source()
-    outlets = session.exec(select(Outlet).where(Outlet.active)).all()
+    outlets = list(session.exec(select(Outlet).where(Outlet.active)).all())
+    # El descobriment de portades espera ≥ 5 s per petició: va al final perquè no endarrereixi els mitjans amb RSS
+    outlets.sort(key=lambda o: any(f.get("tipus") == "portada_html" for f in (o.feeds or [])))
     per_outlet = {o.slug: ingest_outlet(session, o, source) for o in outlets}
     totals = {
         k: sum(s.get(k, 0) for s in per_outlet.values()) for k in ("fetched", "new", "duplicates")

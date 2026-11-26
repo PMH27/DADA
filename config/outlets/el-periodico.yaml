@@ -1,7 +1,8 @@
 # El Periódico de Catalunya - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 # SENSE RSS ACCESSIBLE (revisat 2026-11-26): el WAF del servidor (Varnish, «406 WAF Forbidden») rebutja tot client que no sigui un
 # navegador, fins i tot /robots.txt i la portada, amb UA honest i capçalera Accept d'RSS. No se suplanta cap navegador.
-# Si Prensa Ibérica ofereix accés autoritzat a un feed, es pot reactivar.
+# Si Prensa Ibérica ofereix accés autoritzat a un feed, es pot reactivar. Sense ingesta automàtica: només la captura des del
+# navegador de l'usuari (bookmarklet, ADR 0009), que no passa pel WAF perquè la pàgina l'ha carregat la persona.
 slug: el-periodico
 nom: El Periódico de Catalunya
 pais: ES

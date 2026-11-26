@@ -7,6 +7,7 @@ import { api, type Health } from "../shared/api/client";
 const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/", label: "Titulars" },
   { to: "/mitjans", label: "Mitjans i metodologia" },
+  { to: "/captura", label: "Captura (navegador)" },
   { to: "/temes", label: "Temes" },
   { to: "/blindspot", label: "Blindspot Radar" },
   { to: "/framing", label: "Termòmetre de framing" },

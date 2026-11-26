@@ -1,13 +1,17 @@
 # Público - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 # SENSE RSS PÚBLIC (revisat 2026-11-26): la portada no declara cap <link rel="alternate"> ni enllaç RSS, i /rss, /rss/, /rss.xml,
-# /feed i variants responen 404. Cap font oberta alternativa trobada. No s'hi accedeix per altres vies (cap scraping).
+# /feed i variants responen 404. Alternativa legítima (ADR 0009): descobriment respectuós de la portada (robots.txt incl. /*_*.html,
+# Crawl-delay 5 s, UA honest, només titular/entradeta/URL/data) + captura des del navegador de l'usuari (bookmarklet).
 slug: publico
 nom: Público
 pais: ES
 llengua: es
 web: https://www.publico.es
-feeds: []
-sense_rss: La web no publica cap canal RSS (portada sense <link rel=alternate>; /rss i variants donen 404). Revisat el 2026-11-26.
+feeds:
+- url: https://www.publico.es/
+  seccio: portada
+  tipus: portada_html
+sense_rss: La web no publica cap canal RSS (portada sense <link rel=alternate>; /rss i variants donen 404). Revisat el 2026-11-26. S'hi descobreixen titulars de la portada pública amb robots.txt + Crawl-delay (tipus portada_html, ADR 0009).
 eixos:
   esquerra_dreta:
     valor: -3

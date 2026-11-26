@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 
+import { CapturePage } from "../features/capture/CapturePage";
 import { ClaimDetailPage } from "../features/factcheck/ClaimDetailPage";
 import { VerifierPage } from "../features/factcheck/VerifierPage";
 import { BlindspotPage } from "../features/press/BlindspotPage";
@@ -23,6 +24,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<HeadlinesPage />} />
         <Route path="mitjans" element={<OutletsPage />} />
+        <Route path="captura" element={<CapturePage />} />
         <Route path="temes" element={<TopicsPage />} />
         <Route path="temes/:id" element={<TopicDetailPage />} />
         <Route path="blindspot" element={<BlindspotPage />} />

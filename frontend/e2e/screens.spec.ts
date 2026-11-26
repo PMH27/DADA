@@ -83,6 +83,49 @@ test.describe("Premsa", () => {
     await expect(page.getByText("regles · sense IA generativa").first()).toBeVisible();
   });
 
+  test("temes: «Com s'explica» separa la classificació humana de l'anàlisi del text", async ({ page, problems }) => {
+    await page.goto("/temes");
+    await page.locator("a[href^='/temes/']").first().click();
+    const section = page.getByTestId("explain-section");
+    await expect(section.getByRole("heading", { name: "Com s'explica" })).toBeVisible();
+    // dues capes en grups de columnes separats, cadascuna amb el seu origen
+    await expect(section.getByText("Classificació del mitjà · valoració humana revisada")).toBeVisible();
+    await expect(section.getByText("Anàlisi del text d'aquest titular · regles, sense IA generativa")).toBeVisible();
+    await expect(page.getByTestId("explain-notice")).toContainText("aproximades");
+    const rows = page.getByTestId("explain-row");
+    expect(await rows.count()).toBeGreaterThanOrEqual(3);
+    await expect(rows.first().getByTestId("col-human")).toContainText(/^[+-]?\d$/);          // valor humà del YAML (-3..+3)
+    await expect(rows.first().getByText("revisat", { exact: true })).toBeVisible();
+    await expect(rows.first().getByText("per Pol")).toBeVisible();
+    await expect(section.getByTestId("activated-terms").first()).toBeVisible();              // termes que han activat l'enfocament
+    await expect(section.getByTestId("focus-distribution")).toBeVisible();
+
+    // l'ordre per defecte és neutre (cronològic): cap mitjà surt «dalt» només per l'ordre inicial
+    await expect(section.getByTestId("sort-data")).toHaveAttribute("aria-pressed", "true");
+    await expect(section.getByTestId("sort-order")).toContainText("ascendent");
+
+    // ordenació per veus citades (descendent): el nombre de veus no augmenta; el botó actiu queda marcat
+    const voicesResponse = page.waitForResponse((r) => r.url().includes("/explicacio") && r.url().includes("sort=veus") && r.url().includes("order=asc"));
+    await section.getByTestId("sort-veus").click();
+    await voicesResponse;
+    await expect(section.getByTestId("sort-veus")).toHaveAttribute("aria-pressed", "true");
+    await expect(section.getByTestId("sort-data")).toHaveAttribute("aria-pressed", "false");
+    await section.getByTestId("sort-order").click();                                         // -> descendent
+    await expect(section.getByTestId("sort-order")).toContainText("descendent");
+    await expect(rows).not.toHaveCount(0);
+    await expect.poll(async () => {
+      const cells = await rows.locator("[data-testid=col-text-voices]").allInnerTexts();
+      if (cells.length < 3) return false;                                                    // la taula s'ha tornat a pintar
+      const n = cells.map((c) => (c.includes("cap font citada") ? 0 : c.split(",").length));
+      return n.every((v, i) => i === 0 || v <= n[i - 1]);
+    }).toBe(true);
+    await section.getByTestId("sort-enfocament").click();
+    await expect(section.getByTestId("sort-enfocament")).toHaveAttribute("aria-pressed", "true");
+    await section.getByText("Límits d'aquesta anàlisi").click();
+    await expect(section.getByText("Llistes de paraules: no entenen ironia")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
   test("temes: un tema inexistent mostra un error clar", async ({ page }) => {
     await page.goto("/temes/99999");
     await expect(page.getByText("no existeix o ha sortit de la finestra")).toBeVisible();

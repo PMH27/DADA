@@ -14,6 +14,7 @@ class SegmentSource(StrEnum):
 
     RSS_HEADLINE = "rss_headline"
     PASTED_TEXT = "pasted_text"
+    BROWSER_CAPTURE = "browser_capture"  # metadades capturades pel bookmarklet des del navegador de l'usuari
     ARTICLE_URL = "article_url"  # Fase 2
     VIDEO_TRANSCRIPT = "video_transcript"  # Fase 2
     LIVE_AUDIO = "live_audio"  # Fase 3

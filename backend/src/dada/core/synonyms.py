@@ -114,13 +114,14 @@ def load_synonyms(path: Path) -> Synonyms:
 
 
 @lru_cache
-def _load_cached(path: str) -> Synonyms:
+def _load_cached(path: str, mtime_ns: int) -> Synonyms:
     return load_synonyms(Path(path))
 
 
 def synonyms() -> Synonyms:
-    """Diccionari actiu (en memòria cau per ruta: un `config_dir` diferent, p. ex. als tests, en carrega un altre)."""
-    return _load_cached(str(get_settings().config_dir / "synonyms.yaml"))
+    """Diccionari actiu (memòria cau per ruta i data de modificació: canviar `config_dir` o editar el YAML el recarrega)."""
+    path = get_settings().config_dir / "synonyms.yaml"
+    return _load_cached(str(path), path.stat().st_mtime_ns)
 
 
 def reset_synonyms_cache() -> None:

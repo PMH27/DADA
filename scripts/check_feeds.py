@@ -39,6 +39,25 @@ def check(client: httpx.Client, url: str) -> tuple[bool, str]:
     return True, f"{len(parsed.entries)} entrades"
 
 
+def check_portada(client: httpx.Client, url: str, user_agent: str) -> tuple[bool, str]:
+    """Descobriment respectuós: robots.txt permet la portada, la portada respon 200 i hi ha enllaços d'article."""
+    from dada.modules.press.discovery import _MetaParser
+    from dada.modules.press.robots import from_status
+
+    parts = httpx.URL(url)
+    r = client.get(f"{parts.scheme}://{parts.host}/robots.txt")
+    rules = from_status(r.status_code, r.text, user_agent.split("/", 1)[0].lower())
+    if not rules.allowed(parts.path or "/"):
+        return False, f"robots.txt ({r.status_code}) no permet la portada"
+    page = client.get(url)
+    if page.status_code != 200:
+        return False, f"portada HTTP {page.status_code}"
+    parser = _MetaParser()
+    parser.feed(page.text)
+    n = sum(1 for h in parser.links if h.endswith(".html") and not h.endswith(".amp.html"))
+    return n > 0, f"{n} enllaços d'article; Crawl-delay {rules.crawl_delay or '-'}"
+
+
 def discover(client: httpx.Client, homepage: str) -> list[str]:
     try:
         html = client.get(homepage).text
@@ -69,6 +88,11 @@ def main(argv: list[str]) -> int:
                 if not cfg.sense_rss:
                     failures += 1
             for feed in cfg.feeds:
+                if feed.tipus == "portada_html":
+                    ok, msg = check_portada(client, feed.url, settings.http_user_agent)
+                    print(f"{'OK  ' if ok else 'FAIL'} {cfg.slug:<18} {feed.url}  -> {msg} (portada_html)")
+                    failures += 0 if ok else 1
+                    continue
                 ok, msg = check(client, feed.url)
                 print(f"{'OK  ' if ok else 'FAIL'} {cfg.slug:<18} {feed.url}  -> {msg}")
                 if not ok:

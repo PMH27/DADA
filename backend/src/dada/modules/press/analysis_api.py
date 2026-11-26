@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session
 
@@ -11,6 +13,7 @@ from dada.modules.press.analysis import (
     TopicSummary,
     process_articles,
 )
+from dada.modules.press.explain import ExplainOut, explain_topic
 
 router = APIRouter(prefix="/api", tags=["anàlisi"])
 
@@ -32,6 +35,20 @@ def get_topic(topic_id: int, session: Session = Depends(get_session)) -> TopicDe
     if topic_id not in snap.by_cluster:
         raise HTTPException(404, "Tema no trobat (o fora de la finestra d'anàlisi)")
     return snap.detail(topic_id)
+
+
+@router.get("/topics/{topic_id}/explicacio", response_model=ExplainOut)
+def explain(
+    topic_id: int,
+    sort: Literal["data", "carrega", "veus", "enfocament"] = Query("data"),
+    order: Literal["asc", "desc"] = Query("asc"),
+    session: Session = Depends(get_session),
+) -> ExplainOut:
+    """«Com s'explica»: titulars del tema ordenats per càrrega del llenguatge, veus citades o enfocament (regles, sense IA)."""
+    snap = Snapshot(session)
+    if topic_id not in snap.by_cluster:
+        raise HTTPException(404, "Tema no trobat (o fora de la finestra d'anàlisi)")
+    return explain_topic(snap, topic_id, sort, order)
 
 
 @router.get("/blindspots", response_model=list[BlindspotAlert])
