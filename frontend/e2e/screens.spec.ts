@@ -204,7 +204,12 @@ test.describe("Hemeroteca", () => {
     await page.reload();
     await expect(page.getByTestId("contradiction").first().getByText("confirmada per una persona")).toBeVisible();   // persistent
     await page.getByTestId("contradiction").first().getByRole("button", { name: "Tornar a pendent" }).click();
-    await expect(page.getByTestId("contradiction").first().getByText("pendent de revisió humana")).toBeVisible();
+    // Text exacte de l'etiqueta d'estat: l'avís de l'API («…pendent de revisió humana. No és una conclusió.») també conté la frase
+    // i, en estat pendent, un `getByText` per subcadena troba 2 elements (strict mode). Esperem que el botó de desfer desaparegui
+    // perquè l'aserció no passi per una carrera abans que la UI es refresqui.
+    const first = page.getByTestId("contradiction").first();
+    await expect(first.getByText("possible contradicció · pendent de revisió humana", { exact: true })).toBeVisible();
+    await expect(first.getByRole("button", { name: "Tornar a pendent" })).toHaveCount(0);
   });
 
   test("un actor inexistent mostra un missatge", async ({ page, problems }) => {
