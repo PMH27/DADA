@@ -44,7 +44,7 @@ Cada sortida d'IA es registra a `ai_decision_log` (proveïdor, model, versió de
 
 ```
 backend/src/dada/
-  core/        config, db, logging, event_bus, scheduler, http_client, cache
+  core/        config, db, logging, event_bus, scheduler, http_client, cache, text, synonyms (sinònims/lematització ca-es)
   domain/      Outlet, Article, Cluster, Actor, Statement, TextSegment, Claim, Evidence, Verdict, AIDecisionLog
   ai/          base.py, schemas.py, rules/ (lexicons + RulesProvider), llm.py (Ollama/OpenAICompatible/Anthropic),
                audit.py (ai_decision_log), factory.py (AI_PROVIDER), prompts/ (versionats)
@@ -55,7 +55,7 @@ backend/src/dada/
   compliance/  api (export ai_decision_log), overview (transparència), retention
   api/         routers i esquemes públics
 frontend/src/  app/, shared/, features/{press,factcheck,trackrecord,validator,live,transparency}
-config/        outlets/*.yaml, spectrum_axes.yaml, clustering.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
+config/        outlets/*.yaml, spectrum_axes.yaml, synonyms.yaml, clustering.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
 frontend/e2e/  Playwright (mode demo, ports 8100/5180, BD data/e2e.db, navegador del sistema)
 docs/          architecture.md, adr/, ai-act/, rgpd/, methodology-spectrum.md
 data/          fixtures/ (versionat) · dada.db, cache/ (gitignored)
@@ -71,11 +71,16 @@ scripts/       dev.ps1, seed.py, check_feeds.py
 - **Framing:** clickbait, adjectius valoratius, lèxic emocional i actors citats; puntuació 0–100 **amb desglossament visible**.
 - **Veredictes (per defecte):** ≤ 2 % diferència = Verdader; 2–10 % = Dada imprecisa; > 10 % o tendència contrària = Enganyós; falta període/base o dada selectiva = Falta context; sense sèrie/font = No verificable.
 
-## Compliment normatiu
+## Compliment normatiu (resum; detall a la skill `dada-compliance`)
 
-- **RGPD:** només dades públiques de persones amb rellevància pública (interès legítim / finalitat periodística, art. 85), minimització, retenció configurable amb purga, sense analítica de tercers, tot en local. Registre d'activitats i DPIA lleugera a `docs/rgpd/`.
-- **AI Act:** risc limitat, obligacions de transparència (art. 50). Etiquetes d'IA a la UI, `ai_decision_log` exportable, supervisió humana, model card a `docs/ai-act/`. Classificació dels mitjans basada en criteris auditables (línia editorial, propietat, fonts citades).
-- Això és orientació tècnica, no assessorament jurídic.
+- **RGPD:** només dades públiques de persones amb rellevància pública, minimització (mai el cos de les notícies), retenció amb purga, tot en local.
+- **AI Act (risc limitat, art. 50):** etiqueta «assistit per IA», `ai_decision_log` exportable, supervisió humana; mitjans classificats només per persones (`provisional` → `revisat`).
+
+## Skills del projecte (`.claude/skills/`)
+
+- `dada-official-connectors`: patró per afegir/modificar connectors oficials i indicadors (endpoint verificat, cau, fixtures, tests).
+- `dada-compliance`: RGPD (minimització, retenció, drets) i AI Act (etiquetes d'IA, `ai_decision_log`, supervisió humana, classificació de mitjans). Orientació tècnica, no assessorament jurídic.
+- Hook `PostToolUse` (`.claude/settings.json` → `scripts/hooks/post_edit_check.py`): `ruff check` en editar `.py` i `tsc --noEmit` en editar `.ts/.tsx`; només parla si hi ha errors.
 
 ## Pla d'execució de la Fase 1 (3 blocs, cadascun verificat i amb commit)
 
@@ -106,6 +111,7 @@ Cada bloc acaba amb tests en verd i un commit.
   Absència al RSS no implica absència de cobertura (ho diu la UI).
 - **Demo:** `rebase_demo_dates` reajusta les dates sintètiques a cada arrencada perquè la finestra de 72 h no les deixi enrere.
 - Encara no hi ha FTS5 (cerca amb `ILIKE`) ni etiquetatge de clústers amb LLM.
+- **Sinònims (ADR 0008):** `config/synonyms.yaml` (grups ca/es, regles de sufix, temes específics). Els temes NO compten per a `min_shared_terms`; no afegir-ne d'amplis (eleccions, preus). Llindar real recalibrat: es manté 0,08.
 
 ## Decisions i límits del Bloc 3 (Fase 1 tancada)
 
@@ -116,4 +122,6 @@ Cada bloc acaba amb tests en verd i un commit.
 - **Hemeroteca:** FTS5 per cerca i per trobar candidats; detecció heurística (falsos positius esperats) → sempre `pendent_revisio`; revisió humana per API/UI.
 - **Retenció:** tasca diària a les 03:30 UTC; una migració que reconstrueixi `statement` ha de recrear els triggers FTS5.
 - **E2E:** `npm run e2e` (a `frontend/`) neteja `data/e2e.db`, arrenca backend+frontend i recorre totes les pantalles; falla si hi ha errors JS/consola o HTTP >= 400.
-- **Pendent (Fases 2 i 3):** validador d'URL/vídeo, àudio en temps real, segona pantalla; revisió manual dels mitjans (provisionals) i de les fonts.
+- **Pendent (Fases 2 i 3):** validador d'URL/vídeo, àudio en temps real, segona pantalla.
+- **Mitjans (2026-11-26):** els 20 estan `revisat` per Pol; la propietat només és `verificat` en 8 (la resta, sense contrastar) i les fonts són majoritàriament la Viquipèdia: substituir-les per fonts primàries (qui som, OJD/EFCSN). El Confidencial: la font el diu «conservador» i el valor és 0.
+- **Incidència coneguda (no bloqueja):** l'E2E `screens.spec.ts › Hemeroteca › fitxa d'actor: cronologia, possibles contradiccions i revisió humana` falla quasi sempre (4 de 5 execucions amb el calibratge; 1 de 1 amb el codi de HEAD via `git stash`, 2026-11-26) però va passar una vegada: és **intermitent** i no ve de sinònims ni de mitjans. Causa sense investigar (sospita: estat de `data/e2e.db` entre execucions, ja que el test confirma i desfà una contradicció). Els 193 tests de backend passen.

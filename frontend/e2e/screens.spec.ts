@@ -61,12 +61,12 @@ test.describe("Premsa", () => {
     await expect(page.getByText("sintètic").first()).toBeVisible();
   });
 
-  test("mitjans: classificació provisional, justificada i desplegable", async ({ page }) => {
+  test("mitjans: classificació revisada, justificada i desplegable", async ({ page }) => {
     await page.goto("/mitjans");
-    await expect(page.getByText("Classificació provisional i auditable")).toBeVisible();
-    await expect(page.locator("td span", { hasText: /^provisional$/ })).toHaveCount(20);
+    await expect(page.getByText("Classificació revisada i auditable")).toBeVisible();
+    await expect(page.locator("td span", { hasText: /^revisat$/ })).toHaveCount(20);
     await page.getByRole("cell", { name: "Ara ca" }).click();
-    await expect(page.getByText("Valoració provisional pendent de revisió").first()).toBeVisible();
+    await expect(page.getByText("Valor assignat per la revisió humana (Pol, 2026-11-26)").first()).toBeVisible();
     await expect(page.getByText("No avaluada")).toBeVisible();                      // la fiabilitat no s'inventa
   });
 

@@ -17,6 +17,9 @@ import httpx  # noqa: E402
 from dada.core.config import get_settings  # noqa: E402
 from dada.modules.press.catalog import load_outlet_configs  # noqa: E402
 
+# Capçaleres estàndard d'un lector RSS (UA honest de la configuració; mai no se suplanta un navegador)
+FEED_ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
+
 LINK_RE = re.compile(
     r'<link[^>]+type=["\']application/(?:rss|atom)\+xml["\'][^>]*>', re.IGNORECASE
 )
@@ -57,10 +60,14 @@ def main(argv: list[str]) -> int:
     failures = 0
     with httpx.Client(
         timeout=settings.http_timeout_s,
-        headers={"User-Agent": settings.http_user_agent},
+        headers={"User-Agent": settings.http_user_agent, "Accept": FEED_ACCEPT},
         follow_redirects=True,
     ) as client:
         for cfg in configs:
+            if not cfg.feeds:
+                print(f"SENSE {cfg.slug:<18} (sense RSS públic documentat) -> {cfg.sense_rss or 'cap motiu documentat!'}")
+                if not cfg.sense_rss:
+                    failures += 1
             for feed in cfg.feeds:
                 ok, msg = check(client, feed.url)
                 print(f"{'OK  ' if ok else 'FAIL'} {cfg.slug:<18} {feed.url}  -> {msg}")

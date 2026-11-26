@@ -35,7 +35,7 @@ LIMITATIONS = [
     "El clustering és lèxic (TF-IDF); en feeds reals pot separar o ajuntar temes de manera imperfecta.",
     "La detecció de contradiccions és heurística i produeix falsos positius: per això és sempre revisió humana.",
     "Només es poden verificar afirmacions sobre els indicadors del catàleg i sobre normes del BOE/DOGC.",
-    "Les classificacions dels mitjans són provisionals fins que es revisin amb fonts verificables.",
+    "Les classificacions dels mitjans són judicis editorials humans i revisables (estat «revisat» no vol dir objectiu); la propietat no contrastada i la fiabilitat factual queden marcades com a tals.",
     "No és assessorament jurídic: la documentació de compliment és orientació tècnica.",
 ]
 

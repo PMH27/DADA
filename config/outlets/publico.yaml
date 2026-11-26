@@ -1,30 +1,34 @@
-# Público - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
-# FEED NO VERIFICAT (check_feeds.py 2026-11-26): HTTP 404 (URL de feed per trobar)
+# Público - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
+# SENSE RSS PÚBLIC (revisat 2026-11-26): la portada no declara cap <link rel="alternate"> ni enllaç RSS, i /rss, /rss/, /rss.xml,
+# /feed i variants responen 404. Cap font oberta alternativa trobada. No s'hi accedeix per altres vies (cap scraping).
 slug: publico
 nom: Público
 pais: ES
 llengua: es
 web: https://www.publico.es
-feeds:
-- url: https://www.publico.es/rss/
-  seccio: portada
+feeds: []
+sense_rss: La web no publica cap canal RSS (portada sense <link rel=alternate>; /rss i variants donen 404). Revisat el 2026-11-26.
 eixos:
   esquerra_dreta:
     valor: -3
-    justificacio: Mitjà digital de línia d'esquerres. Valoració provisional pendent de revisió amb fonts
-      verificables.
-    fonts: []
+    justificacio: Mitjà digital de línia d'esquerres. La font citada confirma la identitat del mitjà, però no quantifica l'eix.
+      Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/P%C3%BAblico_(Espa%C3%B1a)
   nacional:
     valor: -1
-    justificacio: Línia favorable a un diàleg territorial federalista. Valoració provisional pendent de
-      revisió amb fonts verificables.
-    fonts: []
+    justificacio: Línia favorable a un diàleg territorial federalista. La font citada confirma la identitat del mitjà, però
+      no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una
+      mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/P%C3%BAblico_(Espa%C3%B1a)
 propietat:
-  grup: null
-  propietaris: []
-  verificat: false
-  font: null
-estat: provisional
-revisat_el: null
-revisor: null
+  grup: Display Connectors
+  propietaris:
+  - Antoni Cases (accionista majoritari)
+  verificat: true
+  font: https://es.wikipedia.org/wiki/P%C3%BAblico_(Espa%C3%B1a)
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

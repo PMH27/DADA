@@ -1,4 +1,4 @@
-# El Nacional - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# El Nacional - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: el-nacional
 nom: El Nacional
 pais: ES
@@ -10,20 +10,24 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: 0
-    justificacio: Mitjà digital generalista en català, sense una línia econòmica marcada. Valoració provisional
-      pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Mitjà digital generalista en català, sense una línia econòmica marcada. La font citada confirma la identitat
+      del mitjà, però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial
+      revisable, no una mesura objectiva.
+    fonts:
+    - https://ca.wikipedia.org/wiki/El_Nacional
   nacional:
     valor: 3
-    justificacio: Posició editorial independentista. Valoració provisional pendent de revisió amb fonts
-      verificables.
-    fonts: []
+    justificacio: 'Posició editorial independentista. La font el descriu així: «l''opció independentista» i favorable «a l''avenç
+      de l''autogovern de Catalunya». Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable,
+      no una mesura objectiva.'
+    fonts:
+    - https://ca.wikipedia.org/wiki/El_Nacional
 propietat:
   grup: null
   propietaris: []
   verificat: false
   font: null
-estat: provisional
-revisat_el: null
-revisor: null
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

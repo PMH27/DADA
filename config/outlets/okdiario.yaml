@@ -1,4 +1,4 @@
-# OKDiario - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# OKDiario - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: okdiario
 nom: OKDiario
 pais: ES
@@ -10,20 +10,22 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: 3
-    justificacio: Mitjà digital de línia dretana i opinió molt marcada. Valoració provisional pendent
-      de revisió amb fonts verificables.
-    fonts: []
+    justificacio: 'Mitjà digital de línia dretana i opinió molt marcada. La font descriu el mitjà així: «tendencia conservadora».
+      Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura objectiva.'
+    fonts:
+    - https://es.wikipedia.org/wiki/Okdiario
   nacional:
     valor: -3
-    justificacio: Línia centralista, molt crítica amb el sobiranisme. Valoració provisional pendent de
-      revisió amb fonts verificables.
-    fonts: []
+    justificacio: 'Línia centralista, molt crítica amb el sobiranisme. La font el descriu així: defensor de «la unidad de
+      España». Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura objectiva.'
+    fonts:
+    - https://es.wikipedia.org/wiki/Okdiario
 propietat:
   grup: null
   propietaris: []
   verificat: false
   font: null
-estat: provisional
-revisat_el: null
-revisor: null
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

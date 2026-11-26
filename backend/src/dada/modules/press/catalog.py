@@ -59,6 +59,7 @@ class OutletConfig(BaseModel):
     llengua: str = "ca"
     web: str | None = None
     feeds: list[FeedConfig] = []
+    sense_rss: str | None = None  # motiu documentat quan el mitjà no té cap RSS públic accessible (feeds buit)
     eixos: Eixos = Eixos()
     propietat: Propietat = Propietat()
     estat: Literal["provisional", "revisat"] = "provisional"

@@ -9,6 +9,7 @@ from dada.ai.base import AIProvider
 from dada.ai.rules import lexicons as lx
 from dada.ai.schemas import ClaimClassification, FramingResult, Slots, StanceResult
 from dada.core.analysis_config import FramingConfig, framing_config
+from dada.core.synonyms import Synonyms, synonyms
 from dada.core.text import STOPWORDS, content_tokens, normalize, split_sentences, words
 
 # ---------- Patrons ----------
@@ -87,8 +88,11 @@ class RulesProvider(AIProvider):
     prompt_version = "rules-v1"
     generative = False
 
-    def __init__(self, framing_cfg: FramingConfig | None = None):
+    def __init__(self, framing_cfg: FramingConfig | None = None, syn: Synonyms | None = None):
         self._cfg = framing_cfg or framing_config()
+        self._syn = syn or synonyms()
+        # Marcadors factuals d'una sola paraula, per forma canònica (plurals i variants ca/es: «xifres» ~ «cifra»)
+        self._factual_canon = {self._syn.canonical(k): k for k in lx.FACTUAL_KEYWORDS if " " not in k}
 
     # ------------------------------------------------------------------ afirmacions
     def classify_claims(self, text: str) -> list[ClaimClassification]:
@@ -110,7 +114,7 @@ class RulesProvider(AIProvider):
             if _YEAR_RE.search(sent):
                 f += 1
                 reasons.append("data/any")
-            kw = [k for k in lx.FACTUAL_KEYWORDS if re.search(rf"\b{re.escape(k)}\b", norm)]
+            kw = self._factual_markers(norm, toks)
             if kw:
                 f += min(2, len(kw))
                 reasons.append(f"marcadors factuals: {', '.join(kw[:3])}")
@@ -144,8 +148,15 @@ class RulesProvider(AIProvider):
         return out
 
     # ------------------------------------------------------------------ camps
-    @staticmethod
-    def _metric(norm: str) -> str | None:
+    def _factual_markers(self, norm: str, toks: list[str]) -> list[str]:
+        found = [k for k in lx.FACTUAL_KEYWORDS if re.search(rf"\b{re.escape(k)}\b", norm)]
+        for w in toks:  # variants i plurals que el regex literal no veu
+            kw = self._factual_canon.get(self._syn.canonical(w))
+            if kw and kw not in found:
+                found.append(kw)
+        return found
+
+    def _metric(self, norm: str) -> str | None:
         # La mètrica és la que apareix PRIMER al text («el deute públic ... del PIB» és deute, no PIB)
         best: tuple[int, str] | None = None
         for key, kws in lx.METRIC_KEYWORDS.items():
@@ -153,6 +164,11 @@ class RulesProvider(AIProvider):
                 m = re.search(rf"\b{re.escape(kw)}\b", norm)
                 if m and (best is None or m.start() < best[0]):
                     best = (m.start(), key)
+        # Sinònims i plurals (desocupació/desempleo -> atur, sueldo -> salari): grups amb `metrica` a synonyms.yaml
+        for m in re.finditer(r"[a-z0-9]+", norm):
+            key = self._syn.metric_of(self._syn.canonical(m.group()))
+            if key and (best is None or m.start() < best[0]):
+                best = (m.start(), key)
         return best[1] if best else None
 
     def extract_slots(self, claim: str) -> Slots:

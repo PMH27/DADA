@@ -23,16 +23,19 @@ export function OutletsPage() {
   const outlets = useQuery({ queryKey: ["outlets"], queryFn: () => api<Outlet[]>("/api/outlets") });
   const axes = useQuery({ queryKey: ["axes"], queryFn: () => api<SpectrumAxes>("/api/spectrum/axes") });
   const [open, setOpen] = useState<string | null>(null);
+  const hasProvisional = (outlets.data ?? []).some((o) => o.status === "provisional");
 
   return (
     <div className="max-w-5xl">
       <h1 className="text-xl font-bold">Mitjans i metodologia</h1>
 
       <section className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="font-semibold">Classificació provisional i auditable</p>
+        <p className="font-semibold">{hasProvisional ? "Classificació provisional i auditable" : "Classificació revisada i auditable"}</p>
         <p className="mt-1">
           Els valors són avaluacions editorials revisables, no veritats. Cap mitjà ha estat classificat per una IA.
-          Fins que cada valor tingui fonts verificables i un revisor, queda marcat com a <em>provisional</em>.
+          {hasProvisional
+            ? <> Fins que cada valor tingui fonts verificables i un revisor, queda marcat com a <em>provisional</em>.</>
+            : <> Cada valor ha estat revisat per una persona i cita la seva font; «revisat» no els converteix en fets: la propietat sense contrastar es marca «no verificat» i la fiabilitat factual encara no té cap valoració.</>}
         </p>
         {axes.data && (
           <ul className="mt-2 list-inside list-disc text-amber-800">

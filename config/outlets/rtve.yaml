@@ -1,4 +1,4 @@
-# RTVE - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# RTVE - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: rtve
 nom: RTVE
 pais: ES
@@ -10,20 +10,24 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: 0
-    justificacio: Mitjà públic estatal amb mandat de pluralisme; sense línia partidista declarada. Valoració
-      provisional pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Mitjà públic estatal amb mandat de pluralisme; sense línia partidista declarada. La font el defineix com
+      a corporació pública de ràdio i televisió. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial
+      revisable, no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/RTVE
   nacional:
     valor: 0
-    justificacio: 'Mitjà públic: sense posició editorial declarada sobre el model territorial. Valoració
-      provisional pendent de revisió amb fonts verificables.'
-    fonts: []
+    justificacio: 'Mitjà públic: sense posició editorial declarada sobre el model territorial. La font el defineix com a corporació
+      pública de ràdio i televisió. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable,
+      no una mesura objectiva.'
+    fonts:
+    - https://es.wikipedia.org/wiki/RTVE
 propietat:
-  grup: Corporación RTVE (ens públic estatal)
+  grup: Corporación RTVE (societat mercantil estatal)
   propietaris: []
-  verificat: false
-  font: null
-estat: provisional
-revisat_el: null
-revisor: null
+  verificat: true
+  font: https://es.wikipedia.org/wiki/RTVE
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

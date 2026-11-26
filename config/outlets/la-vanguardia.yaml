@@ -1,4 +1,4 @@
-# La Vanguardia - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# La Vanguardia - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: la-vanguardia
 nom: La Vanguardia
 pais: ES
@@ -10,20 +10,24 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: 1
-    justificacio: Diari generalista liberal-conservador de tradició moderada. Valoració provisional pendent
-      de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Diari generalista liberal-conservador de tradició moderada. La font citada confirma la identitat del mitjà,
+      però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable,
+      no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/La_Vanguardia
   nacional:
     valor: 0
-    justificacio: Línia autonomista moderada; evita posicionar-se en l'eix independència/unionisme. Valoració
-      provisional pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Línia autonomista moderada; evita posicionar-se en l'eix independència/unionisme. La font citada confirma
+      la identitat del mitjà, però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici
+      editorial revisable, no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/La_Vanguardia
 propietat:
   grup: Grupo Godó
   propietaris: []
-  verificat: false
-  font: null
-estat: provisional
-revisat_el: null
-revisor: null
+  verificat: true
+  font: https://es.wikipedia.org/wiki/La_Vanguardia
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

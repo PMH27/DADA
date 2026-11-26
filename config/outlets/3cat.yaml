@@ -1,30 +1,35 @@
-# 3Cat - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
-# FEED NO VERIFICAT (check_feeds.py 2026-11-26): cap feed vàlid trobat (URL per trobar)
+# 3Cat - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
+# FEED VERIFICAT (check_feeds.py 2026-11-26): 200 OK, 30+ entrades. El declara la pròpia web (<link rel="alternate"> de
+# https://www.3cat.cat/3catinfo/); l'antiga https://www.3cat.cat/rss/ ja només redirigeix a la web corporativa. Codificació ISO-8859-1.
 slug: 3cat
 nom: 3Cat
 pais: ES
 llengua: ca
 web: https://www.3cat.cat
 feeds:
-- url: https://www.3cat.cat/rss/
+- url: https://api.3cat.cat/noticies?_format=rss&origen=frontal&frontal=n324-portada-noticia&version=2.0
   seccio: portada
 eixos:
   esquerra_dreta:
     valor: 0
-    justificacio: Mitjà públic (CCMA) amb mandat de pluralisme; sense línia partidista declarada. Valoració
-      provisional pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Mitjà públic (CCMA) amb mandat de pluralisme; sense línia partidista declarada. La font el defineix com
+      a plataforma digital de la CCMA (mitjà públic). Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici
+      editorial revisable, no una mesura objectiva.
+    fonts:
+    - https://ca.wikipedia.org/wiki/3Cat
   nacional:
     valor: 0
-    justificacio: 'Mitjà públic: sense posició editorial declarada sobre el model territorial. Valoració
-      provisional pendent de revisió amb fonts verificables.'
-    fonts: []
+    justificacio: 'Mitjà públic: sense posició editorial declarada sobre el model territorial. La font el defineix com a plataforma
+      digital de la CCMA (mitjà públic). Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable,
+      no una mesura objectiva.'
+    fonts:
+    - https://ca.wikipedia.org/wiki/3Cat
 propietat:
-  grup: CCMA (ens públic de la Generalitat)
+  grup: CCMA (Corporació Catalana de Mitjans Audiovisuals)
   propietaris: []
-  verificat: false
-  font: null
-estat: provisional
-revisat_el: null
-revisor: null
+  verificat: true
+  font: https://ca.wikipedia.org/wiki/3Cat
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

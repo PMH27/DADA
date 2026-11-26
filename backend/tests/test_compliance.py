@@ -35,7 +35,7 @@ def test_overview_exposes_methodology_retention_and_oversight(client):
     assert o["data_protection"]["retention"] == {"articles_days": 90, "segments_days": 30, "ai_log_days": 365}
     assert o["data_protection"]["mode"] == "demo" and len(o["data_protection"]["stores"]) == 4
     ov = o["human_oversight"]
-    assert ov["pending_contradictions"] >= 5 and ov["outlets_provisional"] == ov["outlets_total"] == 20
+    assert ov["pending_contradictions"] >= 5 and ov["outlets_provisional"] == 0 and ov["outlets_total"] == 20
     assert any("revisió humana" in p for p in o["principles"]) and len(o["limitations"]) >= 5
 
 

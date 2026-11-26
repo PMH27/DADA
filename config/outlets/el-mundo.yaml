@@ -1,4 +1,4 @@
-# El Mundo - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# El Mundo - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: el-mundo
 nom: El Mundo
 pais: ES
@@ -10,20 +10,23 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: 2
-    justificacio: Diari generalista de línia liberal-conservadora. Valoració provisional pendent de revisió
-      amb fonts verificables.
-    fonts: []
+    justificacio: Diari generalista de línia liberal-conservadora. La font citada confirma la identitat del mitjà, però no
+      quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura
+      objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Mundo_(Espa%C3%B1a)
   nacional:
     valor: -2
-    justificacio: Línia marcadament contrària al sobiranisme. Valoració provisional pendent de revisió
-      amb fonts verificables.
-    fonts: []
+    justificacio: Línia marcadament contrària al sobiranisme. La font citada confirma la identitat del mitjà, però no quantifica
+      l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Mundo_(Espa%C3%B1a)
 propietat:
   grup: Unidad Editorial
   propietaris: []
   verificat: false
   font: null
-estat: provisional
-revisat_el: null
-revisor: null
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

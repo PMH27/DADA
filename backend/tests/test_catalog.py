@@ -12,8 +12,11 @@ def test_catalog_has_20_valid_outlets(settings_env):
     for c in configs:
         assert c.eixos.esquerra_dreta and -3 <= c.eixos.esquerra_dreta.valor <= 3
         assert c.eixos.esquerra_dreta.justificacio  # tot valor és justificat (auditable)
-        assert c.estat == "provisional"
-        assert c.feeds, c.slug
+        # Revisat per una persona (AI Act): cal revisor, data i, per a cada eix, almenys una font citada
+        assert c.estat == "revisat" and c.revisor == "Pol" and str(c.revisat_el) == "2026-11-26"
+        assert c.eixos.esquerra_dreta.fonts and c.eixos.nacional.fonts, c.slug
+        assert not c.propietat.verificat or c.propietat.font, c.slug  # propietat «verificada» => amb font
+        assert c.feeds or c.sense_rss, c.slug  # o té feed, o es documenta per què no
 
 
 def test_axis_out_of_range_rejected():

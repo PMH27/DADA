@@ -1,4 +1,4 @@
-# El Confidencial - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# El Confidencial - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: el-confidencial
 nom: El Confidencial
 pais: ES
@@ -10,20 +10,24 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: 0
-    justificacio: Mitjà digital generalista d'orientació econòmica liberal i transversal. Valoració provisional
-      pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: 'Mitjà digital generalista d''orientació econòmica liberal i transversal. La font descriu el mitjà així:
+      «de carácter conservador» (el valor 0 validat contrasta amb aquesta descripció: cal tornar-hi en la propera revisió). Valor assignat per la revisió
+      humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura objectiva.'
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Confidencial
   nacional:
     valor: -1
-    justificacio: Línia contrària a la independència, sense militància editorial. Valoració provisional
-      pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Línia contrària a la independència, sense militància editorial. La font citada confirma la identitat del
+      mitjà, però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable,
+      no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Confidencial
 propietat:
   grup: Titania Compañía Editorial
   propietaris: []
   verificat: false
   font: null
-estat: provisional
-revisat_el: null
-revisor: null
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

@@ -1,30 +1,35 @@
-# El Periódico de Catalunya - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
-# FEED NO VERIFICAT (check_feeds.py 2026-11-26): HTTP 406 (el servidor rebutja el nostre User-Agent; no se suplanta)
+# El Periódico de Catalunya - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
+# SENSE RSS ACCESSIBLE (revisat 2026-11-26): el WAF del servidor (Varnish, «406 WAF Forbidden») rebutja tot client que no sigui un
+# navegador, fins i tot /robots.txt i la portada, amb UA honest i capçalera Accept d'RSS. No se suplanta cap navegador.
+# Si Prensa Ibérica ofereix accés autoritzat a un feed, es pot reactivar.
 slug: el-periodico
 nom: El Periódico de Catalunya
 pais: ES
 llengua: es
 web: https://www.elperiodico.com
-feeds:
-- url: https://www.elperiodico.com/es/rss/rss_portada.xml
-  seccio: portada
+feeds: []
+sense_rss: El servidor (WAF) respon 406 a qualsevol client que no sigui un navegador, també a /robots.txt; no se suplanta.
+  Revisat el 2026-11-26.
 eixos:
   esquerra_dreta:
     valor: -1
-    justificacio: Diari generalista de centreesquerra. Valoració provisional pendent de revisió amb fonts
-      verificables.
-    fonts: []
+    justificacio: Diari generalista de centreesquerra. La font citada confirma la identitat del mitjà, però no quantifica
+      l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Peri%C3%B3dico_(Barcelona)
   nacional:
     valor: -1
-    justificacio: Línia contrària a la independència, amb vocació federalista/autonomista. Valoració provisional
-      pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Línia contrària a la independència, amb vocació federalista/autonomista. La font citada confirma la identitat
+      del mitjà, però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial
+      revisable, no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Peri%C3%B3dico_(Barcelona)
 propietat:
   grup: Prensa Ibérica
   propietaris: []
   verificat: false
   font: null
-estat: provisional
-revisat_el: null
-revisor: null
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

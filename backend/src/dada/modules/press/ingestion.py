@@ -28,6 +28,8 @@ from dada.domain.models import Article, Outlet
 log = logging.getLogger(__name__)
 
 SUMMARY_MAX_CHARS = 400
+# Capçaleres estàndard d'un lector RSS; l'User-Agent és el honest de la configuració (mai se suplanta un navegador)
+FEED_ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
 _TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid", "ref", "ref_src", "cmpid", "ocid"}
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
@@ -149,7 +151,7 @@ class LiveRssSource:
         items: list[RawItem] = []
         with httpx.Client(
             timeout=self._settings.http_timeout_s,
-            headers={"User-Agent": self._settings.http_user_agent},
+            headers={"User-Agent": self._settings.http_user_agent, "Accept": FEED_ACCEPT},
             follow_redirects=True,
         ) as client:
             for feed in outlet.feeds:

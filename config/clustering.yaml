@@ -1,6 +1,8 @@
 # Agrupació temàtica de notícies (TF-IDF, assignació incremental a clústers).
 window_hours: 72              # només s'agrupen articles publicats dins d'aquesta finestra
 similarity_threshold: 0.08    # similitud cosinus mínima (membre més proper o centroide) per unir-se a un clúster
+                              # Recalibrat el 2026-11-26 sobre 1.162 titulars REALS (18 feeds, BD temporal) amb sinònims/lematització:
+                              # 0.08 -> 147 clústers multimitjà, el més gran 40; 0.09 -> 144 i menys cobertura; 0.10 -> 138; 0.12 -> 127. Es manté 0.08.
 min_shared_terms: 2           # i com a mínim aquestes arrels de paraula en comú amb el clúster (evita fusions per un sol terme)
 char_ngram_weight: 0.3        # pes dels n-grames de caràcters respecte a les paraules
 title_weight: 2               # el titular compta el doble que l'entradeta

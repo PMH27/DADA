@@ -1,0 +1,162 @@
+# Sinònims, lematització i temes (català/castellà) per a l'algorisme de DADA — 100 % determinista, sense LLM.
+# Els fitxers de lèxic es poden ampliar sense tocar el codi. Tot en minúscules i SENSE accents (es compara amb `normalize`).
+#
+# Ús:  - clustering (TF-IDF): `core.text.content_tokens` unifica cada paraula a la forma canònica del seu grup
+#        i, si pertany a un tema, hi afegeix l'etiqueta `#tema` (perquè «lloguer» i «habitatge» comparteixin senyal).
+#      - RulesProvider: `metrica` amplia la detecció d'indicadors oficials (ex. «sueldo», «salaris» -> salari) i els
+#        marcadors factuals es comparen per forma canònica (plurals i variants).
+# La IA no hi intervé. Una paraula que no és al diccionari passa només per les regles de lematització.
+version: 2
+
+# Regles de sufix per obtenir candidats a lema (plurals i derivats regulars). S'apliquen totes per CERCAR al diccionari;
+# com a lema de reserva només s'usa la primera regla marcada `segur` (primer cas que coincideix).
+lematitzacio:
+  regles:
+    - {sufix: ciones, canvi: cion, min_arrel: 3, segur: true}      # es: obligaciones -> obligacion
+    - {sufix: siones, canvi: sion, min_arrel: 3, segur: true}
+    - {sufix: cions, canvi: cio, min_arrel: 3, segur: true}        # ca: ocupacions -> ocupacio
+    - {sufix: sions, canvi: sio, min_arrel: 3, segur: true}
+    - {sufix: itats, canvi: idad, min_arrel: 3, segur: true}        # ca->es: universitats -> universidad
+    - {sufix: itat, canvi: idad, min_arrel: 3, segur: true}         # ca->es: universitat -> universidad (cap paraula es acaba en -itat)
+    - {sufix: ces, canvi: z, min_arrel: 2}                         # es: luces -> luz
+    - {sufix: gues, canvi: ga, min_arrel: 2}                       # ca: vagues -> vaga
+    - {sufix: ques, canvi: ca, min_arrel: 2}                       # ca: banques -> banca
+    - {sufix: ces, canvi: ca, min_arrel: 2}
+    - {sufix: es, canvi: "", min_arrel: 4, arrel_re: "[aeiou][lrndzj]$", segur: true}   # es: alquileres -> alquiler, ciudades -> ciudad
+    - {sufix: es, canvi: a, min_arrel: 3}                          # ca: cases -> casa, obres -> obra
+    - {sufix: es, canvi: "", min_arrel: 3}                         # es: leyes -> ley
+    - {sufix: s, canvi: "", min_arrel: 3, excepte_re: "(is|us|ss)$", segur: true}   # plural regular: pisos -> piso (no crisis, virus)
+
+# Grups d'EQUIVALÈNCIA: totes les formes es redueixen a `canonic`. `metrica` (opcional) lliga el grup a un indicador
+# oficial de `ai/rules/lexicons.py::METRIC_KEYWORDS`.
+grups:
+  - {id: acuerdo, canonic: acuerdo, ca: [acord], es: [acuerdo]}
+  - {id: afiliacion, canonic: afiliacion, ca: [afiliacio, afiliats, cotitzants], es: [afiliacion, afiliados, cotizantes], metrica: afiliacio}
+  - {id: agua, canonic: agua, ca: [aigua], es: [agua]}
+  - {id: alquiler, canonic: alquiler, ca: [lloguer, lloguers], es: [alquiler, alquileres], metrica: lloguer}
+  - {id: ano, canonic: ano, ca: [any, anys], es: [ano, anos]}
+  - {id: atencion, canonic: atencion, ca: [atencio], es: [atencion]}
+  - {id: aumento, canonic: aumento, ca: [augment], es: [aumento]}
+  - {id: autonomico, canonic: autonomico, ca: [autonomic, autonomica], es: [autonomico]}
+  - {id: ayuntamiento, canonic: ayuntamiento, ca: [ajuntament], es: [ayuntamiento]}
+  - {id: baja, canonic: baja, ca: [baixa, baixen], es: [baja, bajan]}
+  - {id: barrio, canonic: barrio, ca: [barri, barris], es: [barrio, barrios]}
+  - {id: cae, canonic: cae, ca: [cau], es: [cae]}
+  - {id: calendario, canonic: calendario, ca: [calendari], es: [calendario]}
+  - {id: centro, canonic: centro, ca: [centre, centres], es: [centro, centros]}
+  - {id: cifra, canonic: cifra, ca: [xifra, xifres], es: [cifra, cifras]}
+  - {id: comerciante, canonic: comerciante, ca: [comerciants], es: [comerciante, comerciantes]}
+  - {id: comercio, canonic: comercio, ca: [comercos], es: [comercio, comercios]}
+  - {id: comunidad, canonic: comunidad, ca: [comunitat, comunitats], es: [comunidad, comunidades]}
+  - {id: congreso, canonic: congreso, ca: [congres], es: [congreso]}
+  - {id: contrato, canonic: contrato, ca: [contracte, contractes], es: [contrato, contratos]}
+  - {id: crece, canonic: crece, ca: [creix, creixen], es: [crece, crecen]}
+  - {id: cumbre, canonic: cumbre, ca: [cimera], es: [cumbre]}
+  - {id: dato, canonic: dato, ca: [dades], es: [dato, datos]}
+  - {id: delito, canonic: delito, ca: [delicte, delictes], es: [delito, delitos]}
+  - {id: dependencia, canonic: dependencia, ca: [dependencies], es: [dependencia]}
+  - {id: desahucio, canonic: desahucio, ca: [desnonament, desnonaments], es: [desahucio, desahucios]}
+  - {id: descenso, canonic: descenso, ca: [descens], es: [descenso]}
+  - {id: despido, canonic: despido, ca: [acomiadament, acomiadaments, acomiadats], es: [despedidos, despido, despidos]}
+  - {id: deuda, canonic: deuda, ca: [deute, deutes], es: [deuda, deudas], metrica: deute_public}
+  - {id: ecologista, canonic: ecologista, ca: [ecologistes], es: [ecologista, ecologistas]}
+  - {id: educacion, canonic: educacion, ca: [educacio, ensenyament, escola, escoles], es: [educacion, ensenanza, escuela, escuelas]}
+  - {id: eleccion, canonic: eleccion, ca: [comicis, eleccions], es: [comicios, eleccion, elecciones]}
+  - {id: electrica, canonic: electrica, ca: [electriques], es: [electrica, electricas]}
+  - {id: electricidad, canonic: electricidad, ca: [electricitat], es: [electricidad]}
+  - {id: empleo, canonic: empleo, ca: [], es: [empleo]}  # «ocupació» és ambigu (feina / ocupació d'habitatges): no s'unifica
+  - {id: estado, canonic: estado, ca: [estat], es: [estado]}
+  - {id: estudio, canonic: estudio, ca: [estudi], es: [estudio]}
+  - {id: europeo, canonic: europeo, ca: [europeu], es: [europeo]}
+  - {id: familia, canonic: familia, ca: [families], es: [familia, familias]}
+  - {id: financiacion, canonic: financiacion, ca: [financacio, financament], es: [financiacion]}
+  - {id: fiscalidad, canonic: fiscalidad, ca: [fiscalitat], es: [fiscalidad]}
+  - {id: gobierno, canonic: gobierno, ca: [govern], es: [gobierno]}
+  - {id: hipoteca, canonic: hipoteca, ca: [hipoteques], es: [hipoteca, hipotecas]}
+  - {id: huelga, canonic: huelga, ca: [vaga, vagues], es: [huelga, huelgas]}
+  - {id: impuesto, canonic: impuesto, ca: [impostos], es: [impuesto, impuestos]}
+  - {id: incendio, canonic: incendio, ca: [incendi, incendis], es: [incendio, incendios]}
+  - {id: inflacion, canonic: inflacion, ca: [inflacio], es: [inflacion, ipc], metrica: ipc}
+  - {id: inmigracion, canonic: inmigracion, ca: [immigracio, immigrants, migrants], es: [inmigracion, inmigrantes, migrantes]}
+  - {id: inversion, canonic: inversion, ca: [inversio, inversions], es: [inversion, inversiones]}
+  - {id: joven, canonic: joven, ca: [joves], es: [joven, jovenes]}
+  - {id: ley, canonic: ley, ca: [llei, lleis], es: [ley, leyes]}
+  - {id: lista, canonic: lista, ca: [llista], es: [lista]}
+  - {id: luz, canonic: luz, ca: [llum], es: [luz]}
+  - {id: medico, canonic: medico, ca: [medics, metge, metges], es: [medico, medicos]}
+  - {id: mercado, canonic: mercado, ca: [mercat], es: [mercado]}
+  - {id: migratorio, canonic: migratorio, ca: [migratori], es: [migratorio]}
+  - {id: millon, canonic: millon, ca: [milio, milions], es: [millon, millones]}
+  - {id: negociacion, canonic: negociacion, ca: [negociacio], es: [negociacion]}
+  - {id: objetivo, canonic: objetivo, ca: [objectius], es: [objetivo, objetivos]}
+  - {id: obra, canonic: obra, ca: [obres], es: [obra, obras]}
+  - {id: pacto, canonic: pacto, ca: [pacte], es: [pacto]}
+  - {id: parlamento, canonic: parlamento, ca: [parlament], es: [parlamento]}
+  - {id: paro, canonic: paro, ca: [atur, desocupacio, desocupats], es: [desempleados, desempleo, desocupacion, paro], metrica: atur}
+  - {id: patrulla, canonic: patrulla, ca: [patrulles], es: [patrulla, patrullas]}
+  - {id: plan, canonic: plan, ca: [pla], es: [plan]}
+  - {id: poblacion, canonic: poblacion, ca: [habitants, poblacio], es: [empadronados, habitantes, poblacion], metrica: poblacio}
+  - {id: precariedad, canonic: precariedad, ca: [precarietat], es: [precariedad]}
+  - {id: precio, canonic: precio, ca: [preu, preus], es: [precio, precios]}
+  - {id: presupuesto, canonic: presupuesto, ca: [pressupost, pressupostos], es: [presupuesto, presupuestos], metrica: pressupost}
+  - {id: privatizacion, canonic: privatizacion, ca: [privatitzacio], es: [privatizacion]}
+  - {id: profesor, canonic: profesor, ca: [docents, mestres, professor, professorat, professors], es: [docentes, maestros, profesor, profesorado, profesores]}
+  - {id: recorte, canonic: recorte, ca: [retallades], es: [recorte, recortes]}
+  - {id: reincidente, canonic: reincidente, ca: [reincident], es: [reincidente]}
+  - {id: robo, canonic: robo, ca: [robatori, robatoris], es: [robo, robos]}
+  - {id: salario, canonic: salario, ca: [salari, salaris], es: [salario, salarios, sueldo, sueldos], metrica: salari}
+  - {id: salud, canonic: salud, ca: [salut], es: [salud]}
+  - {id: sanidad, canonic: sanidad, ca: [sanitat], es: [sanidad]}
+  - {id: seguridad, canonic: seguridad, ca: [seguretat], es: [seguridad]}
+  - {id: sequia, canonic: sequia, ca: [sequera], es: [sequia]}
+  - {id: sindicato, canonic: sindicato, ca: [sindicat, sindicats], es: [sindicato, sindicatos]}
+  - {id: subir, canonic: subir, ca: [puja, pujar, pujen, pugen, pugem], es: [sube, suben, subir]}
+  - {id: temporalidad, canonic: temporalidad, ca: [temporalitat], es: [temporalidad]}
+  - {id: trabajador, canonic: trabajador, ca: [treballadors], es: [trabajador, trabajadores]}
+  - {id: trabajo, canonic: trabajo, ca: [treball], es: [trabajo]}
+  - {id: transporte, canonic: transporte, ca: [rodalies, transport], es: [cercanias, transporte]}
+  - {id: tren, canonic: tren, ca: [trens], es: [tren, trenes]}
+  - {id: usuario, canonic: usuario, ca: [usuaris], es: [usuario, usuarios]}
+  - {id: vecino, canonic: vecino, ca: [veins], es: [vecino, vecinos]}
+  - {id: vivienda, canonic: vivienda, ca: [habitatge, habitatges, pis], es: [piso, pisos, vivienda, viviendas]}
+  # Parells ca/es de premsa i topònims (neteja d'etiquetes bilingües de clúster: «ibiza · eivissa»)
+  - {id: naufragio, canonic: naufragio, ca: [naufragi, naufragis], es: [naufragio, naufragios]}
+  - {id: ibiza, canonic: ibiza, ca: [eivissa], es: [ibiza]}
+  - {id: lerida, canonic: lerida, ca: [lleida], es: [lerida]}
+  - {id: gerona, canonic: gerona, ca: [girona], es: [gerona]}
+  - {id: cataluna, canonic: cataluna, ca: [catalunya], es: [cataluna]}
+  - {id: baleares, canonic: baleares, ca: [balears], es: [baleares]}
+  - {id: castellon, canonic: castellon, ca: [castello], es: [castellon]}
+  - {id: debate, canonic: debate, ca: [debat, debats], es: [debate, debates]}
+  - {id: candidato, canonic: candidato, ca: [candidat, candidats], es: [candidato, candidatos]}
+  - {id: campana, canonic: campana, ca: [campanya, campanyes], es: [campana, campanas]}
+  - {id: diputado, canonic: diputado, ca: [diputat, diputats], es: [diputado, diputados]}
+  - {id: presidente, canonic: presidente, ca: [president, presidents], es: [presidente, presidentes]}
+  - {id: ministro, canonic: ministro, ca: [ministre, ministres], es: [ministro, ministros]}
+  - {id: juez, canonic: juez, ca: [jutge, jutges], es: [juez, jueces]}
+  - {id: accidente, canonic: accidente, ca: [accident, accidents], es: [accidente, accidentes]}
+  - {id: muerto, canonic: muerto, ca: [mort, morts], es: [muerto, muertos]}
+  - {id: detenido, canonic: detenido, ca: [detingut, detinguts], es: [detenido, detenidos]}
+  - {id: investigacion, canonic: investigacion, ca: [investigacio], es: [investigacion, investigaciones]}
+  - {id: aeropuerto, canonic: aeropuerto, ca: [aeroport, aeroports], es: [aeropuerto, aeropuertos]}
+  - {id: ayuda, canonic: ayuda, ca: [ajuda, ajudes], es: [ayuda, ayudas]}
+  - {id: ciudadano, canonic: ciudadano, ca: [ciutada, ciutadans], es: [ciudadano, ciudadanos]}
+  - {id: ciudad, canonic: ciudad, ca: [ciutat, ciutats], es: [ciudad, ciudades]}
+  - {id: coche, canonic: coche, ca: [cotxe, cotxes], es: [coche, coches]}
+  - {id: conductor, canonic: conductor, ca: [conductors], es: [conductor, conductores]}
+  - {id: herido, canonic: herido, ca: [ferit, ferits], es: [herido, heridos]}
+
+# Temes d'AFINITAT (només per al clustering): una paraula d'un tema afegeix l'etiqueta `#tema` al document, sense perdre la
+# paraula original. Així «lloguer» i «habitatge» comparteixen senyal sense fer-les sinònimes (l'indicador «lloguer» continua
+# sent diferent de «habitatge»). Els termes poden ser de qualsevol llengua; es canonitzen igual que el text.
+temes:
+  # Només àrees ESPECÍFIQUES: un tema massa ample (eleccions, preus) fusiona esdeveniments diferents en un clúster gegant.
+  - {id: habitatge, termes: [vivienda, alquiler, hipoteca, desahucio, inquilino, inquilins, okupa, okupacio]}
+  - {id: treball, termes: [paro, empleo, salario, temporalidad, precariedad, afiliacion, despido, smi]}
+  - {id: sanitat, termes: [sanidad, salud, medico, hospital, urgencias, ambulatorio, listas]}
+  - {id: educacio, termes: [educacion, profesor, escuela, universidad, selectividad, alumnos, alumnes]}
+  - {id: seguretat, termes: [seguridad, robo, delito, policia, mossos, reincidente, patrulla]}
+  - {id: energia, termes: [luz, electricidad, renovables, energia]}
+  - {id: immigracio, termes: [inmigracion, migrante, inmigrante, frontera, patera]}
+  - {id: transport, termes: [transporte, tren, rodalies, cercanias, renfe, aeropuerto]}
+  - {id: clima, termes: [sequia, inundacion, dana]}

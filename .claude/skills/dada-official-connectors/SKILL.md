@@ -1,0 +1,36 @@
+---
+name: dada-official-connectors
+description: Patró per afegir o modificar un connector de font oficial a DADA (INE, Idescat, Eurostat, BdE, BOE, DOGC o una de nova) i els indicadors de config/indicators.yaml. Usa-la abans de tocar backend/src/dada/connectors/official/, config/indicators.yaml, verdict_rules.yaml o els tests de connectors.
+---
+
+# Connectors de fonts oficials (DADA)
+
+Principi anti-al·lucinació (regla d'or 2): **les xifres oficials surten sempre d'un connector públic, mai d'un LLM**.
+El veredicte el calcula `pipeline/verdict_engine.py` amb les toleràncies de `config/verdict_rules.yaml`.
+
+## Passos per afegir un connector o un indicador
+
+1. **Verifica l'endpoint actual amb una petició real** (i/o la documentació oficial) abans d'escriure codi.
+   Registra'l a `docs/adr/0006-connectors-oficials.md` (endpoint, ús, notes de format, data de verificació).
+   Si l'endpoint no respon o no és fiable → l'indicador queda `live: false` (només fixtures) i es documenta.
+2. **Connector** a `connectors/official/<font>.py`, subclasse d'`HttpConnector` (`base.py`):
+   - `fetch_series(ind, last_n)` → `SeriesResult` via `SeriesBuilder`; un `parse_<font>(payload, ind)` pur i testable.
+   - `get_json` ja aporta timeout, memòria cau en disc amb TTL i servei de còpia caducada (`stale`).
+   - Errors → `ConnectorError` amb motiu (el veredicte serà «No verificable» amb aquest motiu).
+   - Capçaleres honestes: `settings.http_user_agent`; mai no se suplanta un navegador.
+3. **Indicador** a `config/indicators.yaml` (`IndicatorDef`): `metric` (clau canònica de `METRIC_KEYWORDS`),
+   `territory`, `source`, `series_id`, `unit`, `kind` (`rate` = diferència en punts · `level` = diferència relativa),
+   `frequency`, `human_url` (pàgina oficial que es cita al veredicte), `live`, `note`.
+4. **Registre:** afegeix-lo a `registry.py` (`OfficialGateway`): mode `demo` llegeix `data/fixtures/` i marca la sèrie
+   `simulated=True`; mode `live` crida el connector.
+5. **Fixtures** de demo versionades a `data/fixtures/` (amb `_nota` que digui que són simulades).
+6. **Tests** (`backend/tests/test_connectors.py`, amb `respx`): parser amb una resposta real retallada, cau, còpia
+   caducada, error de xarxa. Cap test no pot fer xarxa real.
+7. Tot veredicte ha de portar: cita, URL oficial, valor oficial, període i data de consulta (regla d'or 3).
+
+## Límits ja coneguts (no els repeteixis)
+- API d'indicadors d'Idescat → 503; atur de Catalunya és `live: false`.
+- Votacions del Congrés: només imatges; `JsonFileVotesAdapter` és el contracte per a futures fonts.
+
+## Comprovació
+`backend\.venv\Scripts\python -m pytest backend/tests/test_connectors.py backend/tests/test_verdict_engine.py -q`

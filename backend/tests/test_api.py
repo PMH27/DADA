@@ -11,7 +11,7 @@ def test_outlets_expose_audit_fields(client):
     assert len(outlets) == 20
     ara = next(o for o in outlets if o["slug"] == "ara")
     assert ara["spectrum"]["esquerra_dreta"]["justificacio"]
-    assert ara["status"] == "provisional"
+    assert ara["status"] == "revisat"
     assert ara["article_count"] == 5  # Rodalies, lloguers, vaga de metges, atur, finançament
 
 

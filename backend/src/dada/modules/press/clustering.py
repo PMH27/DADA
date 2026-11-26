@@ -3,7 +3,7 @@
 - Només s'agrupen articles de la finestra (`window_hours`, 72 h per defecte).
 - Els articles ja assignats conserven el clúster (estabilitat); els nous s'assignen cronològicament
   al clúster amb el centroide més similar si superen el llindar; si no, en creen un de nou.
-- Català i castellà es comparen amb equivalències de temàtica (`core.text.CROSSLANG`) i arrels de 6 lletres.
+- Català i castellà es comparen amb sinònims, lematització i temes d'afinitat (`config/synonyms.yaml`, `core.synonyms`) i arrels de 6 lletres.
 - L'etiqueta del clúster surt dels termes de més pes del centroide (res de generatiu).
 """
 
@@ -20,15 +20,16 @@ from sqlalchemy import delete
 from sqlmodel import Session, col, func, select
 
 from dada.core.analysis_config import ClusteringConfig, clustering_config
-from dada.core.text import CROSSLANG, STOPWORDS, content_tokens, normalize, stem
+from dada.core.synonyms import synonyms
+from dada.core.text import STOPWORDS, content_tokens, normalize, stem
 from dada.domain.models import Article, Cluster, utcnow
 
 log = logging.getLogger(__name__)
 
 
 def _doc(a: Article, cfg: ClusteringConfig) -> str:
-    title = content_tokens(a.title)
-    return " ".join(title * cfg.title_weight + content_tokens(a.summary))
+    title = content_tokens(a.title, topics=True)
+    return " ".join(title * cfg.title_weight + content_tokens(a.summary, topics=True))
 
 
 def _vectorize(docs: list[str], cfg: ClusteringConfig):
@@ -47,18 +48,20 @@ def _vectorize(docs: list[str], cfg: ClusteringConfig):
 def _display_words(arts: list[Article]) -> dict[str, Counter]:
     """Per cada arrel unificada, les paraules originals (amb accents) més freqüents."""
     shown: dict[str, Counter] = defaultdict(Counter)
+    syn = synonyms()
     for a in arts:
         for raw in re.findall(r"[\wÀ-ú]+", f"{a.title} {a.summary}".lower()):
             norm = normalize(raw)
             if norm in STOPWORDS or len(norm) < 3 or norm.isdigit():
                 continue
-            shown[stem(CROSSLANG.get(norm, norm))][raw] += 1
+            shown[stem(syn.canonical(norm))][raw] += 1
     return shown
 
 
 def _preferred_word(counter: Counter) -> str:
     """Per a l'etiqueta: la forma catalana si algun mitjà l'ha fet servir; si no, la més freqüent."""
-    catalan = Counter({w: n for w, n in counter.items() if CROSSLANG.get(normalize(w), normalize(w)) != normalize(w)})
+    syn = synonyms()
+    catalan = Counter({w: n for w, n in counter.items() if syn.is_catalan(normalize(w))})
     return (catalan or counter).most_common(1)[0][0]
 
 
@@ -70,7 +73,7 @@ def make_label(centroid_row, features, n_word_feats: int, arts: list[Article], n
         if weights[idx] <= 0 or len(terms) >= n_terms:
             break
         feat = features[idx]
-        if " " in feat:  # només unigrames
+        if " " in feat or feat.startswith("#"):  # només unigrames; les etiquetes de tema no són paraules
             continue
         word = _preferred_word(shown[feat]) if feat in shown else feat
         if word not in terms:
@@ -91,7 +94,8 @@ def cluster_articles(session: Session, now: datetime | None = None, cfg: Cluster
 
     docs = [_doc(a, cfg) for a in arts]
     x, features, n_word = _vectorize(docs, cfg)
-    term_sets = [set(d.split()) for d in docs]
+    # Les etiquetes #tema donen senyal al TF-IDF però NO compten com a termes compartits (min_shared_terms)
+    term_sets = [{t for t in d.split() if not t.startswith("#")} for d in docs]
     cluster_terms: dict[int, set[str]] = defaultdict(set)
 
     sums: dict[int, sparse.csr_matrix] = {}

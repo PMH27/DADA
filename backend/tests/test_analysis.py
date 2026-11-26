@@ -189,3 +189,29 @@ def test_demo_dates_are_rebased_on_restart(settings_env):
     assert result["rebased_dates"] == 60
     with Session(get_engine()) as s:
         assert len(Snapshot(s).topic_ids()) == 7  # la finestra de 72 h torna a incloure-ho tot
+
+
+def test_topic_tags_alone_do_not_merge_clusters(settings_env):
+    """Dos titulars del mateix tema (#habitatge) però d'esdeveniments diferents no s'han d'unir només per l'etiqueta."""
+    from datetime import UTC, datetime
+
+    from dada.core.db import run_migrations
+
+    run_migrations()
+    now = datetime.now(UTC)
+    with Session(get_engine()) as s:
+        o1, o2 = Outlet(slug="o1", name="O1", language="ca"), Outlet(slug="o2", name="O2", language="es")
+        s.add(o1)
+        s.add(o2)
+        s.commit()
+        pairs = [
+            (o1, "Els lloguers pugen un vuit per cent a Barcelona", "Informe del sector immobiliari"),
+            (o2, "Desahucios récord en Andalucía durante el último trimestre", "Datos judiciales publicados"),
+        ]
+        for i, (o, title, summary) in enumerate(pairs):
+            s.add(Article(outlet_id=o.id, url=f"https://x.invalid/{i}", title=title, summary=summary,
+                          published_at=now - timedelta(minutes=i), title_hash=f"h{i}"))
+        s.commit()
+        cluster_articles(s)
+        ids = {a.cluster_id for a in s.exec(select(Article)).all()}
+        assert len(ids) == 2

@@ -1,4 +1,4 @@
-# El País - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# El País - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: el-pais
 nom: El País
 pais: ES
@@ -10,20 +10,24 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: -1
-    justificacio: Diari generalista de línia socioliberal/centreesquerra. Valoració provisional pendent
-      de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Diari generalista de línia socioliberal/centreesquerra. La font citada confirma la identitat del mitjà,
+      però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable,
+      no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Pa%C3%ADs
   nacional:
     valor: -1
-    justificacio: Línia contrària a la independència i defensora de l'ordre constitucional. Valoració
-      provisional pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Línia contrària a la independència i defensora de l'ordre constitucional. La font citada confirma la identitat
+      del mitjà, però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial
+      revisable, no una mesura objectiva.
+    fonts:
+    - https://es.wikipedia.org/wiki/El_Pa%C3%ADs
 propietat:
   grup: Prisa
   propietaris: []
   verificat: false
   font: null
-estat: provisional
-revisat_el: null
-revisor: null
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true

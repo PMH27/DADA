@@ -1,4 +1,4 @@
-# El Punt Avui - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# El Punt Avui - classificació REVISADA (Pol, 2026-11-26). Veure docs/methodology-spectrum.md
 slug: el-punt-avui
 nom: El Punt Avui
 pais: ES
@@ -10,19 +10,23 @@ feeds:
 eixos:
   esquerra_dreta:
     valor: -1
-    justificacio: Diari en català amb línia editorial de centreesquerra i arrelament territorial. Valoració
-      provisional pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Diari en català amb línia editorial de centreesquerra i arrelament territorial. La font citada confirma
+      la identitat del mitjà, però no quantifica l'eix. Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici
+      editorial revisable, no una mesura objectiva.
+    fonts:
+    - https://ca.wikipedia.org/wiki/El_Punt_Avui
   nacional:
     valor: 2
-    justificacio: Posició editorial sobiranista. Valoració provisional pendent de revisió amb fonts verificables.
-    fonts: []
+    justificacio: Posició editorial sobiranista. La font citada confirma la identitat del mitjà, però no quantifica l'eix.
+      Valor assignat per la revisió humana (Pol, 2026-11-26); és un judici editorial revisable, no una mesura objectiva.
+    fonts:
+    - https://ca.wikipedia.org/wiki/El_Punt_Avui
 propietat:
   grup: Grup El Punt Avui
   propietaris: []
   verificat: false
   font: null
-estat: provisional
-revisat_el: null
-revisor: null
+estat: revisat
+revisat_el: 2026-11-26
+revisor: Pol
 actiu: true
