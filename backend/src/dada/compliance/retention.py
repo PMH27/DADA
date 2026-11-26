@@ -2,7 +2,7 @@
 
 - Titulars (i el seu framing): `RETENTION_DAYS` (90) segons la data de publicació.
 - Textos enganxats pels usuaris + afirmacions, evidències i veredictes derivats: `SEGMENT_RETENTION_DAYS` (30);
-  poden contenir dades personals que algú hagi enganxat.
+  poden contenir dades personals que algú hagi enganxat. També els informes del validador (`ValidationRun`) i les seves referències.
 - Registre de decisions d'IA: `AI_LOG_RETENTION_DAYS` (365): es manté més temps per a la traçabilitat (AI Act).
 - Declaracions i votacions d'actors públics NO es purguen: són informació pública amb finalitat periodística
   (art. 85 RGPD); es poden esborrar a mà (veure docs/rgpd/).
@@ -23,6 +23,8 @@ from dada.domain.models import (
     Cluster,
     Evidence,
     TextSegment,
+    ValidationClaimRef,
+    ValidationRun,
     Verdict,
 )
 
@@ -47,6 +49,8 @@ def run_retention(
     seg_ids = select(TextSegment.id).where(old_segments)
     claim_ids = select(Claim.id).where(col(Claim.segment_id).in_(seg_ids))
     old_logs = col(AIDecisionLog.created_at) < log_cut
+    old_runs = col(ValidationRun.created_at) < seg_cut  # informes del validador: mateix termini que els segments
+    run_ids = select(ValidationRun.id).where(old_runs)
 
     report = {
         "dry_run": dry_run, "run_at": now.isoformat(),
@@ -55,6 +59,7 @@ def run_retention(
             "articles": _count(session, Article, old_articles),
             "segments": _count(session, TextSegment, old_segments),
             "claims": _count(session, Claim, col(Claim.segment_id).in_(seg_ids)),
+            "validation_runs": _count(session, ValidationRun, old_runs),
             "ai_decisions": _count(session, AIDecisionLog, old_logs),
         },
     }
@@ -64,6 +69,10 @@ def run_retention(
     art_ids = select(Article.id).where(old_articles)
     session.exec(delete(ArticleFraming).where(col(ArticleFraming.article_id).in_(art_ids)))
     session.exec(delete(Article).where(old_articles))
+    session.exec(delete(ValidationClaimRef).where(
+        col(ValidationClaimRef.run_id).in_(run_ids) | col(ValidationClaimRef.claim_id).in_(claim_ids)
+    ))
+    session.exec(delete(ValidationRun).where(old_runs))
     session.exec(delete(Verdict).where(col(Verdict.claim_id).in_(claim_ids)))
     session.exec(delete(Evidence).where(col(Evidence.claim_id).in_(claim_ids)))
     session.exec(delete(Claim).where(col(Claim.segment_id).in_(seg_ids)))

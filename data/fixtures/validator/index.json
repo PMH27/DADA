@@ -1,0 +1,11 @@
+{
+  "_nota": "FIXTURES SINTÈTIQUES del validador (mode demo). Les pàgines i transcripcions són inventades; els noms d'actors són els de demostració de actors.json.",
+  "articles": {
+    "https://demo.dada.local/economia/atur-baixa": {"file": "pages/atur-baixa.html", "status": 200},
+    "https://demo.dada.local/economia/nomes-per-a-subscriptors": {"file": "pages/subscriptors.html", "status": 200},
+    "https://demo.dada.local/economia/bloquejat": {"status": 403}
+  },
+  "videos": {
+    "demo-atur-01": {"file": "transcripts/demo-atur-01.vtt", "title": "Debat d'economia (demostració)", "channel": "Canal Demo", "language": "ca"}
+  }
+}

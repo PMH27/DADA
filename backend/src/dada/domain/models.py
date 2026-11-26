@@ -201,3 +201,49 @@ class AIDecisionLog(SQLModel, table=True):
     input_text: str
     output: dict = Field(default_factory=dict, sa_column=Column(JSON))
     ai_assisted: bool = True
+
+
+# --- Fase 2: validador de notícies i vídeos ---------------------------------------------------
+
+
+class ValidationRun(SQLModel, table=True):
+    """Informe d'una validació (URL, text o transcripció). NO conté el cos: només metadades, el resum extractiu
+    (≤ 3 frases) i, via `Claim`, les afirmacions verificables. Es purga amb `SEGMENT_RETENTION_DAYS`."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    created_at: datetime = Field(default_factory=utcnow, index=True)
+    source_type: str  # SegmentSource: article_url | pasted_text | video_transcript
+    origin: str = "fetched"  # fetched | pasted | uploaded | mock
+    source_url: str | None = None
+    video_id: str | None = None
+    title: str = ""
+    author: str | None = None
+    outlet_slug: str | None = None
+    outlet_name: str | None = None
+    published_at: datetime | None = None
+    language: str | None = None
+    access: str = "ok"  # AccessOutcome
+    access_note: str = ""
+    limited: bool = False  # només s'ha pogut analitzar titular/entradeta
+    speaker_slug: str | None = None
+    provider: str = "rules"
+    ai_assisted: bool = False
+    summary: list = Field(default_factory=list, sa_column=Column(JSON))  # [{text, start_s}]
+    counts: dict = Field(default_factory=dict, sa_column=Column(JSON))
+
+
+class ValidationClaimRef(SQLModel, table=True):
+    """Enllaça una afirmació verificable amb l'informe i, si n'hi ha, el segon del vídeo on es diu."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    run_id: int = Field(foreign_key="validationrun.id", index=True)
+    claim_id: int = Field(foreign_key="claim.id", index=True, unique=True)
+    start_s: float | None = None
+    speaker_slug: str | None = None
+    speaker_how: str | None = None  # indicat (per la persona) | atribuida (detectada al text, heurística)
+    engine: str = "rules"
+    ai_assisted: bool = False
+    classification_confidence: float = 0.0
+    # Candidates «possible contradicció — pendent de revisió humana»: [{statement_id, topic_overlap, confidence, engine}].
+    # No són `Contradiction`: no entren a l'Hemeroteca fins que una persona ho decideix.
+    crossref: list = Field(default_factory=list, sa_column=Column(JSON))
