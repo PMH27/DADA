@@ -1,0 +1,16 @@
+# Dependències directes de runtime (versions exactes, revisades amb guardian el 2026-11-26).
+# Les transitives queden fixades a requirements.lock.txt.
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+sqlmodel==0.0.50
+sqlalchemy==2.1.9
+alembic==1.20.1
+httpx==0.28.1
+feedparser==6.0.14
+apscheduler==3.11.3
+scikit-learn==1.9.1
+numpy==2.5.5
+scipy==1.18.1
+pyyaml==6.0.4

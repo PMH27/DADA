@@ -1,0 +1,29 @@
+# La Vanguardia - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: la-vanguardia
+nom: La Vanguardia
+pais: ES
+llengua: es
+web: https://www.lavanguardia.com
+feeds:
+- url: https://www.lavanguardia.com/rss/home.xml
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 1
+    justificacio: Diari generalista liberal-conservador de tradició moderada. Valoració provisional pendent
+      de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: 0
+    justificacio: Línia autonomista moderada; evita posicionar-se en l'eix independència/unionisme. Valoració
+      provisional pendent de revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Grupo Godó
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

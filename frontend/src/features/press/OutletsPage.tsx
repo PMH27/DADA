@@ -1,0 +1,95 @@
+import { useQuery } from "@tanstack/react-query";
+import { Fragment, useState } from "react";
+
+import { api, type AxisValue, type Outlet, type SpectrumAxes } from "../../shared/api/client";
+import { signed } from "../../shared/format";
+
+/** Punt sobre una escala -3..+3 (esquerra/centralisme a l'esquerra, dreta/sobiranisme a la dreta). */
+function AxisDot({ axis }: { axis?: AxisValue | null }) {
+  if (!axis) return <span className="text-xs text-slate-400">no avaluat</span>;
+  const pct = ((axis.valor + 3) / 6) * 100;
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative h-1.5 w-28 rounded bg-slate-200">
+        <div className="absolute left-1/2 top-[-3px] h-3 w-px bg-slate-400" />
+        <div className="absolute top-[-4px] h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-slate-900" style={{ left: `${pct}%` }} />
+      </div>
+      <span className="w-6 text-xs tabular-nums text-slate-600">{signed(axis.valor)}</span>
+    </div>
+  );
+}
+
+export function OutletsPage() {
+  const outlets = useQuery({ queryKey: ["outlets"], queryFn: () => api<Outlet[]>("/api/outlets") });
+  const axes = useQuery({ queryKey: ["axes"], queryFn: () => api<SpectrumAxes>("/api/spectrum/axes") });
+  const [open, setOpen] = useState<string | null>(null);
+
+  return (
+    <div className="max-w-5xl">
+      <h1 className="text-xl font-bold">Mitjans i metodologia</h1>
+
+      <section className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-semibold">Classificació provisional i auditable</p>
+        <p className="mt-1">
+          Els valors són avaluacions editorials revisables, no veritats. Cap mitjà ha estat classificat per una IA.
+          Fins que cada valor tingui fonts verificables i un revisor, queda marcat com a <em>provisional</em>.
+        </p>
+        {axes.data && (
+          <ul className="mt-2 list-inside list-disc text-amber-800">
+            {axes.data.criteris.map((c) => <li key={c}>{c}</li>)}
+          </ul>
+        )}
+      </section>
+
+      {outlets.isLoading && <p className="text-slate-500">Carregant…</p>}
+      {outlets.isError && <p className="text-red-700">No s'ha pogut carregar el catàleg.</p>}
+
+      {outlets.data && (
+        <table className="w-full border-collapse rounded-lg border border-slate-200 bg-white text-sm">
+          <thead className="bg-slate-100 text-left text-xs uppercase text-slate-500">
+            <tr>
+              <th className="p-3">Mitjà</th>
+              <th className="p-3">Esquerra ↔ Dreta</th>
+              <th className="p-3">Centralisme ↔ Sobiranisme</th>
+              <th className="p-3">Propietat</th>
+              <th className="p-3">Estat</th>
+            </tr>
+          </thead>
+          <tbody>
+            {outlets.data.map((o) => (
+              <Fragment key={o.slug}>
+                <tr className="cursor-pointer border-t border-slate-200 hover:bg-slate-50" onClick={() => setOpen(open === o.slug ? null : o.slug)}>
+                  <td className="p-3 font-medium">{o.name} <span className="text-xs uppercase text-slate-400">{o.language}</span></td>
+                  <td className="p-3"><AxisDot axis={o.spectrum.esquerra_dreta} /></td>
+                  <td className="p-3"><AxisDot axis={o.spectrum.nacional} /></td>
+                  <td className="p-3 text-slate-600">
+                    {o.ownership.grup ?? "—"}
+                    {o.ownership.grup && !o.ownership.verificat && <span className="ml-1 text-xs text-slate-400">(no verificat)</span>}
+                  </td>
+                  <td className="p-3">
+                    <span className={`rounded px-2 py-0.5 text-xs font-semibold ${o.status === "revisat" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                      {o.status}
+                    </span>
+                  </td>
+                </tr>
+                {open === o.slug && (
+                  <tr className="bg-slate-50">
+                    <td colSpan={5} className="space-y-2 p-4 text-slate-700">
+                      <p><strong>Esquerra–dreta:</strong> {o.spectrum.esquerra_dreta?.justificacio ?? "—"}</p>
+                      <p><strong>Centralisme–sobiranisme:</strong> {o.spectrum.nacional?.justificacio ?? "—"}</p>
+                      <p><strong>Fiabilitat:</strong> {o.spectrum.fiabilitat ? o.spectrum.fiabilitat.justificacio : "No avaluada (cal una font externa verificable)."}</p>
+                      <p className="text-xs text-slate-500">
+                        {o.article_count} titulars · revisor: {o.reviewer ?? "cap"}
+                        {o.homepage && <> · <a className="underline" href={o.homepage} target="_blank" rel="noreferrer noopener">web</a></>}
+                      </p>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

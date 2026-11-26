@@ -1,0 +1,29 @@
+# El Mundo - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: el-mundo
+nom: El Mundo
+pais: ES
+llengua: es
+web: https://www.elmundo.es
+feeds:
+- url: https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 2
+    justificacio: Diari generalista de línia liberal-conservadora. Valoració provisional pendent de revisió
+      amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -2
+    justificacio: Línia marcadament contrària al sobiranisme. Valoració provisional pendent de revisió
+      amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Unidad Editorial
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

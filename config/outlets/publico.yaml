@@ -1,0 +1,30 @@
+# Público - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# FEED NO VERIFICAT (check_feeds.py 2026-11-26): HTTP 404 (URL de feed per trobar)
+slug: publico
+nom: Público
+pais: ES
+llengua: es
+web: https://www.publico.es
+feeds:
+- url: https://www.publico.es/rss/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: -3
+    justificacio: Mitjà digital de línia d'esquerres. Valoració provisional pendent de revisió amb fonts
+      verificables.
+    fonts: []
+  nacional:
+    valor: -1
+    justificacio: Línia favorable a un diàleg territorial federalista. Valoració provisional pendent de
+      revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: null
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

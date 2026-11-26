@@ -1,0 +1,29 @@
+# ABC - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: abc
+nom: ABC
+pais: ES
+llengua: es
+web: https://www.abc.es
+feeds:
+- url: https://www.abc.es/rss/2.0/portada/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 3
+    justificacio: Diari generalista de línia conservadora i monàrquica. Valoració provisional pendent
+      de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -3
+    justificacio: Línia centralista i contrària a la reforma del model territorial. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Vocento
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

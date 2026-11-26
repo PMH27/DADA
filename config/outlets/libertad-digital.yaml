@@ -1,0 +1,28 @@
+# Libertad Digital - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: libertad-digital
+nom: Libertad Digital
+pais: ES
+llengua: es
+web: https://www.libertaddigital.com
+feeds:
+- url: https://www.libertaddigital.com/rss.xml
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 3
+    justificacio: Mitjà digital de línia liberal-conservadora. Valoració provisional pendent de revisió
+      amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -3
+    justificacio: Línia centralista. Valoració provisional pendent de revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Libertad Digital
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

@@ -1,0 +1,29 @@
+# El Español - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: el-espanol
+nom: El Español
+pais: ES
+llengua: es
+web: https://www.elespanol.com
+feeds:
+- url: https://www.elespanol.com/rss/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 1
+    justificacio: Mitjà digital generalista de línia liberal-centrista. Valoració provisional pendent
+      de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -2
+    justificacio: Línia crítica amb el sobiranisme. Valoració provisional pendent de revisió amb fonts
+      verificables.
+    fonts: []
+propietat:
+  grup: null
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

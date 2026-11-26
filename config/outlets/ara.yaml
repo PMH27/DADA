@@ -1,0 +1,29 @@
+# Ara - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: ara
+nom: Ara
+pais: ES
+llengua: ca
+web: https://www.ara.cat
+feeds:
+- url: https://www.ara.cat/rss/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: -1
+    justificacio: Diari generalista en català de línia progressista i socioliberal. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: 2
+    justificacio: Posició editorial favorable al dret a decidir i a l'autogovern. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Ara Multimèdia
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

@@ -1,0 +1,29 @@
+# El Confidencial - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: el-confidencial
+nom: El Confidencial
+pais: ES
+llengua: es
+web: https://www.elconfidencial.com
+feeds:
+- url: https://rss.elconfidencial.com/espana/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 0
+    justificacio: Mitjà digital generalista d'orientació econòmica liberal i transversal. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -1
+    justificacio: Línia contrària a la independència, sense militància editorial. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Titania Compañía Editorial
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

@@ -1,0 +1,29 @@
+# OKDiario - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: okdiario
+nom: OKDiario
+pais: ES
+llengua: es
+web: https://okdiario.com
+feeds:
+- url: https://okdiario.com/feed
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 3
+    justificacio: Mitjà digital de línia dretana i opinió molt marcada. Valoració provisional pendent
+      de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -3
+    justificacio: Línia centralista, molt crítica amb el sobiranisme. Valoració provisional pendent de
+      revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: null
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

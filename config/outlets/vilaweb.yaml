@@ -1,0 +1,29 @@
+# VilaWeb - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: vilaweb
+nom: VilaWeb
+pais: ES
+llengua: ca
+web: https://www.vilaweb.cat
+feeds:
+- url: https://www.vilaweb.cat/feed/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: -1
+    justificacio: Mitjà digital en català amb línia editorial de centreesquerra. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: 3
+    justificacio: Posició editorial declaradament independentista. Valoració provisional pendent de revisió
+      amb fonts verificables.
+    fonts: []
+propietat:
+  grup: null
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

@@ -1,0 +1,44 @@
+# Definició dels eixos de classificació dels mitjans (metodologia pública i auditable).
+# Cada valor assignat a un mitjà (config/outlets/*.yaml) ha d'anar acompanyat d'una justificació
+# i de fonts. Cap valor és una "veritat": són avaluacions editorials revisables.
+versio: 1
+criteris:
+  - Línia editorial declarada (estatuts, manifest, editorials).
+  - Propietat i finançament (grup propietari, accionariat, finançament públic).
+  - Fonts citades i actors als quals es dona veu de manera recurrent.
+  - "Cap criteri automàtic: la IA NO classifica mitjans; només ho fan persones, amb revisió."
+eixos:
+  esquerra_dreta:
+    nom: Esquerra – Dreta
+    descripcio: Posicionament econòmic i social de la línia editorial.
+    min: -3
+    max: 3
+    etiquetes:
+      "-3": Esquerra
+      "-2": Centre-esquerra marcat
+      "-1": Centre-esquerra
+      "0": Centre / transversal
+      "1": Centre-dreta
+      "2": Dreta
+      "3": Dreta dura
+  nacional:
+    nom: Centralisme – Sobiranisme
+    descripcio: Posicionament sobre el model territorial i la qüestió nacional.
+    min: -3
+    max: 3
+    etiquetes:
+      "-3": Centralista / unionista
+      "-2": Unionista marcat
+      "-1": Unionista moderat
+      "0": Neutral / sense posició
+      "1": Autonomista / federalista
+      "2": Sobiranista
+      "3": Independentista actiu
+  fiabilitat:
+    nom: Fiabilitat factual
+    descripcio: >-
+      Rigor factual històric (esmenes, qualitat de fonts). Escala 0 (molt baixa) a 5 (molt alta).
+      NO s'assigna sense una font externa verificable (p. ex. auditories IFCN/EFCSN); fins aleshores
+      queda com a "no avaluada".
+    min: 0
+    max: 5

@@ -1,0 +1,29 @@
+# El País - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: el-pais
+nom: El País
+pais: ES
+llengua: es
+web: https://elpais.com
+feeds:
+- url: https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: -1
+    justificacio: Diari generalista de línia socioliberal/centreesquerra. Valoració provisional pendent
+      de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -1
+    justificacio: Línia contrària a la independència i defensora de l'ordre constitucional. Valoració
+      provisional pendent de revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Prisa
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

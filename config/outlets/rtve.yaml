@@ -1,0 +1,29 @@
+# RTVE - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: rtve
+nom: RTVE
+pais: ES
+llengua: es
+web: https://www.rtve.es
+feeds:
+- url: https://api2.rtve.es/rss/temas_noticias.xml
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 0
+    justificacio: Mitjà públic estatal amb mandat de pluralisme; sense línia partidista declarada. Valoració
+      provisional pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: 0
+    justificacio: 'Mitjà públic: sense posició editorial declarada sobre el model territorial. Valoració
+      provisional pendent de revisió amb fonts verificables.'
+    fonts: []
+propietat:
+  grup: Corporación RTVE (ens públic estatal)
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

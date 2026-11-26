@@ -1,0 +1,244 @@
+"""Ingesta de notícies per RSS (live) o fixtures (demo).
+
+Drets d'autor: només es desen titular, entradeta (truncada), URL, data i mitjà. Mai el cos de
+l'article; mai es toquen murs de pagament; sempre s'enllaça a l'original.
+"""
+
+import calendar
+import hashlib
+import html
+import json
+import logging
+import re
+import unicodedata
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Protocol
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import feedparser
+import httpx
+from sqlmodel import Session, select
+
+from dada.core.config import Settings, get_settings
+from dada.core.event_bus import event_bus
+from dada.domain.models import Article, Outlet
+
+log = logging.getLogger(__name__)
+
+SUMMARY_MAX_CHARS = 400
+_TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid", "ref", "ref_src", "cmpid", "ocid"}
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+@dataclass(slots=True)
+class RawItem:
+    title: str
+    url: str
+    summary: str
+    published_at: datetime  # UTC (tz-aware)
+    synthetic: bool = False
+
+
+class FeedSource(Protocol):
+    def fetch(self, outlet: Outlet) -> list[RawItem]: ...
+
+
+# --- Normalització ----------------------------------------------------------------------------
+
+
+def canonicalize_url(url: str) -> str:
+    parts = urlsplit(url.strip())
+    query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if not k.lower().startswith("utm_") and k.lower() not in _TRACKING_PARAMS
+    ]
+    path = parts.path.rstrip("/") or "/"
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, urlencode(query), ""))
+
+
+def clean_text(text: str, max_chars: int | None = None) -> str:
+    text = html.unescape(_TAG_RE.sub(" ", text or ""))
+    text = _WS_RE.sub(" ", text).strip()
+    if max_chars and len(text) > max_chars:
+        text = text[: max_chars - 1].rstrip() + "…"
+    return text
+
+
+def title_hash(title: str) -> str:
+    norm = unicodedata.normalize("NFKD", title.lower())
+    norm = "".join(c for c in norm if not unicodedata.combining(c))
+    norm = re.sub(r"[^a-z0-9]+", " ", norm).strip()
+    return hashlib.sha1(norm.encode()).hexdigest()[:20]
+
+
+# --- Fonts ------------------------------------------------------------------------------------
+
+
+class FixtureSource:
+    """Mode demo: titulars sintètics de `data/fixtures/headlines.json` (sense xarxa)."""
+
+    def __init__(self, fixtures_dir: Path):
+        self._path = fixtures_dir / "headlines.json"
+        self._items: dict[str, list[dict]] | None = None
+
+    def _load(self) -> dict[str, list[dict]]:
+        if self._items is None:
+            data = json.loads(self._path.read_text(encoding="utf-8"))
+            grouped: dict[str, list[dict]] = {}
+            for it in data["items"]:
+                grouped.setdefault(it["outlet"], []).append(it)
+            self._items = grouped
+        return self._items
+
+    def fetch(self, outlet: Outlet) -> list[RawItem]:
+        now = datetime.now(UTC).replace(microsecond=0)
+        items = []
+        for it in self._load().get(outlet.slug, []):
+            title = it["title"]
+            items.append(
+                RawItem(
+                    title=title,
+                    # URL sintètica estable: el mateix titular no es duplica en reingerir.
+                    url=f"https://demo.dada.invalid/{outlet.slug}/{title_hash(title)}",
+                    summary=it.get("summary", ""),
+                    published_at=now - timedelta(hours=it["hours_ago"]),
+                    synthetic=True,
+                )
+            )
+        return items
+
+
+class LiveRssSource:
+    """Mode live: RSS públic amb httpx + feedparser, amb ETag/Last-Modified per respectar els servidors."""
+
+    def __init__(self, settings: Settings):
+        self._settings = settings
+        self._cache_dir = settings.cache_dir / "feeds"
+        self._cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def _cache_file(self, url: str) -> Path:
+        return self._cache_dir / (hashlib.sha1(url.encode()).hexdigest()[:16] + ".json")
+
+    def _fetch_feed(self, client: httpx.Client, url: str) -> bytes | None:
+        cache_file = self._cache_file(url)
+        meta: dict = {}
+        if cache_file.exists():
+            meta = json.loads(cache_file.read_text(encoding="utf-8"))
+        headers = {}
+        if meta.get("etag"):
+            headers["If-None-Match"] = meta["etag"]
+        if meta.get("last_modified"):
+            headers["If-Modified-Since"] = meta["last_modified"]
+        resp = client.get(url, headers=headers)
+        if resp.status_code == 304:
+            return None
+        resp.raise_for_status()
+        cache_file.write_text(
+            json.dumps(
+                {"etag": resp.headers.get("etag"), "last_modified": resp.headers.get("last-modified")}
+            ),
+            encoding="utf-8",
+        )
+        return resp.content
+
+    def fetch(self, outlet: Outlet) -> list[RawItem]:
+        items: list[RawItem] = []
+        with httpx.Client(
+            timeout=self._settings.http_timeout_s,
+            headers={"User-Agent": self._settings.http_user_agent},
+            follow_redirects=True,
+        ) as client:
+            for feed in outlet.feeds:
+                try:
+                    content = self._fetch_feed(client, feed["url"])
+                except httpx.HTTPError as exc:
+                    log.warning("RSS %s (%s): %s", outlet.slug, feed["url"], exc)
+                    continue
+                if content is None:
+                    continue
+                items.extend(parse_feed(content))
+        return items
+
+
+def parse_feed(content: bytes) -> list[RawItem]:
+    parsed = feedparser.parse(content)
+    items = []
+    for entry in parsed.entries:
+        title = clean_text(entry.get("title", ""))
+        link = entry.get("link")
+        if not title or not link:
+            continue
+        ts = entry.get("published_parsed") or entry.get("updated_parsed")
+        published = datetime.fromtimestamp(calendar.timegm(ts), UTC) if ts else None
+        items.append(
+            RawItem(
+                title=title,
+                url=link,
+                summary=clean_text(entry.get("summary", ""), SUMMARY_MAX_CHARS),
+                published_at=published or datetime.now(UTC),
+            )
+        )
+    return items
+
+
+def get_source(settings: Settings | None = None) -> FeedSource:
+    settings = settings or get_settings()
+    return FixtureSource(settings.fixtures_dir) if settings.is_demo else LiveRssSource(settings)
+
+
+# --- Ingesta ----------------------------------------------------------------------------------
+
+
+def ingest_outlet(session: Session, outlet: Outlet, source: FeedSource) -> dict[str, int]:
+    stats = {"fetched": 0, "new": 0, "duplicates": 0}
+    try:
+        raw_items = source.fetch(outlet)
+    except Exception:
+        log.exception("Ingesta fallida per a %s", outlet.slug)
+        return {**stats, "error": 1}
+
+    for raw in raw_items:
+        stats["fetched"] += 1
+        url = canonicalize_url(raw.url)
+        thash = title_hash(raw.title)
+        exists = session.exec(
+            select(Article.id).where(
+                (Article.url == url)
+                | ((Article.outlet_id == outlet.id) & (Article.title_hash == thash))
+            )
+        ).first()
+        if exists:
+            stats["duplicates"] += 1
+            continue
+        session.add(
+            Article(
+                outlet_id=outlet.id,
+                url=url,
+                title=clean_text(raw.title),
+                summary=clean_text(raw.summary, SUMMARY_MAX_CHARS),
+                language=outlet.language,
+                published_at=raw.published_at,
+                title_hash=thash,
+                is_synthetic=raw.synthetic,
+            )
+        )
+        stats["new"] += 1
+    session.commit()
+    return stats
+
+
+def ingest_all(session: Session, source: FeedSource | None = None) -> dict:
+    source = source or get_source()
+    outlets = session.exec(select(Outlet).where(Outlet.active)).all()
+    per_outlet = {o.slug: ingest_outlet(session, o, source) for o in outlets}
+    totals = {
+        k: sum(s.get(k, 0) for s in per_outlet.values()) for k in ("fetched", "new", "duplicates")
+    }
+    log.info("Ingesta completada: %s", totals)
+    if totals["new"]:
+        event_bus.publish("articles.ingested", totals)
+    return {"totals": totals, "outlets": per_outlet}

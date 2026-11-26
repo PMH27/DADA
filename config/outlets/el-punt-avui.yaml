@@ -1,0 +1,28 @@
+# El Punt Avui - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: el-punt-avui
+nom: El Punt Avui
+pais: ES
+llengua: ca
+web: https://www.elpuntavui.cat
+feeds:
+- url: https://www.elpuntavui.cat/nacional.feed?type=rss
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: -1
+    justificacio: Diari en català amb línia editorial de centreesquerra i arrelament territorial. Valoració
+      provisional pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: 2
+    justificacio: Posició editorial sobiranista. Valoració provisional pendent de revisió amb fonts verificables.
+    fonts: []
+propietat:
+  grup: Grup El Punt Avui
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

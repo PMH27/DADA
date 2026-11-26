@@ -1,0 +1,29 @@
+# Crónica Global - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: cronica-global
+nom: Crónica Global
+pais: ES
+llengua: es
+web: https://cronicaglobal.elespanol.com
+feeds:
+- url: https://cronicaglobal.elespanol.com/rss/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 1
+    justificacio: Mitjà digital d'economia i política, línia centredreta liberal. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: -2
+    justificacio: Línia crítica amb el sobiranisme. Valoració provisional pendent de revisió amb fonts
+      verificables.
+    fonts: []
+propietat:
+  grup: null
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

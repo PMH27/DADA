@@ -1,0 +1,89 @@
+# DADA — Detector d'Afirmacions, Debats i Actualitat
+
+Plataforma web **local** d'anàlisi mediàtica i verificació factual. Tres fases sobre un únic nucli compartit perquè no calgui refer l'arquitectura.
+
+- **Fase 1 (MVP):** comparador de premsa per temàtiques i espectre + motor de verificació factual + hemeroteca (Track Record).
+- **Fase 2:** validador de notícies (URL) i vídeos (transcripció + anàlisi).
+- **Fase 3:** àudio en temps real per a debats TV + vista «Segona Pantalla».
+
+Idioma del projecte: **català** (codi, noms de variables i commits en anglès; documentació, UI i comentaris de domini en català).
+
+## Regles d'or (no es negocien)
+
+1. **Pipeline unificat de `TextSegment`.** Tota entrada (titular RSS a F1, article d'URL o transcripció de YouTube a F2, fragment d'àudio a F3) es converteix en un `TextSegment` i passa pel mateix flux: detectar afirmacions verificables → extreure camps estructurats → relacionar amb font oficial → verificar → veredicte. Les fases noves només afegeixen *fonts de segments* i *vistes*; mai no es toca el nucli (`pipeline/`).
+2. **Anti-al·lucinació.** La IA només *classifica* i *extreu camps estructurats* (mètrica, territori, període, valor, unitat). Les xifres oficials surten **sempre** dels connectors públics. El veredicte el calcula un **motor determinista de regles** (`verdict_engine`) amb toleràncies a `config/verdict_rules.yaml`. Mai no s'accepta una xifra generada per un LLM com a dada oficial.
+3. **Veredictes:** `Verdader`, `Enganyós`, `Falta context`, `Dada imprecisa`, `No verificable`. Tot veredicte porta cita, URL oficial, valor oficial i data de consulta.
+4. **Contradiccions (Hemeroteca):** sempre «possible contradicció — pendent de revisió humana». Mai s'afirmen automàticament.
+5. **Drets d'autor:** de les notícies només es desa **titular, entradeta, URL, data i mitjà**. Mai el cos sencer. No es salten murs de pagament. Sempre enllaç a l'original.
+6. **Instal·lació de tercers (regla de l'usuari):** abans d'instal·lar qualsevol skill, plugin, servidor MCP, hook o paquet pip/npm, s'usa la skill `guardian` i **no s'instal·la res sense confirmació explícita**. Es fixen versions exactes.
+
+## Modes (`DADA_MODE`)
+
+- `demo` (per defecte): fixtures locals (RSS, respostes d'APIs oficials, declaracions, votacions). Totes les pantalles funcionen fora de línia i sense claus.
+- `live`: connexions reals. Cada connector té adaptador `live` i `fixture`.
+
+## Capa d'IA (`AI_PROVIDER`)
+
+Interfície `AIProvider` (`classify_claims`, `score_framing`, `extract_slots`, `stance`):
+
+| Proveïdor | Notes |
+|---|---|
+| `rules` (defecte) | Regles + lèxics ca/es, sense dependències |
+| `ollama` | Models locals quantitzats de 2B–4B (Salamandra-2B, Qwen3.5-4B), pensat per a GPU de 4 GB VRAM |
+| `openai_compatible` | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (Groq, Together AI, Scaleway…) |
+| `anthropic` | API de Claude |
+
+Cada sortida d'IA es registra a `ai_decision_log` (proveïdor, model, versió del prompt, entrada, sortida, data) i s'exporta a CSV/JSON. La UI mostra l'etiqueta «assistit per IA» a tot el que n'hagi passat.
+
+## Stack
+
+- **Backend:** Python, FastAPI, Pydantic v2, SQLAlchemy 2 / SQLModel, Alembic, SQLite (WAL + FTS5; PostgreSQL opcional via `DATABASE_URL`), APScheduler + bus d'esdeveniments intern, httpx + feedparser, scikit-learn (TF-IDF). Tests: pytest, pytest-asyncio, respx.
+- **Frontend:** React + Vite + TypeScript + Tailwind CSS + TanStack Query + React Router + Recharts; client tipat amb `openapi-typescript`. Tests: Vitest + Playwright (e2e en mode demo).
+
+## Estructura
+
+```
+backend/src/dada/
+  core/        config, db, logging, event_bus, scheduler, http_client, cache
+  domain/      Outlet, Article, Cluster, Actor, Statement, TextSegment, Claim, Evidence, Verdict, AIDecisionLog
+  ai/          base.py, rules/, ollama.py, openai_compatible.py, anthropic.py, prompts/
+  pipeline/    segmenter, checkworthiness, slot_extractor, matcher, verdict_engine   <- NUCLI COMPARTIT
+  connectors/official/   idescat, ine, eurostat, bde, boe, dogc (live + fixture)
+  modules/     press/, factcheck/, trackrecord/, validator/ (F2), live/ (F3)
+  compliance/  audit log, transparència, retenció, exportació
+  api/         routers i esquemes públics
+frontend/src/  app/, shared/, features/{press,factcheck,trackrecord,validator,live,transparency}
+config/        outlets/*.yaml, spectrum_axes.yaml, blindspot.yaml, framing.yaml, indicators.yaml, verdict_rules.yaml
+data/          fixtures/ (versionat) · dada.db, cache/ (gitignored)
+docs/          architecture.md, adr/, methodology-spectrum.md, ai-act/, rgpd/
+scripts/       dev.ps1, seed.py, check_feeds.py
+```
+
+## Lògica clau de la Fase 1
+
+- **Mitjans:** un YAML per mitjà amb eixos `esquerra_dreta` (-3..+3), `nacional` (centralisme↔sobiranisme), propietat i fiabilitat; cada valor amb `justificacio` i `fonts[]`, més `revisat_el` i `revisor`. Historial a `outlet_classification_history`.
+- **Clustering:** TF-IDF (paraules + n-grames de caràcters, stopwords ca/es), assignació incremental amb finestra de 72 h.
+- **Blindspot Radar:** cobertura per franja normalitzada pel nombre de mitjans; alerta si una banda ≥ 70 % i l'altra ≤ 15 % (configurable a `blindspot.yaml`).
+- **Framing:** clickbait, adjectius valoratius, lèxic emocional i actors citats; puntuació 0–100 **amb desglossament visible**.
+- **Veredictes (per defecte):** ≤ 2 % diferència = Verdader; 2–10 % = Dada imprecisa; > 10 % o tendència contrària = Enganyós; falta període/base o dada selectiva = Falta context; sense sèrie/font = No verificable.
+
+## Compliment normatiu
+
+- **RGPD:** només dades públiques de persones amb rellevància pública (interès legítim / finalitat periodística, art. 85), minimització, retenció configurable amb purga, sense analítica de tercers, tot en local. Registre d'activitats i DPIA lleugera a `docs/rgpd/`.
+- **AI Act:** risc limitat, obligacions de transparència (art. 50). Etiquetes d'IA a la UI, `ai_decision_log` exportable, supervisió humana, model card a `docs/ai-act/`. Classificació dels mitjans basada en criteris auditables (línia editorial, propietat, fonts citades).
+- Això és orientació tècnica, no assessorament jurídic.
+
+## Pla d'execució de la Fase 1 (3 blocs, cadascun verificat i amb commit)
+
+- **Bloc 1 (passos 0–5):** git, CLAUDE.md, esquelet backend i frontend (`scripts/dev.ps1`), models de domini + seed (20 mitjans, 60 titulars, 5 actors, dades oficials simulades), catàleg YAML de mitjans, ingesta RSS (demo i live).
+- **Bloc 2 (passos 6–9):** capa d'IA completa, clustering, Blindspot Radar, Termòmetre de framing.
+- **Bloc 3 (passos 10–15):** pipeline d'afirmacions, connectors oficials, Hemeroteca, Compliment/Transparència, tests E2E Playwright.
+
+Cada bloc acaba amb tests en verd i un commit.
+
+## Convencions
+
+- Entorn: Windows + PowerShell. Scripts a `scripts/*.ps1`.
+- Backend en un `venv` a `backend/.venv` (gitignored). Dependències fixades a `backend/requirements*.txt` (+ `requirements.lock.txt` amb les transitives); `frontend/package.json` amb versions exactes. Ports de desenvolupament: API 8100, web 5180 (5173/8000 poden estar ocupats per altres projectes).
+- No es fan commits amb secrets; `.env` mai al repo (només `.env.example`).
+- Abans d'implementar cada connector oficial es verifica l'endpoint actual a la documentació.

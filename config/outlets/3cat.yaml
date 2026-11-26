@@ -1,0 +1,30 @@
+# 3Cat - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+# FEED NO VERIFICAT (check_feeds.py 2026-11-26): cap feed vàlid trobat (URL per trobar)
+slug: 3cat
+nom: 3Cat
+pais: ES
+llengua: ca
+web: https://www.3cat.cat
+feeds:
+- url: https://www.3cat.cat/rss/
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 0
+    justificacio: Mitjà públic (CCMA) amb mandat de pluralisme; sense línia partidista declarada. Valoració
+      provisional pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: 0
+    justificacio: 'Mitjà públic: sense posició editorial declarada sobre el model territorial. Valoració
+      provisional pendent de revisió amb fonts verificables.'
+    fonts: []
+propietat:
+  grup: CCMA (ens públic de la Generalitat)
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true

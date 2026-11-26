@@ -1,0 +1,29 @@
+# El Nacional - classificació PROVISIONAL (sense fonts verificades). Veure docs/methodology-spectrum.md
+slug: el-nacional
+nom: El Nacional
+pais: ES
+llengua: ca
+web: https://www.elnacional.cat
+feeds:
+- url: https://www.elnacional.cat/uploads/feeds/feed_ca.xml
+  seccio: portada
+eixos:
+  esquerra_dreta:
+    valor: 0
+    justificacio: Mitjà digital generalista en català, sense una línia econòmica marcada. Valoració provisional
+      pendent de revisió amb fonts verificables.
+    fonts: []
+  nacional:
+    valor: 3
+    justificacio: Posició editorial independentista. Valoració provisional pendent de revisió amb fonts
+      verificables.
+    fonts: []
+propietat:
+  grup: null
+  propietaris: []
+  verificat: false
+  font: null
+estat: provisional
+revisat_el: null
+revisor: null
+actiu: true
