@@ -8,7 +8,7 @@
 | Titulars | `RETENTION_DAYS` | 90 | articles + framing + temes orfes |
 | Textos enganxats i verificacions | `SEGMENT_RETENTION_DAYS` | 30 | segments + afirmacions + evidències + veredictes |
 | Informes del Validador | `SEGMENT_RETENTION_DAYS` | 30 | `ValidationRun` + `ValidationClaimRef` + afirmacions (el cos de la notícia/transcripció no es desa mai) |
-| Registre de decisions d'IA | `AI_LOG_RETENTION_DAYS` | 365 | entrades antigues del registre |
+| Registre de decisions d'IA | `AI_LOG_RETENTION_DAYS` | 365 | entrades antigues del registre (les del validador no hi porten cap frase de tercers: només longitud + sha256) |
 
 Declaracions i votacions d'actors públics **no** es purguen (informació pública amb finalitat periodística); s'esborren a mà.
 `POST /api/compliance/retention/run` fa una **simulació** per defecte (`dry_run=true`); `?dry_run=false` l'aplica. La pàgina Transparència mostra la simulació.

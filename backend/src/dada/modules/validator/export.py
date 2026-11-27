@@ -22,7 +22,7 @@ _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n", "\x0b")
 
 def _safe(value: object) -> object:
     """Evita la injecció de fórmules en obrir el CSV amb Excel (el text de les afirmacions és de tercers)."""
-    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+    if isinstance(value, str) and value.lstrip(" ").startswith(_FORMULA_PREFIXES):
         return "'" + value
     return value
 

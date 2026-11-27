@@ -194,7 +194,7 @@ class PageFetcher:
         host = _bare_host(url)
         self._wait_turn(host, delay)
         try:
-            headers = {"Accept": accept, "User-Agent": self._s.validator_user_agent}  # sempre l'UA honest, sigui quin sigui el client
+            headers = {"Accept": accept, "Accept-Encoding": "identity", "User-Agent": self._s.validator_user_agent}  # sempre l'UA honest, sigui quin sigui el client
             with client.stream("GET", url, headers=headers, follow_redirects=False) as resp:
                 self._mark(host)
                 declared = resp.headers.get("content-length", "")

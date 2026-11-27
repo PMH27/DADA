@@ -24,4 +24,7 @@ Classificació provisional: **risc limitat** (obligacions de transparència, art
 | 16 | Validador: l'endpoint local el dispara un altre web (CSRF / DNS rebinding) i fa peticions de xarxa en nom de la persona | Baixa | Mitjà | `Host` local + `X-DADA-Client: validator` (no «simple», cal preflight CORS que no es concedeix) + `Origin` validat + esquemes `extra="forbid"`. Risc residual: els GET (informes, exportació) no passen per la guarda, com la resta de l'API | Mitigat/parcial |
 | 17 | El resum extractiu o el veredicte es prenen per una opinió/valoració d'un model | Mitjana | Mitjà | Resum TextRank (frases literals, ≤ 3, etiquetat «sense IA»); veredicte del motor de regles amb font oficial; «assistit per IA» només si hi ha intervingut un LLM | Mitigat |
 
+| 18 | Etiqueta «assistit per IA» incompleta: un LLM classifica frases que després es descarten i l'informe diu «sense IA» | Baixa | Mitjà | `ai_assisted` de l'informe és cert si qualsevol frase ha estat classificada per un LLM o si un LLM ha triat una candidata de l'Hemeroteca; test `test_report_is_ai_assisted_when_an_llm_classified_even_discarded_sentences` | Mitigat |
+| 19 | Exposició pública sense autenticació ni rate limiting (proxy obert, enumeració d'informes) | Alta (si es desplega) | Alt | La beta és d'ús local; `docs/beta-tancament.md` llista els bloquejants (auth, guarda, SSRF des del núvol, rate limiting, backend persistent) | Obert (no desplegar) |
+
 Revisió: cada vegada que s'afegeixi un proveïdor, una font o una funcionalitat (en especial F3).

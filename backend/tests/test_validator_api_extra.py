@@ -132,7 +132,7 @@ def test_csv_neutralises_formula_prefixes_in_claim_speaker_and_rationale_and_rou
     rows = list(csv.DictReader(io.StringIO(export_csv(report).lstrip("﻿"))))
     assert len(rows) == 5
     assert rows[0]["claim"] == "'" + nasty                      # el contingut original sobreviu amb salts i cometes
-    assert rows[0]["speaker"] == "'@SUM(1)" and rows[0]["rationale"] == "'Diu =1+1\ni\n# no és un títol".replace("'Diu", "Diu")
+    assert rows[0]["speaker"] == "'@SUM(1)" and rows[0]["rationale"] == "Diu =1+1\ni\n# no és un títol"
     assert rows[1]["claim"].startswith("'+34") and rows[1]["start_s"] == "" and rows[1]["timestamp"] == ""
     assert rows[2]["claim"].startswith("'-cmd")
     assert rows[3]["claim"].startswith("'\t=") and rows[4]["claim"].startswith("'\r=")
@@ -147,10 +147,9 @@ def test_csv_negative_numeric_values_are_not_prefixed():
     assert rows[0]["claimed_value"] == "-14.0"
 
 
-def test_csv_whitespace_before_formula_char_is_not_neutralised_known_gap():
-    """Documenta el límit: un `=` precedit d'un espai/salt de línia no es neutralitza (Excel normalment no l'executa)."""
-    rows = list(csv.DictReader(io.StringIO(export_csv(make_report([make_claim(" =1+1")])).lstrip("﻿"))))
-    assert rows[0]["claim"] == " =1+1"
+def test_csv_whitespace_before_formula_char_is_neutralised():
+    rows = list(csv.DictReader(io.StringIO(export_csv(make_report([make_claim("  =1+1")])).lstrip("﻿"))))
+    assert rows[0]["claim"] == "'  =1+1"
 
 
 def test_report_without_claims_exports_cleanly_in_all_formats():
@@ -239,10 +238,12 @@ def test_input_limits_return_422_and_store_nothing(local, path, body):
 
 
 def test_input_at_minimum_boundaries_does_not_crash(local):
-    assert post(local, "text", {"text": "x" * 20}).status_code in (200, 422)     # mai 500
-    assert post(local, "transcript", {"transcript": "abc"}).status_code in (200, 422)
-    assert post(local, "url", {"url": "    "}).status_code in (200, 422)           # només espais (passa min_length, es retalla)
-    assert post(local, "url", {"url": "https://demo.dada.local/a", "speaker_slug": "no-existeix"}).status_code in (200, 422)
+    # cada cas és determinista: es fixa el codi exacte (no només «mai 500»)
+    assert post(local, "text", {"text": "x" * 20}).status_code == 200
+    assert post(local, "transcript", {"transcript": "abc"}).status_code == 200
+    blank = post(local, "url", {"url": "    "})                                  # només espais: passa min_length i es retalla
+    assert blank.status_code == 200 and blank.json()["access"] == "url_no_permesa" and blank.json()["run_id"] is None
+    assert post(local, "url", {"url": "https://demo.dada.local/a", "speaker_slug": "no-existeix"}).status_code == 200   # sense text no hi ha orador a validar
 
 
 def test_origin_allowed_by_cors_is_accepted_and_ipv4_loopback_host_works(settings_env):
@@ -296,9 +297,9 @@ def test_formula_like_claim_via_text_is_neutralised_in_csv_but_real_in_json(loca
     rep = post(local, "text", {"text": text}).json()
     rid = rep["run_id"]
     csv_rows = list(csv.DictReader(io.StringIO(local.get(f"/api/validator/runs/{rid}/export?format=csv").text.lstrip("﻿"))))
+    assert csv_rows                                                           # (sense files, el test no provaria res)
     for r in csv_rows:
         assert not r["claim"].startswith(("=", "+", "-", "@"))
-    # (si el segmentador conserva el `=` inicial, ha d'aparèixer escapat al CSV; sigui com sigui, mai en cru)
 
 
 # ----------------------------------------------------------------------------- retenció i privadesa

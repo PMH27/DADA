@@ -23,7 +23,7 @@ def get_engine() -> Engine:
         db_path = url.removeprefix("sqlite:///")
         if db_path and db_path != ":memory:":
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(url, **kwargs)
+    engine = create_engine(url, hide_parameters=True, **kwargs)  # cap text de tercers als logs d'error de SQL
     if url.startswith("sqlite"):
 
         @event.listens_for(engine, "connect")

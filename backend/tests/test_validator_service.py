@@ -86,7 +86,8 @@ def test_article_report_and_body_is_not_stored(db, settings_env):
     assert {s.text for s in db.exec(select(TextSegment)).all()} == {""}
     assert count(db, Claim) == 3                                   # només les verificables
     logs = db.exec(select(AIDecisionLog).where(AIDecisionLog.task == "classify_claims")).all()
-    assert logs and all(lg.output.get("redacted") and lg.input_text.startswith("[redactat") for lg in logs)
+    assert logs and all(lg.input_text.startswith("[redactat") for lg in logs), [(lg.task, lg.input_text[:40]) for lg in logs]                      # cap frase de tercers, de cap tasca
+    assert all(lg.output.get("redacted") for lg in logs if lg.task == "classify_claims")
     assert all(lg.output["sentences"] >= 1 for lg in logs)
 
 
@@ -242,7 +243,8 @@ def test_failure_midway_leaves_no_body_behind(db, settings_env, monkeypatch):
     text = dump(settings_env)
     assert "Segons l'INE, l'atur a Espanya" not in text and "L'atur a Espanya és del 14%" not in text
     logs = db.exec(select(AIDecisionLog).where(AIDecisionLog.id > last_log)).all()
-    assert logs and all(lg.output.get("redacted") and lg.input_text.startswith("[redactat") for lg in logs)
+    assert logs and all(lg.input_text.startswith("[redactat") for lg in logs)                      # cap frase de tercers, de cap tasca
+    assert all(lg.output.get("redacted") for lg in logs if lg.task == "classify_claims")
 
 
 def test_validator_user_agent_must_be_ascii():

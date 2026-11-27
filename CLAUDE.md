@@ -143,3 +143,10 @@ Cada bloc acaba amb tests en verd i un commit.
   la Hemeroteca mostra «possible contradicció — pendent de revisió humana» i no crea cap `Contradiction`.
 - **No hi ha client OpenAPI generat:** `frontend/src/shared/api/client.ts` té els tipus escrits a mà (el script `gen:api` no s'usa); els tipus del validador hi són (`ValidationReport`…). Un test de backend vigila que les rutes i l'esquema `ValidationReportOut` són a `/openapi.json`.
 - **Pendent:** transcripció automàtica de YouTube (cal `guardian` + ADR; `youtube-transcript-api` va quedar en GROC) i transcripció local amb `faster-whisper`; extractor millor (`trafilatura`) només amb `guardian`; `TrustedHostMiddleware` global (els GET no passen per la guarda local, com la resta de l'API).
+
+## Tancament de la beta (2026-11-27)
+
+- Detall, verificació i desplegament: `docs/beta-tancament.md`. Beta = ús **local d'una sola persona**; per exposar-ho a Internet cal autenticació, substituir la guarda `Host` local/`X-DADA-Client`, SSRF des del núvol
+  (IP fixada + filtre de sortida), rate limiting, backend persistent (no serverless) i rewrites/`CORS_ORIGINS` al frontend.
+- **Registre d'IA del validador:** cap frase de tercers (entrada → longitud + sha256 a totes les tasques). **Afirmacions desades:** ≤ 300 caràcters i ≤ 100 per informe (`MAX_CLAIM_CHARS`, `MAX_KEPT_CLAIMS`).
+- **Proveïdors:** `openai_compatible`, `anthropic` i `ollama` amb `LLM_BASE_URL` no loopback són remots: el validador usa `rules` tret de `VALIDATOR_ALLOW_REMOTE_LLM=true`. `ai_assisted` de l'informe és cert si un LLM ha classificat qualsevol frase o triat una candidata de l'Hemeroteca.

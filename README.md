@@ -4,7 +4,8 @@ Plataforma web **local** d'anàlisi mediàtica i verificació factual, en tres f
 Arquitectura: [`docs/architecture.md`](docs/architecture.md) · regles del projecte: [`CLAUDE.md`](CLAUDE.md) · decisions: [`docs/adr/`](docs/adr).
 
 ## Estat
-**Fase 1 (MVP) tancada.** Fase 2 (validador d'URL/vídeo) i Fase 3 (debat TV en temps real) pendents.
+**Beta tancada (Fases 1 i 2)** per a ús local d'una sola persona: vegeu [`docs/beta-tancament.md`](docs/beta-tancament.md) (verificació, límits i
+què cal abans d'un desplegament a hosting). Fase 3 (debat TV en temps real) pendent.
 
 | Pantalla | Què fa |
 |---|---|
@@ -13,6 +14,7 @@ Arquitectura: [`docs/architecture.md`](docs/architecture.md) · regles del proje
 | Temes · Blindspot · Framing | Clusters de notícies, temes coberts només per un extrem, to dels titulars |
 | Verificador | Enganxa un text → afirmacions verificables vs opinions → veredicte amb cita, valor oficial i enllaç a la font |
 | Hemeroteca | Declaracions i votacions per actor; **possibles** contradiccions sempre pendents de revisió humana |
+| Validador | URL d'una notícia, text enganxat o transcripció d'un vídeo → afirmacions verificables amb veredicte, resum extractiu (TextRank, sense IA), segons clicables a YouTube i exportació JSON/CSV/Markdown; **no es desa el text de tercers** |
 | Transparència | IA, metodologia, RGPD, retenció, supervisió humana i exportació del registre d'IA |
 
 ## Arrencada ràpida (Windows / PowerShell)

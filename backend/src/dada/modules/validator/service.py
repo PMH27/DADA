@@ -55,6 +55,8 @@ from dada.pipeline.service import DISCLAIMER, ClaimReport, SourceOut, VerdictOut
 log = logging.getLogger(__name__)
 
 REMOTE_PROVIDERS = {"openai_compatible", "anthropic"}
+MAX_CLAIM_CHARS = 300  # com el resum: una afirmació és una cita acotada, mai un paràgraf (drets d'autor)
+MAX_KEPT_CLAIMS = 100
 RETENTION_NOTE = (
     "El text de la notícia o de la transcripció no es desa: només les afirmacions verificables, els veredictes, les metadades "
     "públiques i el resum extractiu, que s'esborren automàticament passat el termini de retenció."
@@ -182,21 +184,23 @@ class _Tracker:
         event.remove(self._session, "after_flush", self._fn)
 
 
-def _redact_logs(session: Session, ids: set[int], *, everything: bool = False) -> None:
-    """Substitueix l'entrada del registre d'IA per longitud + hash. Per defecte només `classify_claims` (porta el cos); si
-    l'informe ha fallat (`everything`), també les altres tasques: les seves frases ja no pertanyen a cap informe."""
+def _redact_logs(session: Session, ids: set[int]) -> None:
+    """Substitueix l'entrada del registre d'IA per longitud + hash: el text de tercers (ni el tros sencer ni les frases
+    verificables) no ha de sobreviure 365 dies al registre quan l'informe s'esborra als 30. `classify_claims` porta el cos
+    (la seva sortida es resumeix en recomptes); `extract_slots`/`stance` només conserven la sortida estructurada (camps, relació)."""
     if not ids:
         return
     for row in session.exec(select(AIDecisionLog).where(col(AIDecisionLog.id).in_(ids))).all():
-        if row.output.get("redacted") or (row.task != "classify_claims" and not everything):
-            continue  # extract_slots/stance reben només una afirmació (que es conserva igualment amb l'informe)
-        result = row.output.get("result") or []
+        if row.input_text.startswith("[redactat"):
+            continue
         digest = hashlib.sha256(row.input_text.encode("utf-8")).hexdigest()[:16]
-        row.output = {
-            "redacted": True, "reason": "text de tercers no desat (drets d'autor)", "sentences": len(result),
-            "check_worthy": sum(1 for r in result if isinstance(r, dict) and r.get("check_worthy")),
-            "engines": row.output.get("engines", []),
-        }
+        if row.task == "classify_claims" and not row.output.get("redacted"):
+            result = row.output.get("result") or []
+            row.output = {
+                "redacted": True, "reason": "text de tercers no desat (drets d'autor)", "sentences": len(result),
+                "check_worthy": sum(1 for r in result if isinstance(r, dict) and r.get("check_worthy")),
+                "engines": row.output.get("engines", []),
+            }
         row.input_text = f"[redactat: text de tercers no desat · {len(row.input_text)} caràcters · sha256:{digest}]"
         session.add(row)
 
@@ -212,7 +216,7 @@ def _scrub(session: Session, tracker: _Tracker, keep: set[int], *, drop_all: boo
         session.exec(delete(Evidence).where(col(Evidence.claim_id).in_(drop)))
         session.exec(delete(Claim).where(col(Claim.id).in_(drop)))
         tracker.claims -= drop
-    _redact_logs(session, tracker.logs, everything=drop_all)
+    _redact_logs(session, tracker.logs)
     session.commit()
 
 
@@ -251,11 +255,21 @@ def find_outlet(session: Session, url: str | None) -> Outlet | None:
     return None
 
 
+def _is_remote(name: str, settings: Settings) -> bool:
+    """`openai_compatible` i `anthropic` són serveis de tercers; `ollama` només és local si `LLM_BASE_URL` apunta a loopback."""
+    if name in REMOTE_PROVIDERS:
+        return True
+    if name == "ollama" and settings.llm_base_url:
+        host = (urlsplit(settings.llm_base_url).hostname or "").lower()
+        return host not in {"localhost", "127.0.0.1", "::1"}
+    return False
+
+
 def _choose_provider(settings: Settings) -> tuple[AIProvider, str | None]:
     sel = select_provider(settings)
-    if sel.provider.name in REMOTE_PROVIDERS and not settings.validator_allow_remote_llm:
+    if _is_remote(sel.provider.name, settings) and not settings.validator_allow_remote_llm:
         return RulesProvider(), (
-            f"AI_PROVIDER={sel.provider.name} és un servei remot: el text de tercers no hi surt de la màquina. "
+            f"AI_PROVIDER={sel.provider.name} apunta a un servei remot: el text de tercers no hi surt de la màquina. "
             "S'ha usat el motor de regles (activa VALIDATOR_ALLOW_REMOTE_LLM=true sota la teva responsabilitat per canviar-ho)."
         )
     return sel.provider, sel.warning
@@ -314,6 +328,7 @@ def _run_pipeline(
     tracker = _Tracker(session)
     kept: dict[int, _Kept] = {}
     counts: dict[str, int] = {"opinion": 0, "factual": 0, "unknown": 0}
+    llm_used = False  # un LLM ha classificat frases (també les descartades): l'informe ho ha de dir
     language: str | None = None
     try:
         for unit in units:
@@ -324,10 +339,14 @@ def _run_pipeline(
             )
             language = language or rep.language
             for cr in rep.claims:
+                llm_used = llm_used or cr.engine == "llm"
                 counts[cr.kind] = counts.get(cr.kind, 0) + 1
                 if cr.verdict:
                     counts[cr.verdict.label] = counts.get(cr.verdict.label, 0) + 1
                 if not cr.check_worthy:
+                    continue
+                if len(cr.text) > MAX_CLAIM_CHARS or len(kept) >= MAX_KEPT_CLAIMS:
+                    counts["discarded"] = counts.get("discarded", 0) + 1  # frase massa llarga (puntuació absent) o massa afirmacions: cap cita extensa
                     continue
                 actor, how = explicit, ("indicat" if explicit else None)
                 if actor is None:
@@ -342,7 +361,7 @@ def _run_pipeline(
 
         # «assistit per IA» a l'informe: un LLM ha intervingut en alguna classificació, extracció o candidata de l'Hemeroteca
         # (a cada afirmació, `ai_assisted` només descriu la classificació/veredicte; la candidata porta el seu propi `engine`)
-        ai_assisted = any(
+        ai_assisted = llm_used or any(
             k.report.engine == "llm" or (k.report.verdict and k.report.verdict.ai_assisted) or any(c.engine == "llm" for c in k.crossref)
             for k in kept.values()
         )

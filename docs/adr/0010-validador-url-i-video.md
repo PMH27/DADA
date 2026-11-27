@@ -55,3 +55,12 @@ per baixar els subtítols d'un vídeo aliè (segons la documentació, `captions.
     cap script de YouTube (es podria oferir com a opció explícita més endavant, amb el seu propi avís de privadesa). El fitxer .vtt/.srt es llegeix al navegador i només se'n envia el text.
     L'informe es reobre amb `?run=ID`. Només es renderitzen com a enllaç les URL http(s). L'etiqueta «assistit per IA» surt només si hi ha intervingut un LLM (també a les candidates de l'Hemeroteca); el resum porta «resum extractiu per regles (TextRank) — sense IA».
 12. **Client tipat.** El repositori no genera `schema.d.ts` (el script `gen:api` no s'usa): els tipus són a `client.ts`. La coherència amb l'API la vigila un test (`/openapi.json`) i l'E2E.
+
+## Addenda — tancament de la beta (2026-11-27)
+
+13. **Registre d'IA.** Després de cada tros, **totes** les tasques del validador (`classify_claims`, `extract_slots`, `stance`) substitueixen l'entrada per longitud + sha256; la sortida estructurada
+    (camps, relació) es conserva per a la traçabilitat, i la de `classify_claims` es resumeix en recomptes. Cap frase de tercers sobreviu 365 d al registre quan l'informe s'esborra als 30 d.
+14. **Límits de les afirmacions.** Una afirmació > 300 caràcters (sovint una transcripció sense puntuació) es descarta (`counts.discarded`) i no se'n conserven més de 100 per informe.
+15. **LLM remot.** `ollama` només és local si `LLM_BASE_URL` apunta a loopback; altrament es tracta com els proveïdors de tercers. `ai_assisted` de l'informe inclou les frases descartades classificades per un LLM.
+16. **Fetcher.** `Accept-Encoding: identity` (sense bombes de descompressió). SQLAlchemy amb `hide_parameters=True`.
+17. **Pendent per a un desplegament públic** (vegeu `docs/beta-tancament.md`): IP fixada contra DNS rebinding, deadline global i cua per a l'espera de cortesia, autenticació, rate limiting.
