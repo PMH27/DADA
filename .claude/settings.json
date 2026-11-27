@@ -12,5 +12,18 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pytest*)",
+      "Bash(*python* -m pytest*)",
+      "Bash(*pytest*)",
+      "Bash(npm*)",
+      "Bash(npx*)",
+      "Bash(ruff*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ]
   }
 }
