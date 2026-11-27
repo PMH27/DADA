@@ -6,8 +6,10 @@
 - `GET  /runs/{id}`  informe desat (sense el cos ni la transcripció, que no es desen).
 - `GET  /runs/{id}/export?format=json|csv|md`  exportació sense el cos íntegre.
 
-Seguretat: els POST escriuen a la BD i poden fer peticions de xarxa, així que exigeixen `Host` local i la capçalera `X-DADA-Client: validator`
-(no és una capçalera «simple»: un altre web no la pot enviar sense preflight CORS) i, si hi ha `Origin`, que sigui de `CORS_ORIGINS`.
+Seguretat: els POST escriuen a la BD i poden fer peticions de xarxa, així que passen per `core.guards.require_client("validator")`
+(capçalera `X-DADA-Client`, `Host` local en local, `Origin` de `CORS_ORIGINS`; en remot l'`Origin` és obligatori). En remot (ADR 0011):
+límit de ritme per IP, descàrrega d'URL tancada per defecte (`VALIDATOR_URL_FETCH=off|token`; amb `token` cal `Authorization: Bearer`),
+topall de descàrregues simultànies i claus d'accés per informe (`?k=`), perquè els ids són seqüencials.
 """
 
 from typing import Literal
@@ -16,9 +18,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session
 
+from dada.core.access import issue, require_key
 from dada.core.config import get_settings
 from dada.core.db import get_session
-from dada.modules.press.capture import CLIENT_HEADER, LOCAL_HOSTS
+from dada.core.guards import require_admin, require_client
+from dada.core.ratelimit import fetch_gate, rate_limited
 from dada.modules.validator.export import export_csv, export_json, export_markdown
 from dada.modules.validator.service import (
     ValidationReportOut,
@@ -37,14 +41,14 @@ MAX_INPUT = 400_000  # = VALIDATOR_MAX_INPUT_CHARS per defecte; el servei torna 
 router = APIRouter(prefix="/api/validator", tags=["validador"])
 
 
-def require_local_client(request: Request) -> None:
-    if (request.url.hostname or "").lower() not in LOCAL_HOSTS:
-        raise HTTPException(403, "Només s'accepta des de localhost")
-    if request.headers.get(CLIENT_HEADER) != CLIENT_VALUE:
-        raise HTTPException(403, "Falta la capçalera X-DADA-Client: validator")
-    origin = request.headers.get("origin")
-    if origin and origin not in get_settings().cors_origins:
-        raise HTTPException(403, "Origen no permès")
+_client_guard = require_client(CLIENT_VALUE)
+_analysis_limit = rate_limited("validator", "rate_limit_per_minute")
+_url_limit = rate_limited("validator-url", "url_fetch_rate_per_minute")
+
+
+def _issue(report: ValidationReportOut) -> ValidationReportOut:
+    report.access_key = issue("run", report.run_id)  # només en remot; en local és None
+    return report
 
 
 class _In(BaseModel):
@@ -84,32 +88,47 @@ def _run(call):
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.post("/url", response_model=ValidationReportOut, dependencies=[Depends(require_local_client)])
-def validate_url(body: UrlIn, session: Session = Depends(get_session)) -> ValidationReportOut:
+@router.post(
+    "/url", response_model=ValidationReportOut, dependencies=[Depends(_client_guard), Depends(_url_limit)]
+)
+def validate_url(request: Request, body: UrlIn, session: Session = Depends(get_session)) -> ValidationReportOut:
     """URL d'una notícia o d'un vídeo de YouTube. Si l'accés està bloquejat, retorna un informe buit amb el motiu (i no es desa res)."""
     url, speaker = body.url.strip(), _clean(body.speaker_slug)
-    if parse_video_id(url):
-        return _run(lambda: validate_video_url(session, url, speaker_slug=speaker))
-    return _run(lambda: validate_article_url(session, url, speaker_slug=speaker))
+    if parse_video_id(url):  # un vídeo no fa cap petició de xarxa (la transcripció la dóna la persona)
+        return _issue(_run(lambda: validate_video_url(session, url, speaker_slug=speaker)))
+    s = get_settings()
+    mode = s.url_fetch_mode
+    if mode == "off":
+        raise HTTPException(403, "Aquest servidor no descarrega pàgines d'Internet. Enganxa el text de la notícia a la pestanya «Text».")
+    if mode == "token":
+        require_admin(request)
+    if s.is_remote and not s.is_demo:  # descàrrega real des del núvol: límit de simultànies
+        with fetch_gate.slot(s.url_fetch_max_concurrent):
+            return _issue(_run(lambda: validate_article_url(session, url, speaker_slug=speaker)))
+    return _issue(_run(lambda: validate_article_url(session, url, speaker_slug=speaker)))
 
 
-@router.post("/text", response_model=ValidationReportOut, dependencies=[Depends(require_local_client)])
+@router.post(
+    "/text", response_model=ValidationReportOut, dependencies=[Depends(_client_guard), Depends(_analysis_limit)]
+)
 def validate_text(body: TextIn, session: Session = Depends(get_session)) -> ValidationReportOut:
-    return _run(
+    return _issue(_run(
         lambda: validate_article_text(
             session, body.title.strip(), body.text, url=_clean(body.url), speaker_slug=_clean(body.speaker_slug)
         )
-    )
+    ))
 
 
-@router.post("/transcript", response_model=ValidationReportOut, dependencies=[Depends(require_local_client)])
+@router.post(
+    "/transcript", response_model=ValidationReportOut, dependencies=[Depends(_client_guard), Depends(_analysis_limit)]
+)
 def validate_transcript_text(body: TranscriptIn, session: Session = Depends(get_session)) -> ValidationReportOut:
-    return _run(
+    return _issue(_run(
         lambda: validate_transcript(
             session, body.transcript, video_url=_clean(body.video_url), title=body.title.strip(), channel=_clean(body.channel),
             speaker_slug=_clean(body.speaker_slug), origin=body.origin,
         )
-    )
+    ))
 
 
 @router.get("/examples")
@@ -139,20 +158,33 @@ def examples() -> dict:
     }
 
 
-@router.get("/runs/{run_id}", response_model=ValidationReportOut)
-def get_run(run_id: int, session: Session = Depends(get_session)) -> ValidationReportOut:
-    """Informe desat. No inclou la transcripció (només viu a la resposta de creació)."""
+def _load_run(request: Request, session: Session, run_id: int, key: str | None) -> ValidationReportOut:
+    require_key("run", run_id, key, request)  # en remot: sense la clau (o el token d'administració), 404
     try:
-        return build_report(session, run_id)
+        report = build_report(session, run_id)
     except ValidatorError as exc:
         raise HTTPException(404, str(exc)) from exc
+    report.access_key = key if get_settings().is_remote else None
+    return report
+
+
+@router.get("/runs/{run_id}", response_model=ValidationReportOut)
+def get_run(
+    request: Request, run_id: int, k: str | None = Query(None, max_length=64), session: Session = Depends(get_session)
+) -> ValidationReportOut:
+    """Informe desat. No inclou la transcripció (només viu a la resposta de creació). En remot cal la clau `k`."""
+    return _load_run(request, session, run_id, k)
 
 
 @router.get("/runs/{run_id}/export")
 def export_run(
-    run_id: int, format: Literal["json", "csv", "md"] = Query("json"), session: Session = Depends(get_session)
+    request: Request,
+    run_id: int,
+    format: Literal["json", "csv", "md"] = Query("json"),
+    k: str | None = Query(None, max_length=64),
+    session: Session = Depends(get_session),
 ) -> Response:
-    report = get_run(run_id, session)
+    report = _load_run(request, session, run_id, k)
     name = f"validacio-{run_id}"
     if format == "csv":
         body, media, ext = export_csv(report), "text/csv; charset=utf-8", "csv"

@@ -152,6 +152,7 @@ class ValidationReportOut(BaseModel):
     counts: dict
     claims: list[ClaimOut]
     transcript: list[TranscriptLine] | None = None  # només a la resposta de creació (no es desa)
+    access_key: str | None = None  # només en desplegament remot: clau (`?k=`) per tornar a obrir l'informe (ADR 0011)
     labels: list[str]
     disclaimer: str = DISCLAIMER
     retention_note: str = RETENTION_NOTE
@@ -203,6 +204,9 @@ def _redact_logs(session: Session, ids: set[int]) -> None:
             }
         row.input_text = f"[redactat: text de tercers no desat · {len(row.input_text)} caràcters · sha256:{digest}]"
         session.add(row)
+
+
+redact_logs = _redact_logs  # nom públic per al verificador en remot (ADR 0011)
 
 
 def _scrub(session: Session, tracker: _Tracker, keep: set[int], *, drop_all: bool = False) -> None:

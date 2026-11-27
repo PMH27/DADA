@@ -4,9 +4,10 @@ Cas d'ús: mitjans sense ingesta automàtica (El Periódico: WAF 406; Público f
 al seu navegador, així que res no passa per un WAF ni un mur de pagament; DADA només rep titular, entradeta, URL, data i mitjà.
 
 Seguretat (és un endpoint que escriu a la BD local):
-- només s'atén si l'`Host` és local (defensa contra DNS rebinding) i porta la capçalera `X-DADA-Client: capture`
-  (no és una capçalera «simple»: un altre web no la pot enviar sense preflight CORS, que no li concedim);
-- si hi ha `Origin`, ha de ser un dels orígens de la configuració (`CORS_ORIGINS`);
+- passa per `core.guards.require_client("capture")`: `Host` local (DNS rebinding) i capçalera `X-DADA-Client: capture` (no és una
+  capçalera «simple»: un altre web no la pot enviar sense preflight CORS, que no li concedim); si hi ha `Origin`, ha de ser de
+  `CORS_ORIGINS`. En remot (ADR 0011) l'`Origin` és obligatori i a més cal `Authorization: Bearer <ADMIN_TOKEN>`: la captura és
+  una eina personal i l'`Origin` no és autenticació;
 - l'esquema no té cap camp per al cos de l'article (`extra="forbid"`): enviar-lo dona 422;
 - la URL ha de ser http(s) i del domini d'un mitjà del catàleg (no s'accepten webs arbitraris).
 Cada captura passa pel mateix pipeline que qualsevol titular: `Article` (clustering/framing) + `TextSegment`
@@ -18,13 +19,13 @@ from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
-from dada.core.config import get_settings
 from dada.core.db import get_session
+from dada.core.guards import require_admin, require_client
 from dada.domain.enums import SegmentSource
 from dada.domain.models import Outlet
 from dada.modules.press.analysis import process_articles
@@ -41,8 +42,6 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/segments", tags=["captura"])
 
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
-CLIENT_HEADER = "x-dada-client"
 CLIENT_VALUE = "capture"
 
 
@@ -70,16 +69,6 @@ class CaptureOut(BaseModel):
     notice: str
 
 
-def require_local_client(request: Request) -> None:
-    if (request.url.hostname or "").lower() not in LOCAL_HOSTS:
-        raise HTTPException(403, "Només s'accepta des de localhost")
-    if request.headers.get(CLIENT_HEADER) != CLIENT_VALUE:
-        raise HTTPException(403, "Falta la capçalera X-DADA-Client")
-    origin = request.headers.get("origin")
-    if origin and origin not in get_settings().cors_origins:
-        raise HTTPException(403, "Origen no permès")
-
-
 def _host(url: str) -> str:
     h = (urlsplit(url).hostname or "").lower()
     return h[4:] if h.startswith("www.") else h
@@ -101,7 +90,7 @@ def resolve_outlet(session: Session, url: str, slug: str | None) -> Outlet:
     raise HTTPException(422, "El domini no correspon a cap mitjà del catàleg")
 
 
-@router.post("", response_model=CaptureOut, dependencies=[Depends(require_local_client)])
+@router.post("", response_model=CaptureOut, dependencies=[Depends(require_client(CLIENT_VALUE)), Depends(require_admin)])
 def capture(body: CaptureIn, session: Session = Depends(get_session)) -> CaptureOut:
     """Rep titular, entradeta, URL, data i mitjà d'una pàgina vista pel navegador de la persona i els passa pel pipeline."""
     outlet = resolve_outlet(session, body.url, body.outlet_slug)

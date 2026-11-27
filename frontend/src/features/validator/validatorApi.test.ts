@@ -32,4 +32,8 @@ describe("exportUrl", () => {
   it("apunta a l'API local", () => {
     expect(exportUrl(7, "csv")).toBe("/api/validator/runs/7/export?format=csv");
   });
+  it("en remot afegeix la clau de l'informe", () => {
+    expect(exportUrl(7, "md", "abc123")).toBe("/api/validator/runs/7/export?format=md&k=abc123");
+    expect(exportUrl(7, "json", null)).toBe("/api/validator/runs/7/export?format=json");
+  });
 });

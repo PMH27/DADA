@@ -1,13 +1,31 @@
 """Configuració central (pydantic-settings). Variables d'entorn o fitxer `.env` a l'arrel."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[4]  # .../DADA
+
+# Railway fa els healthchecks amb aquest `Host`; en desplegament remot s'accepta sempre (no exposa res més que /api/health).
+HEALTHCHECK_HOSTS = ("healthcheck.railway.app",)
+LOCAL_ORIGINS = ["http://localhost:5180", "http://127.0.0.1:5180"]
+
+
+def _split_list(value: object) -> object:
+    """Accepta una llista JSON (`["a","b"]`) o separada per comes (`a,b`) a les variables d'entorn."""
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return []
+        if text.startswith("["):
+            return json.loads(text)
+        return [part.strip() for part in text.split(",") if part.strip()]
+    return value
 
 
 class Settings(BaseSettings):
@@ -15,6 +33,9 @@ class Settings(BaseSettings):
 
     # demo = fixtures locals, sense xarxa · live = fonts reals
     dada_mode: Literal["demo", "live"] = "demo"
+    # local = una persona al seu ordinador (guarda per `Host` local) · remote = servidor accessible per Internet (ADR 0011):
+    # exigeix ADMIN_TOKEN, APP_SECRET, CORS_ORIGINS https i ALLOWED_HOSTS, i falla en arrencar si falten.
+    dada_deployment: Literal["local", "remote"] = "local"
     database_url: str = f"sqlite:///{(ROOT / 'data' / 'dada.db').as_posix()}"
 
     config_dir: Path = ROOT / "config"
@@ -50,7 +71,39 @@ class Settings(BaseSettings):
     segment_retention_days: int = 30
     ai_log_retention_days: int = 365
 
-    cors_origins: list[str] = ["http://localhost:5180", "http://127.0.0.1:5180"]
+    # Orígens del frontend (separats per comes o llista JSON). Sense barra final: `https://dada-opal.vercel.app`.
+    cors_origins: Annotated[list[str], NoDecode] = LOCAL_ORIGINS
+    # `Host` acceptats en remot (separats per comes), p. ex. `dada-api.up.railway.app`.
+    allowed_hosts: Annotated[list[str], NoDecode] = []
+
+    # --- Desplegament remot (ADR 0011) ---
+    # Token d'administració (Bearer): purga, ingesta, revisió de contradiccions, registre d'IA, captura. En local és opcional.
+    admin_token: SecretStr | None = None
+    # Secret per signar les claus d'accés als informes i evidències (HMAC); cap dada no es desxifra amb ell.
+    app_secret: SecretStr | None = None
+    # Descàrrega d'URL al validador: auto = oberta en local i tancada en remot · off · token (cal ADMIN_TOKEN) · on (només local).
+    validator_url_fetch: Literal["auto", "off", "token", "on"] = "auto"
+    rate_limit_per_minute: int = 20  # POST d'anàlisi per IP (només remot)
+    url_fetch_rate_per_minute: int = 5  # descàrregues d'URL per IP (només remot)
+    url_fetch_max_concurrent: int = 2  # descàrregues simultànies al servidor (només remot)
+    max_body_bytes: int = 2_500_000  # mida màxima d'una petició (només remot)
+    validator_fetch_deadline_s: float = 45.0  # temps total màxim d'una descàrrega d'URL (remot; en local no hi ha límit total)
+    validator_max_wait_s: float | None = None  # espera de cortesia màxima abans d'abandonar (per defecte 15 s en remot i 120 s en local)
+
+    @field_validator("cors_origins", "allowed_hosts", mode="before")
+    @classmethod
+    def _lists_from_env(cls, v: object) -> object:
+        return _split_list(v)
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _clean_origins(cls, v: list[str]) -> list[str]:
+        return [o.rstrip("/") for o in v]  # l'`Origin` del navegador mai porta barra final
+
+    @field_validator("allowed_hosts")
+    @classmethod
+    def _clean_hosts(cls, v: list[str]) -> list[str]:
+        return [h.strip().lower() for h in v if h.strip()]
 
     @field_validator("http_user_agent", "validator_user_agent")
     @classmethod
@@ -59,9 +112,52 @@ class Settings(BaseSettings):
             raise ValueError("el User-Agent ha de ser ASCII (és una capçalera HTTP) i no pot ser buit")
         return v
 
+    @model_validator(mode="after")
+    def _check_remote(self) -> Settings:
+        if self.validator_url_fetch == "on" and self.is_remote and not self.is_demo:
+            raise ValueError("VALIDATOR_URL_FETCH=on no es permet en remot amb DADA_MODE=live: usa «token» o «off» (SSRF)")
+        if self.validator_url_fetch == "token" and self.admin_token is None:
+            raise ValueError("VALIDATOR_URL_FETCH=token requereix ADMIN_TOKEN")
+        if not self.is_remote:
+            return self
+        problems: list[str] = []
+        if self.admin_token is None or len(self.admin_token.get_secret_value()) < 24:
+            problems.append("ADMIN_TOKEN (≥ 24 caràcters)")
+        if self.app_secret is None or len(self.app_secret.get_secret_value()) < 24:
+            problems.append("APP_SECRET (≥ 24 caràcters)")
+        if not self.allowed_hosts:
+            problems.append("ALLOWED_HOSTS (el domini públic de l'API)")
+        bad = [o for o in self.cors_origins if urlsplit(o).scheme != "https" or not urlsplit(o).hostname]
+        if not self.cors_origins or bad:
+            problems.append("CORS_ORIGINS amb orígens https (el domini del frontend)")
+        if problems:
+            raise ValueError("DADA_DEPLOYMENT=remote necessita: " + "; ".join(problems))
+        return self
+
     @property
     def is_demo(self) -> bool:
         return self.dada_mode == "demo"
+
+    @property
+    def is_remote(self) -> bool:
+        return self.dada_deployment == "remote"
+
+    @property
+    def url_fetch_mode(self) -> Literal["on", "token", "off"]:
+        """Qui pot demanar al servidor que descarregui una URL. En demo no hi ha xarxa (fixtures): sempre «on»."""
+        if self.is_demo:
+            return "on"
+        if self.validator_url_fetch == "auto":
+            return "off" if self.is_remote else "on"
+        return self.validator_url_fetch
+
+    @property
+    def courtesy_wait_cap_s(self) -> float:
+        return self.validator_max_wait_s if self.validator_max_wait_s is not None else (15.0 if self.is_remote else 120.0)
+
+    @property
+    def trusted_hosts(self) -> list[str]:
+        return [*self.allowed_hosts, *HEALTHCHECK_HOSTS]
 
 
 @lru_cache

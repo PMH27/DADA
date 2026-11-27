@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, col, select
 
 from dada.core.db import get_session
+from dada.core.guards import require_admin
 from dada.domain.models import Actor, Contradiction, Statement
 from dada.modules.trackrecord.service import detect_contradictions, review_contradiction, search_statements
 
@@ -135,13 +136,13 @@ def list_contradictions(status: str | None = None, session: Session = Depends(ge
     return [_contradiction(session, c) for c in session.exec(stmt).all()]
 
 
-@router.post("/trackrecord/detect")
+@router.post("/trackrecord/detect", dependencies=[Depends(require_admin)])
 def detect(actor: str | None = None, session: Session = Depends(get_session)) -> dict:
     """Torna a buscar possibles contradiccions (els parells ja revisats no es toquen)."""
     return detect_contradictions(session, actor_slug=actor)
 
 
-@router.patch("/contradictions/{cid}", response_model=ContradictionOut)
+@router.patch("/contradictions/{cid}", response_model=ContradictionOut, dependencies=[Depends(require_admin)])
 def review(cid: int, body: ReviewBody, session: Session = Depends(get_session)) -> ContradictionOut:
     """Decisió HUMANA sobre una possible contradicció."""
     try:

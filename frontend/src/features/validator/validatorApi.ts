@@ -1,3 +1,4 @@
+import { apiUrl, authHeaders, withKey } from "../../shared/api/base";
 import type { ValidationReport } from "../../shared/api/client";
 
 /** Error amb el missatge que el backend adreça a la persona (`detail`), no un «422 Unprocessable Entity» genèric. */
@@ -26,7 +27,9 @@ export function detailMessage(body: unknown, fallback: string): string {
 
 export async function postValidation(req: ValidatorRequest): Promise<ValidationReport> {
   const { kind, ...body } = req;
-  const res = await fetch(`/api/validator/${kind}`, { method: "POST", headers: HEADERS, body: JSON.stringify(body) });
+  const res = await fetch(apiUrl(`/api/validator/${kind}`), {
+    method: "POST", headers: { ...HEADERS, ...authHeaders() }, body: JSON.stringify(body),
+  });
   if (!res.ok) {
     const parsed = await res.json().catch(() => null);
     throw new ValidatorRequestError(detailMessage(parsed, `L'anàlisi ha fallat (${res.status}). Torna-ho a provar.`));
@@ -34,8 +37,8 @@ export async function postValidation(req: ValidatorRequest): Promise<ValidationR
   return (await res.json()) as ValidationReport;
 }
 
-export async function getRun(id: number): Promise<ValidationReport> {
-  const res = await fetch(`/api/validator/runs/${id}`, { headers: { Accept: "application/json" } });
+export async function getRun(id: number, key?: string | null): Promise<ValidationReport> {
+  const res = await fetch(apiUrl(withKey(`/api/validator/runs/${id}`, key)), { headers: { Accept: "application/json", ...authHeaders() } });
   if (!res.ok) {
     const parsed = await res.json().catch(() => null);
     throw new ValidatorRequestError(detailMessage(parsed, "No s'ha pogut carregar l'informe."));
@@ -54,7 +57,8 @@ export function safeHttpUrl(url: string | null | undefined): string | null {
   }
 }
 
-export const exportUrl = (runId: number, format: "json" | "csv" | "md") => `/api/validator/runs/${runId}/export?format=${format}`;
+export const exportUrl = (runId: number, format: "json" | "csv" | "md", key?: string | null) =>
+  apiUrl(withKey(`/api/validator/runs/${runId}/export?format=${format}`, key));
 
 /** Un fitxer pujat es llegeix al navegador i només se'n envia el text al backend (que no el desa). */
 export const MAX_FILE_CHARS = 400_000;
@@ -73,4 +77,5 @@ export const ACCESS_TITLE: Record<string, string> = {
   demo_sense_xarxa: "Mode demo: sense accés a Internet",
   text_insuficient: "No s'ha trobat prou text a la pàgina",
   sense_transcripcio: "Falta la transcripció del vídeo",
+  massa_peticions: "El servidor té massa peticions ara mateix",
 };

@@ -6,6 +6,7 @@ from sqlmodel import Session, col, func, select
 
 from dada.core.config import get_settings
 from dada.core.db import get_session
+from dada.core.guards import require_admin
 from dada.domain.models import Article, Outlet, OutletClassificationHistory
 from dada.modules.press.catalog import load_spectrum_axes
 from dada.modules.press.ingestion import get_source, ingest_all
@@ -132,7 +133,7 @@ def list_articles(
     )
 
 
-@router.post("/press/ingest")
+@router.post("/press/ingest", dependencies=[Depends(require_admin)])
 def run_ingest(session: Session = Depends(get_session)) -> dict:
     """Llança una ingesta ara (demo: fixtures; live: RSS reals)."""
     return ingest_all(session, get_source())

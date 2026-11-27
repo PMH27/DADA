@@ -1,6 +1,6 @@
 """Agregació de routers. Les fases 2 i 3 hi registren els seus mòduls."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, func, select
 
 from dada import __version__
@@ -8,6 +8,7 @@ from dada.ai.factory import select_provider
 from dada.compliance.api import router as compliance_router
 from dada.core.config import get_settings
 from dada.core.db import get_session
+from dada.core.guards import admin_presented
 from dada.domain.models import Actor, Article, Outlet
 from dada.modules.factcheck.api import router as factcheck_router
 from dada.modules.press.analysis_api import router as analysis_router
@@ -30,6 +31,19 @@ def health(session: Session = Depends(get_session)) -> dict:
         "ai_provider": s.ai_provider,
         "ai_effective": select_provider(s).effective,
         "counts": {"outlets": count(Outlet), "articles": count(Article), "actors": count(Actor)},
+    }
+
+
+@api_router.get("/api/system/capabilities", tags=["sistema"])
+def capabilities(request: Request) -> dict:
+    """Què permet aquest servidor (per a la UI): desplegament, descàrrega d'URL, si hi ha administració i si el token presentat és vàlid."""
+    s = get_settings()
+    return {
+        "deployment": s.dada_deployment,
+        "mode": s.dada_mode,
+        "url_fetch": s.url_fetch_mode,  # on | token | off
+        "admin_configured": s.admin_token is not None,
+        "admin": admin_presented(request),
     }
 
 

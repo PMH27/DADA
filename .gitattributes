@@ -1,0 +1,5 @@
+# Fitxers que s'executen dins el contenidor Linux: sempre amb final de línia LF (un \r al shebang trenca l'entrypoint).
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+scripts/docker-entrypoint.sh text eol=lf
+*.sh text eol=lf

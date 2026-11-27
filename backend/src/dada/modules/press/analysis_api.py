@@ -5,6 +5,7 @@ from sqlmodel import Session
 
 from dada.core.analysis_config import FramingConfig, framing_config
 from dada.core.db import get_session
+from dada.core.guards import require_admin
 from dada.modules.press.analysis import (
     BlindspotAlert,
     OutletFraming,
@@ -69,7 +70,7 @@ def framing_settings() -> FramingConfig:
     return framing_config()
 
 
-@router.post("/press/process")
+@router.post("/press/process", dependencies=[Depends(require_admin)])
 def reprocess(session: Session = Depends(get_session)) -> dict:
     """Torna a executar clustering i framing sobre els articles nous."""
     return process_articles(session)

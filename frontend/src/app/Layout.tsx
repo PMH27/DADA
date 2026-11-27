@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
 import { api, type Health } from "../shared/api/client";
+import { AdminKey } from "./AdminKey";
 
 const NAV: { to: string; label: string; soon?: string }[] = [
   { to: "/", label: "Titulars" },
@@ -70,6 +71,7 @@ export function Layout() {
           ) : (
             <span className="text-slate-500">Connectant…</span>
           )}
+          <AdminKey />
         </header>
         <main className="min-w-0 flex-1 p-6">
           <Suspense fallback={<p className="text-slate-500">Carregant…</p>}>

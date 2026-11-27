@@ -150,3 +150,14 @@ Cada bloc acaba amb tests en verd i un commit.
   (IP fixada + filtre de sortida), rate limiting, backend persistent (no serverless) i rewrites/`CORS_ORIGINS` al frontend.
 - **Registre d'IA del validador:** cap frase de tercers (entrada → longitud + sha256 a totes les tasques). **Afirmacions desades:** ≤ 300 caràcters i ≤ 100 per informe (`MAX_CLAIM_CHARS`, `MAX_KEPT_CLAIMS`).
 - **Proveïdors:** `openai_compatible`, `anthropic` i `ollama` amb `LLM_BASE_URL` no loopback són remots: el validador usa `rules` tret de `VALIDATOR_ALLOW_REMOTE_LLM=true`. `ai_assisted` de l'informe és cert si un LLM ha classificat qualsevol frase o triat una candidata de l'Hemeroteca.
+
+## Desplegament remot — Railway + Vercel (2026-11-27, ADR 0011)
+
+- Guia pas a pas: `docs/desplegament-railway-vercel.md`. **`DADA_DEPLOYMENT=local|remote`**: `local` = comportament de sempre; `remote` **no arrenca** sense `ADMIN_TOKEN`, `APP_SECRET` (≥ 24 car.), `ALLOWED_HOSTS` i `CORS_ORIGINS` https.
+- **Guardes:** `core/guards.py` (`require_client`, `require_admin`) substitueix les dues còpies antigues. L'`Origin` NO és autenticació: tot el que escriu/purga/revisa/exporta el registre d'IA/captura exigeix `Authorization: Bearer <ADMIN_TOKEN>`
+  (en local només si hi ha token). `core/access.py`: claus `?k=` (HMAC amb `APP_SECRET`) per a informes del validador i detall d'afirmacions del verificador en remot; l'admin no les necessita. `core/ratelimit.py`, `core/bodylimit.py`.
+- **Fases:** A `DADA_MODE=demo` (fixtures, cap petició de sortida) → B `live` amb `VALIDATOR_URL_FETCH=off` (per defecte en remot; text/transcripció enganxats) → C `token` (URL només per a l'admin). `on` + live en remot és un error de configuració.
+- **SSRF en remot:** `PinnedNetworkBackend`/`PinnedTransport` a `safe_fetch.py` (resol una vegada, valida i connecta a la IP; filtra també redireccions), temps total 45 s, espera de cortesia ≤ 15 s (`massa_peticions`), 2 descàrregues simultànies.
+- **No-retenció al verificador remot:** després de `verify_text` es buida el segment, s'esborren opinions i frases > 300 car. i el registre d'IA queda en longitud + sha256 (`factcheck/api.py::_scrub_remote`). `pipeline/` no s'ha tocat.
+- **Frontend:** `VITE_API_URL` (build) via `shared/api/base.ts` (`apiUrl`, `withKey`, token a `sessionStorage`); `app/AdminKey.tsx`; `frontend/vercel.json`. Un sol worker i una sola rèplica (APScheduler + SQLite al volum `/data`). No hi ha `railway.json` (obsolet).
+- **Pendent:** CSP al frontend, rotació del token sense redesplegar, i **verificar en plataforma real** (build del `Dockerfile`, entrypoint, healthcheck) — no s'ha pogut fer sense Docker ni compte de Railway. RGPD en remot: registre d'activitats i DPIA per la persona responsable.

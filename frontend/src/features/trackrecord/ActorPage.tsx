@@ -94,6 +94,11 @@ export function ActorPage() {
           </button>
         </div>
         {detect.data && <p className="mb-2 text-xs text-slate-500">{detect.data.new} nous parells marcats per revisar.</p>}
+        {(detect.isError || review.isError) && (
+          <p role="alert" className="mb-2 text-xs text-red-700">
+            Aquesta acció és només per a l'administració: introdueix el token d'administració (a dalt a la dreta) i torna-ho a provar.
+          </p>
+        )}
         <div className="space-y-3">
           {contradictions.map((c) => (
             <ContradictionCard key={c.id} c={c} busy={review.isPending} onReview={(id, status, note) => review.mutate({ id, status, note })} />

@@ -1,11 +1,24 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
+import { apiUrl, downloadAuthed, getAdminToken } from "../../shared/api/base";
 import { api, type Overview, type RetentionReport } from "../../shared/api/client";
 
 const RETENTION_KEY: Record<string, keyof Overview["data_protection"]["retention"]> = {
   articles_days: "articles_days", segments_days: "segments_days", ai_log_days: "ai_log_days",
 };
+
+const LOG_CSV = "/api/compliance/ai-decisions?format=csv&limit=100000";
+const LOG_JSON = "/api/compliance/ai-decisions?format=json&limit=100000";
+
+/** Amb token d'administració l'enllaç baixa el fitxer amb `Authorization` (un `<a href>` no pot enviar capçaleres); sense token, enllaç normal. */
+function authedDownload(path: string, filename: string) {
+  return (e: React.MouseEvent) => {
+    if (!getAdminToken()) return;
+    e.preventDefault();
+    downloadAuthed(path, filename).catch(() => window.alert("No s'ha pogut baixar el registre: comprova el token d'administració."));
+  };
+}
 
 function Section({ title, children, id }: { title: string; children: React.ReactNode; id: string }) {
   return (
@@ -52,8 +65,8 @@ export function TransparencyPage() {
           {o.ai.providers.map((p) => <li key={p.id}><code className="mr-2 rounded bg-slate-100 px-1.5">{p.id}</code>{p.description}</li>)}
         </ul>
         <div className="mt-4 flex flex-wrap gap-3">
-          <a className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white" href="/api/compliance/ai-decisions?format=csv&limit=100000" download>Exporta el registre (CSV)</a>
-          <a className="rounded border border-slate-300 px-3 py-2 text-sm font-semibold" href="/api/compliance/ai-decisions?format=json&limit=100000" download>Exporta el registre (JSON)</a>
+          <a className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white" href={apiUrl(LOG_CSV)} download onClick={authedDownload(LOG_CSV, "ai_decision_log.csv")}>Exporta el registre (CSV)</a>
+          <a className="rounded border border-slate-300 px-3 py-2 text-sm font-semibold" href={apiUrl(LOG_JSON)} download onClick={authedDownload(LOG_JSON, "ai_decision_log.json")}>Exporta el registre (JSON)</a>
         </div>
       </Section>
 
@@ -88,6 +101,7 @@ export function TransparencyPage() {
         </table>
         <div className="mt-4 flex items-center gap-3">
           <button className="rounded border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={dry.isPending} onClick={() => dry.mutate()}>Simula la purga ara</button>
+          {dry.isError && <span role="alert" className="text-sm text-red-700">Només per a l'administració: introdueix el token (a dalt a la dreta).</span>}
           {dry.data && (
             <span className="text-sm text-slate-600" data-testid="retention-result">
               Simulació: s'esborrarien {dry.data.deleted.articles} titulars, {dry.data.deleted.segments} textos, {dry.data.deleted.claims} afirmacions, {dry.data.deleted.validation_runs ?? 0} informes del validador i {dry.data.deleted.ai_decisions} decisions d'IA.

@@ -34,7 +34,11 @@ Cap troballa crítica ni alta per al model local d'un sol usuari. Corregit en aq
 - Sense transcripció automàtica de YouTube (cal `guardian` + ADR) ni transcripció local.
 
 ## Desplegament (Vercel + backend remot): què cal abans d'exposar-ho
-**Bloquejants:**
+> **Actualització 2026-11-27:** els bloquejants 2–6 s'han resolt al codi amb l'[ADR 0011](adr/0011-desplegament-remot.md) i la guia [`desplegament-railway-vercel.md`](desplegament-railway-vercel.md).
+> L'1 (autenticació) s'ha cobert amb *un* administrador (`ADMIN_TOKEN`) i accés per clau als informes: no hi ha comptes d'usuari. El que queda és el RGPD en remot (apartat de sota), que no el pot resoldre el codi.
+> El text que segueix és el diagnòstic original, es conserva com a històric.
+
+**Bloquejants (diagnòstic original):**
 1. **Autenticació i autorització.** Tot és anònim; els informes tenen id seqüencial. Cal login/sessions, propietat per informe i protegir els endpoints d'administració (retenció, ingesta, revisió de contradiccions).
 2. **La guarda «local» deixa de servir.** `LOCAL_HOSTS` + `X-DADA-Client` retornen 403 a qualsevol `Host` públic (captura i validador). S'ha de substituir per autenticació + CSRF/`Origin` — no n'hi ha prou ampliant la llista (obriria l'SSRF a tothom).
 3. **SSRF des del núvol.** Connectar a la IP ja validada (anul·la el DNS rebinding) i filtrar la sortida (metadades `169.254.169.254`, RFC1918). Rate limiting per usuari/IP, quota de sortida, límit de concurrència i deadline global per descàrrega.

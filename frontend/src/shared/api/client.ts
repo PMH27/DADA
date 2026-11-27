@@ -1,4 +1,9 @@
-/** Client HTTP mínim cap al backend (proxy de Vite a /api). `npm run gen:api` genera els tipus OpenAPI. */
+/**
+ * Client HTTP mínim cap al backend. En local, rutes relatives (proxy de Vite a /api); en remot, `VITE_API_URL` (vegeu `base.ts`).
+ * Si hi ha token d'administració, s'envia a `Authorization`. `npm run gen:api` genera els tipus OpenAPI (no s'usa).
+ */
+
+import { apiUrl, authHeaders } from "./base";
 
 export class ApiError extends Error {
   constructor(
@@ -10,9 +15,19 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, { headers: { Accept: "application/json" }, ...init });
+  const headers = { Accept: "application/json", ...authHeaders(), ...(init?.headers as Record<string, string> | undefined) };
+  const res = await fetch(apiUrl(path), { ...init, headers });
   if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText} (${path})`);
   return (await res.json()) as T;
+}
+
+/** Què permet el servidor (`GET /api/system/capabilities`). */
+export interface Capabilities {
+  deployment: "local" | "remote";
+  mode: "demo" | "live";
+  url_fetch: "on" | "token" | "off";
+  admin_configured: boolean;
+  admin: boolean;
 }
 
 // --- Tipus (reflecteixen els esquemes públics del backend) ---
@@ -257,6 +272,8 @@ export interface ClaimReport {
   slots: Record<string, unknown> | null;
   indicator_id: string | null;
   verdict: Verdict | null;
+  /** Només en remot: clau (`?k=`) per obrir el detall de l'afirmació. */
+  access_key?: string | null;
 }
 
 export interface VerificationReport {
@@ -469,7 +486,7 @@ export interface CaptureResult {
 
 export type ValidatorAccess =
   | "ok" | "url_no_permesa" | "bloquejat_robots" | "bloquejat" | "paywall" | "no_trobat" | "no_html" | "massa_gran"
-  | "error_xarxa" | "error_http" | "demo_sense_xarxa" | "text_insuficient" | "sense_transcripcio";
+  | "error_xarxa" | "error_http" | "demo_sense_xarxa" | "text_insuficient" | "sense_transcripcio" | "massa_peticions";
 
 export interface ValidatorSpeaker {
   slug: string;
@@ -548,6 +565,8 @@ export interface ValidationReport {
   counts: Record<string, number>;
   claims: ValidatorClaim[];
   transcript: ValidatorTranscriptLine[] | null;
+  /** Només en remot: clau (`?k=`) per tornar a obrir l'informe. */
+  access_key?: string | null;
   labels: string[];
   disclaimer: string;
   retention_note: string;

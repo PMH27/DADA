@@ -41,6 +41,11 @@ Tot el que és sintètic està marcat a la UI. **Mode live:** `.\scripts\dev.ps1
 `SEGMENT_RETENTION_DAYS` · `AI_LOG_RETENTION_DAYS`. Tota la lògica ajustable és a `config/*.yaml` (mitjans, espectre, clustering, blindspot, framing,
 indicadors, toleràncies dels veredictes).
 
+## Desplegament remot (Railway + Vercel)
+`DADA_DEPLOYMENT=remote` activa el mode per a Internet: token d'administració, claus d'accés als informes, límits de ritme i mida, descàrrega d'URL tancada per defecte i SSRF
+amb connexió fixada (sense paquets nous). Es desplega per fases (demo → live sense URL → URL només per a l'administrador). Guia: [`docs/desplegament-railway-vercel.md`](docs/desplegament-railway-vercel.md) ·
+decisió: [`docs/adr/0011-desplegament-remot.md`](docs/adr/0011-desplegament-remot.md). El frontend llegeix `VITE_API_URL` (vegeu `frontend/.env.example`).
+
 ## Scripts
 | Script | Per a què |
 |---|---|

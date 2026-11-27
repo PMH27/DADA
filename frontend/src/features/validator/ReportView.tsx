@@ -180,7 +180,7 @@ export function ReportView({ report: r, onPaste }: { report: ValidationReport; o
           <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
             <span className="font-semibold">Exporta l'informe</span>
             {(["json", "csv", "md"] as const).map((f) => (
-              <a key={f} className="rounded border border-slate-300 px-3 py-1.5 font-semibold" href={exportUrl(r.run_id!, f)} download>
+              <a key={f} className="rounded border border-slate-300 px-3 py-1.5 font-semibold" href={exportUrl(r.run_id!, f, r.access_key)} download>
                 {f === "md" ? "Markdown" : f.toUpperCase()}
               </a>
             ))}

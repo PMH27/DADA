@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { api, type ActorSummary, type ValidationReport, type ValidatorExamples } from "../../shared/api/client";
+import { api, type ActorSummary, type Capabilities, type ValidationReport, type ValidatorExamples } from "../../shared/api/client";
 import { ReportView } from "./ReportView";
 import { getRun, MAX_FILE_CHARS, postValidation, type ValidatorRequest } from "./validatorApi";
 
@@ -33,14 +33,17 @@ export function ValidatorPage() {
   const examples = useQuery({ queryKey: ["validator-examples"], queryFn: () => api<ValidatorExamples>("/api/validator/examples") });
   const actors = useQuery({ queryKey: ["actors"], queryFn: () => api<ActorSummary[]>("/api/actors") });
 
+  const caps = useQuery({ queryKey: ["capabilities"], queryFn: () => api<Capabilities>("/api/system/capabilities"), retry: false });
   const runParam = Number(params.get("run"));
+  const keyParam = params.get("k"); // només en remot: clau d'accés de l'informe
   const saved = useQuery({
-    queryKey: ["validator-run", runParam], queryFn: () => getRun(runParam), enabled: Number.isInteger(runParam) && runParam > 0, retry: false,
+    queryKey: ["validator-run", runParam, keyParam], queryFn: () => getRun(runParam, keyParam),
+    enabled: Number.isInteger(runParam) && runParam > 0, retry: false,
   });
   const analyse = useMutation({
     mutationFn: (req: ValidatorRequest) => postValidation(req),
     onSuccess: (r: ValidationReport) => {
-      if (r.run_id) setParams({ run: String(r.run_id) }, { replace: true });
+      if (r.run_id) setParams(r.access_key ? { run: String(r.run_id), k: r.access_key } : { run: String(r.run_id) }, { replace: true });
       else setParams({}, { replace: true });
     },
   });
@@ -53,7 +56,15 @@ export function ValidatorPage() {
 
   const speakerSlug = speaker || null;
   const hasTranscript = transcript.trim().length > 0;
-  const readyUrl = url.trim().length >= 4;
+  // Descàrrega d'URL en remot: tancada (`off`) o només per a l'administració (`token`). Enganxar text o transcripció sempre funciona.
+  const fetchMode = caps.data?.url_fetch ?? "on";
+  const urlBlocked =
+    fetchMode === "off"
+      ? "Aquest servidor no descarrega pàgines d'Internet. Enganxa el text de la notícia a la pestanya «Text»."
+      : fetchMode === "token" && !caps.data?.admin
+        ? "La descàrrega d'URL només és per a l'administració: introdueix el token d'administració (a dalt a la dreta) o enganxa el text a la pestanya «Text»."
+        : null;
+  const readyUrl = url.trim().length >= 4 && !urlBlocked;
   const readyVideo = hasTranscript || videoUrl.trim().length >= 4;
   const readyText = text.trim().length >= 20;
   const ready = tab === "url" ? readyUrl : tab === "video" ? readyVideo : readyText;
@@ -119,6 +130,7 @@ export function ValidatorPage() {
                 <label htmlFor="v-url" className="mb-1 block text-sm font-semibold">Adreça de la notícia</label>
                 <input id="v-url" className={INPUT} placeholder="https://www.mitja.cat/…" value={url} maxLength={2000} onChange={(e) => setUrl(e.target.value)} />
               </div>
+              {urlBlocked && <p role="note" className="rounded bg-amber-50 p-2 text-xs text-amber-900">{urlBlocked}</p>}
               <p className="text-xs text-slate-500">
                 DADA només baixa la pàgina que indiques, respectant el <code>robots.txt</code>, sense cookies ni identificar-se com a navegador.
                 Si el mitjà ho bloqueja o és de pagament, ho sabràs i podràs enganxar-ne el text.

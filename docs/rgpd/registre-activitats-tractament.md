@@ -21,6 +21,14 @@
 - Els `TextSegment` de captura (`browser_capture`) segueixen la retenció de segments (30 d); els titulars, la dels titulars (90 d).
 - Cap transferència a tercers: tot és local; les peticions de descobriment van només al mitjà i amb User-Agent identificable.
 
+## Addenda (2026-11-27): desplegament remot (Railway + Vercel, ADR 0011) — PENDENT D'ACTUALITZAR PER LA PERSONA RESPONSABLE
+
+El tractament deixa de ser «tot en local». Abans d'obrir el servei a altres persones cal completar aquest registre i la DPIA (`dpia-lleugera.md`): **responsable** i contacte; **encarregats**
+(Railway per al backend i el volum, Vercel per al frontend; cada un amb la seva política i ubicació de dades); **transferències** fora de l'EEE possibles segons la regió del servei; **base jurídica** del text que
+envien tercers; **informació als usuaris** (la UI ja avisa que el text surt cap al servidor i què es conserva); **drets** (l'esborrat manual encara és a `scripts/delete_actor.py`; per als informes, la purga de 30 d).
+Mesures tècniques ja aplicades: només es conserven afirmacions verificables, veredictes i metadades públiques; el cos, les opinions i les frases > 300 caràcters no es desen; el registre d'IA conserva longitud + sha256;
+registres d'accés desactivats; `secure_delete` i checkpoint del WAL després de la purga; accés als informes per clau; administració amb token. Aquest document no és assessorament jurídic.
+
 ## Addenda (2026-11-27): Validador de notícies (URL/text) i vídeos (transcripció)
 
 - **Què entra:** una URL que indica la persona (DADA descarrega només aquella pàgina, respectant `robots.txt`, sense cookies ni compte), un text enganxat o una transcripció

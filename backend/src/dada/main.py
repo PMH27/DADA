@@ -7,13 +7,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from dada import __version__
 from dada.api.router import api_router
 from dada.compliance.retention import run_retention
+from dada.core.bodylimit import BodyLimitMiddleware
 from dada.core.bootstrap import bootstrap
 from dada.core.config import get_settings
-from dada.core.db import get_engine
+from dada.core.db import checkpoint_wal, get_engine
 from dada.core.event_bus import event_bus
 from dada.core.logging import setup_logging
 from dada.core.scheduler import make_scheduler
@@ -31,6 +33,7 @@ def _scheduled_ingest() -> None:
 def _scheduled_retention() -> None:
     with Session(get_engine()) as session:
         run_retention(session)
+    checkpoint_wal()
 
 
 def _process_after_ingest(_topic: str, _payload: object) -> None:
@@ -62,13 +65,23 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    # En remot no s'exposa la documentació interactiva (ADR 0011); l'esquema segueix disponible en local.
+    hidden = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_remote else {}
     app = FastAPI(
         title="DADA", version=__version__, lifespan=lifespan,
-        description="Detector d'Afirmacions, Debats i Actualitat",
+        description="Detector d'Afirmacions, Debats i Actualitat", **hidden,
     )
+    # Ordre: l'últim afegit és el més extern. TrustedHost (Host) → CORS → límit de mida → rutes.
+    if settings.is_remote:
+        app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
     app.add_middleware(
-        CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"]
+        CORSMiddleware, allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Content-Type", "Accept", "Authorization", "X-DADA-Client"],
+        expose_headers=["Content-Disposition"], max_age=600,
     )
+    if settings.is_remote:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.include_router(api_router)
     return app
 

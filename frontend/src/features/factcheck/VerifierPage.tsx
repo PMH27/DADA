@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { api, type ClaimSummary, type VerificationReport } from "../../shared/api/client";
+import { api, type Capabilities, type ClaimSummary, type VerificationReport } from "../../shared/api/client";
 import { formatRelative } from "../../shared/format";
 import { VerdictBadge, VerdictCard } from "../../shared/ui/VerdictCard";
 
@@ -11,12 +11,14 @@ const MAX = 8000;
 export function VerifierPage() {
   const qc = useQueryClient();
   const [text, setText] = useState("");
+  const caps = useQuery({ queryKey: ["capabilities"], queryFn: () => api<Capabilities>("/api/system/capabilities"), retry: false });
   const examples = useQuery({ queryKey: ["fc-examples"], queryFn: () => api<{ title: string; text: string }[]>("/api/factcheck/examples") });
-  const history = useQuery({ queryKey: ["fc-history"], queryFn: () => api<ClaimSummary[]>("/api/factcheck/claims?limit=12") });
+  // En remot l'historial és només per a l'administració (és text d'altres persones): sense token no es mostra i no es reintenta.
+  const history = useQuery({ queryKey: ["fc-history"], queryFn: () => api<ClaimSummary[]>("/api/factcheck/claims?limit=12"), retry: false });
   const verify = useMutation({
     mutationFn: (t: string) =>
       api<VerificationReport>("/api/factcheck/verify", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }),
+        method: "POST", headers: { "Content-Type": "application/json", "X-DADA-Client": "factcheck" }, body: JSON.stringify({ text: t }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["fc-history"] }),
   });
@@ -62,7 +64,10 @@ export function VerifierPage() {
           <span className="ml-auto text-xs text-slate-400">{text.length}/{MAX}</span>
         </div>
         <p className="mt-2 text-[11px] text-slate-400">
-          El text que enganxis es desa localment i s'elimina automàticament als 30 dies (retenció RGPD). No hi enganxis dades personals.
+          {caps.data?.deployment === "remote"
+            ? "El text s'envia al servidor de DADA per analitzar-lo i no es conserva: només es desen les afirmacions verificables i els seus veredictes, 30 dies (retenció RGPD). "
+            : "El text que enganxis es desa localment i s'elimina automàticament als 30 dies (retenció RGPD). "}
+          No hi enganxis dades personals.
         </p>
       </div>
 

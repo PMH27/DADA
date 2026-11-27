@@ -76,7 +76,13 @@ def build_overview(session: Session) -> dict:
             "mode": s.dada_mode,
             "retention": {"articles_days": s.retention_days, "segments_days": s.segment_retention_days, "ai_log_days": s.ai_log_retention_days},
             "stores": STORES,
-            "local_only": "Tot s'executa en local. Sense analítica ni seguiment de tercers.",
+            "local_only": (
+                "Aquest és un servidor remot: el text que s'hi envia surt del teu dispositiu cap al servidor de DADA (Railway) i es processa allà. "
+                "Només s'hi conserven les afirmacions verificables, els veredictes i les metadades públiques (el text sencer i les opinions no es desen) "
+                "durant el període de retenció. Sense analítica ni seguiment de tercers."
+                if s.is_remote
+                else "Tot s'executa en local. Sense analítica ni seguiment de tercers."
+            ),
         },
         "human_oversight": {
             "pending_contradictions": session.exec(

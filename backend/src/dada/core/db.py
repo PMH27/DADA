@@ -32,6 +32,7 @@ def get_engine() -> Engine:
             cur.execute("PRAGMA journal_mode=WAL")
             cur.execute("PRAGMA foreign_keys=ON")
             cur.execute("PRAGMA synchronous=NORMAL")
+            cur.execute("PRAGMA secure_delete=ON")  # el text esborrat (retenció, buidat del cos) es sobreescriu, no queda al fitxer
             cur.close()
 
     return engine
@@ -41,6 +42,15 @@ def get_session() -> Iterator[Session]:
     """Dependència de FastAPI."""
     with Session(get_engine()) as session:
         yield session
+
+
+def checkpoint_wal() -> None:
+    """Després d'una purga, buida el WAL perquè el text esborrat no quedi en un fitxer `-wal` (només SQLite)."""
+    engine = get_engine()
+    if engine.dialect.name != "sqlite":
+        return
+    with engine.connect() as conn:
+        conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
 def run_migrations() -> None:

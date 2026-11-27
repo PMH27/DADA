@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { withKey } from "../api/base";
 import type { ClaimReport, VerdictLabel } from "../api/client";
 import { MethodTag } from "./Badges";
 
@@ -22,7 +23,7 @@ export function fmtNumber(v: number | null | undefined, unit?: string | null): s
 }
 
 /** El que necessita la targeta: serveix tant per al Verificador (`ClaimReport`) com per al Validador (`ValidatorClaim`). */
-export type CardClaim = Pick<ClaimReport, "claim_id" | "text" | "kind" | "engine" | "verdict"> & { reasons?: string[] };
+export type CardClaim = Pick<ClaimReport, "claim_id" | "text" | "kind" | "engine" | "verdict" | "access_key"> & { reasons?: string[] };
 
 /** Targeta de veredicte: afirmació, xifra afirmada vs oficial, justificació, font oficial i etiquetes de transparència. */
 export function VerdictCard({ claim }: { claim: CardClaim }) {
@@ -73,7 +74,7 @@ export function VerdictCard({ claim }: { claim: CardClaim }) {
             {s.stale && <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">cau caducada</span>}
           </span>
         ))}
-        <Link className="ml-auto text-slate-500 underline" to={`/verificador/${claim.claim_id}`}>Veure evidència →</Link>
+        <Link className="ml-auto text-slate-500 underline" to={withKey(`/verificador/${claim.claim_id}`, claim.access_key)}>Veure evidència →</Link>
       </div>
     </article>
   );

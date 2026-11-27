@@ -14,6 +14,7 @@ from dada.ai.factory import select_provider
 from dada.compliance.overview import build_overview
 from dada.compliance.retention import run_retention
 from dada.core.db import get_session
+from dada.core.guards import require_admin
 from dada.domain.models import AIDecisionLog
 
 router = APIRouter(prefix="/api/compliance", tags=["compliment"])
@@ -46,7 +47,7 @@ def ai_status(session: Session = Depends(get_session)) -> AIStatus:
     )
 
 
-@router.get("/ai-decisions")
+@router.get("/ai-decisions", dependencies=[Depends(require_admin)])
 def export_ai_decisions(
     format: Literal["json", "csv"] = "json",
     task: str | None = None,
@@ -86,7 +87,7 @@ def overview(session: Session = Depends(get_session)) -> dict:
     return build_overview(session)
 
 
-@router.post("/retention/run")
+@router.post("/retention/run", dependencies=[Depends(require_admin)])
 def retention(dry_run: bool = True, session: Session = Depends(get_session)) -> dict:
     """Aplica la política de retenció. Per defecte és una simulació (`dry_run=true`): diu què s'esborraria."""
     return run_retention(session, dry_run=dry_run)

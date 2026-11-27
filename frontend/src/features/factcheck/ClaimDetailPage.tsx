@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
+import { withKey } from "../../shared/api/base";
 import { api, ApiError, type ClaimDetail } from "../../shared/api/client";
 import { MethodTag } from "../../shared/ui/Badges";
 import { fmtNumber, VERDICT_STYLE, VerdictBadge } from "../../shared/ui/VerdictCard";
@@ -11,7 +12,11 @@ const SLOT_LABEL: Record<string, string> = {
 
 export function ClaimDetailPage() {
   const { id } = useParams();
-  const q = useQuery({ queryKey: ["claim", id], queryFn: () => api<ClaimDetail>(`/api/factcheck/claims/${id}`), retry: false });
+  const [params] = useSearchParams();
+  const key = params.get("k"); // només en remot: clau d'accés de l'afirmació
+  const q = useQuery({
+    queryKey: ["claim", id, key], queryFn: () => api<ClaimDetail>(withKey(`/api/factcheck/claims/${id}`, key)), retry: false,
+  });
 
   if (q.isLoading) return <p className="text-slate-500">Carregant…</p>;
   if (q.isError || !q.data) {
