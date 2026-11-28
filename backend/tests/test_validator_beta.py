@@ -73,7 +73,7 @@ def test_migration_0004_upgrades_an_existing_db_and_downgrades_cleanly(tmp_path)
     unique_cols = [i["column_names"] for i in insp.get_indexes("validationclaimref") if i["unique"]]
     assert ["claim_id"] in unique_cols                                                  # una afirmació només pertany a un informe
 
-    command.downgrade(cfg, "-1")
+    command.downgrade(cfg, "0003")  # desfà 0004 (i les posteriors)
     insp = inspect(engine)
     assert "validationrun" not in insp.get_table_names() and "validationclaimref" not in insp.get_table_names()
     with engine.connect() as conn:

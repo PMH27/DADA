@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -55,6 +56,7 @@ async def lifespan(_app: FastAPI):
         scheduler.add_job(
             _scheduled_ingest, "interval", minutes=settings.ingest_interval_minutes,
             id="rss-ingest", max_instances=1, coalesce=True, replace_existing=True,
+            next_run_time=datetime.now(UTC),  # primera passada en arrencar, no al cap de l'interval
         )
         log.info("Ingesta RSS programada cada %s min", settings.ingest_interval_minutes)
     scheduler.start()

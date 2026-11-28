@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 
-import { api, type AxisValue, type Outlet, type SpectrumAxes } from "../../shared/api/client";
+import { api, type AxisValue, type Outlet, type SourceHealth, type SpectrumAxes } from "../../shared/api/client";
 import { signed } from "../../shared/format";
 
 /** Punt sobre una escala -3..+3 (esquerra/centralisme a l'esquerra, dreta/sobiranisme a la dreta). */
@@ -19,9 +19,35 @@ function AxisDot({ axis }: { axis?: AxisValue | null }) {
   );
 }
 
+const FEED_STYLE: Record<SourceHealth["status"], string> = {
+  ok: "bg-emerald-100 text-emerald-800",
+  intermitent: "bg-amber-100 text-amber-800",
+  caiguda: "bg-red-100 text-red-800",
+  pendent: "bg-slate-100 text-slate-600",
+};
+
+/** Estat de la ingesta (live): si el feed respon, i des de quan falla. */
+function FeedStatus({ health }: { health?: SourceHealth }) {
+  if (!health) return <span className="text-xs text-slate-400">—</span>;
+  const since = health.last_success_at ? new Date(health.last_success_at).toLocaleString("ca") : "mai";
+  const title =
+    health.status === "ok"
+      ? `Última lectura correcta: ${since}`
+      : health.status === "pendent"
+        ? "Encara no s'ha intentat llegir"
+        : `${health.consecutive_failures} errors seguits (${health.last_error ?? "error"}). Última lectura correcta: ${since}`;
+  return (
+    <span title={title} className={`rounded px-2 py-0.5 text-xs font-semibold ${FEED_STYLE[health.status]}`}>
+      {health.status}
+    </span>
+  );
+}
+
 export function OutletsPage() {
   const outlets = useQuery({ queryKey: ["outlets"], queryFn: () => api<Outlet[]>("/api/outlets") });
   const axes = useQuery({ queryKey: ["axes"], queryFn: () => api<SpectrumAxes>("/api/spectrum/axes") });
+  const sources = useQuery({ queryKey: ["sources-health"], queryFn: () => api<SourceHealth[]>("/api/sources/health") });
+  const healthBySlug = new Map((sources.data ?? []).map((h) => [h.outlet_slug, h]));
   const [open, setOpen] = useState<string | null>(null);
   const hasProvisional = (outlets.data ?? []).some((o) => o.status === "provisional");
 
@@ -56,6 +82,7 @@ export function OutletsPage() {
               <th className="p-3">Centralisme ↔ Sobiranisme</th>
               <th className="p-3">Propietat</th>
               <th className="p-3">Estat</th>
+              <th className="p-3">Feed</th>
             </tr>
           </thead>
           <tbody>
@@ -74,10 +101,11 @@ export function OutletsPage() {
                       {o.status}
                     </span>
                   </td>
+                  <td className="p-3"><FeedStatus health={healthBySlug.get(o.slug)} /></td>
                 </tr>
                 {open === o.slug && (
                   <tr className="bg-slate-50">
-                    <td colSpan={5} className="space-y-2 p-4 text-slate-700">
+                    <td colSpan={6} className="space-y-2 p-4 text-slate-700">
                       <p><strong>Esquerra–dreta:</strong> {o.spectrum.esquerra_dreta?.justificacio ?? "—"}</p>
                       <p><strong>Centralisme–sobiranisme:</strong> {o.spectrum.nacional?.justificacio ?? "—"}</p>
                       <p><strong>Fiabilitat:</strong> {o.spectrum.fiabilitat ? o.spectrum.fiabilitat.justificacio : "No avaluada (cal una font externa verificable)."}</p>

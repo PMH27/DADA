@@ -9,11 +9,12 @@ from dada.compliance.api import router as compliance_router
 from dada.core.config import get_settings
 from dada.core.db import get_session
 from dada.core.guards import admin_presented
-from dada.domain.models import Actor, Article, Outlet
+from dada.domain.models import Actor, Article, Outlet, SourceHealth
 from dada.modules.factcheck.api import router as factcheck_router
 from dada.modules.press.analysis_api import router as analysis_router
 from dada.modules.press.api import router as press_router
 from dada.modules.press.capture import router as capture_router
+from dada.modules.press.ingestion import FAILING_AFTER
 from dada.modules.trackrecord.api import router as trackrecord_router
 from dada.modules.validator.api import router as validator_router
 
@@ -31,6 +32,10 @@ def health(session: Session = Depends(get_session)) -> dict:
         "ai_provider": s.ai_provider,
         "ai_effective": select_provider(s).effective,
         "counts": {"outlets": count(Outlet), "articles": count(Article), "actors": count(Actor)},
+        # Fonts que porten `FAILING_AFTER` passades seguides sense dades (només en live)
+        "sources_failing": session.exec(
+            select(func.count()).select_from(SourceHealth).where(SourceHealth.consecutive_failures >= FAILING_AFTER)
+        ).one(),
     }
 
 
