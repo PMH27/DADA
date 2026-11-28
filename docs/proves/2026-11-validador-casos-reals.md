@@ -19,6 +19,20 @@ amb verificadors independents (Newtral, Maldita, Verificat, Politicheck).
 
 ## Casos
 
+### Resultats de DADA a producció (28-11-2026, després de corregir les sèries de l'INE)
+
+| Frase | Veredicte de DADA | Comentari |
+|---|---|---|
+| «La tasa de paro ha bajado del 10 % por primera vez en 17 años.» | **Enganyós** (10 % vs 10,18 % al 2026T3; tendència contrària) | Correcte amb l'última dada; la frase era certa el febrer de 2026 (sense període → DADA compara amb l'última) |
+| «El paro está por encima del 12 %.» | **Enganyós** (10,18 %) | Correcte |
+| «… la tasa de paro fue del 10,18 % en el tercer trimestre de 2026.» | **Verdader** | Correcte |
+| «L'atur a Catalunya és del 8,3 % el tercer trimestre de 2026.» | **Verdader** (INE, EPA452504) | Nou: abans no es podia verificar |
+| «La inflación está en el 4,9 %.» | **Dada imprecisa** (última dada: novembre 2026 = 4,1 %) | Correcte amb l'última dada; era cert a l'octubre |
+| «La deuda pública ya supera el 100 % del PIB.» | **Falta context** (101,4 %, 2026T2) | Raonable: sense període |
+
+Errors coneguts del nucli (`pipeline/`, pendents de decisió): «octubre de 2026» es llegeix com a any; «des de febrer de 2023» es pren
+com a període; «renda real … per sobre de la inflació» es compara amb l'IPC (hauria de ser «No verificable»).
+
 ### 1. Text enganxat (pestanya **Text** del validador, o el **Verificador**)
 Enganxa cada frase (o totes juntes). Resultat esperat entre claudàtors.
 
