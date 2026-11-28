@@ -162,10 +162,10 @@ Cada bloc acaba amb tests en verd i un commit.
 - **Frontend:** `VITE_API_URL` (build) via `shared/api/base.ts` (`apiUrl`, `withKey`, token a `sessionStorage`); `app/AdminKey.tsx`; `frontend/vercel.json`. Un sol worker i una sola rèplica (APScheduler + SQLite al volum `/data`). No hi ha `railway.json` (obsolet).
 - **Verificat (2026-11-28):** build del `Dockerfile` i arrencada amb Docker en local (volum `/data`, usuari no privilegiat, `Host` aliè → 400, `/docs` → 404) i a Railway
   (healthcheck `/api/health` amb `healthcheck.railway.app` → SUCCESS). La imatge no porta pytest/ruff/respx (filtrats del lock al `Dockerfile`). Logs INFO a stdout, WARNING+ a stderr.
-- **Desplegament actual:** Railway, projecte `pleasant-perfection`, servei `dada-api` (branca `claude/intelligent-meitner-3gr55o`, volum `dada-data` a `/data`, `PORT=8000`),
+- **Desplegament actual:** Railway, projecte `DADA` (abans `pleasant-perfection`), servei `dada-api` (branca `claude/intelligent-meitner-3gr55o`, volum `dada-data` a `/data`, `PORT=8000`),
   domini `dada-api-production-d32d48d7.up.railway.app`. El pla gratuït de Railway no deixa crear més projectes; `supportive-renewal` és buit i s'ha d'esborrar des del panell.
   Vercel: projecte `dada-web` (arrel `frontend`, producció des de `main`, `VITE_API_URL` → Railway), domini `https://dada-web-eta.vercel.app` (= `CORS_ORIGINS`).
-  Els projectes antics `dada` (dada-opal) i `dadacat` s'han d'esborrar des del panell (l'API no ho permet). Prova de punta a punta (2026-11-28): preflight CORS,
+  Els projectes antics de Vercel (`dada`/dada-opal i `dadacat`) ja s'han esborrat. Prova de punta a punta (2026-11-28): preflight CORS,
   POST del validador, `Origin` aliè → 403, admin sense token → 401, informe sense `k` → 404, `/docs` → 404.
 - **Clustering (2026-11-28):** una sola multiplicació dispersa per article nou; la similitud amb el centroide surt dels productes amb els membres i de la norma incremental
   (mateixa partició que abans; 1.500 articles: 56–85 s → 4–11 s).
