@@ -8,3 +8,14 @@ char_ngram_weight: 0.3        # pes dels n-grames de caràcters respecte a les p
 title_weight: 2               # el titular compta el doble que l'entradeta
 min_outlets_for_topic: 2      # un "tema" ha de ser cobert per almenys N mitjans diferents
 label_terms: 4
+# Paraules que no defineixen cap tema (calendari, unitats, fórmules de portada). S'afegeixen el 2026-11-28 en veure, amb 1.353
+# titulars reals de final de campanya, temes fusionats per «novembre», «dies» o «jornada». Comparació sense accents ni majúscules.
+ignore_terms: [
+  gener, febrer, abril, maig, juny, juliol, agost, setembre, octubre, novembre, desembre,
+  enero, febrero, marzo, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre,
+  dilluns, dimarts, dimecres, dijous, divendres, dissabte, diumenge, lunes, martes, miercoles, jueves, viernes, sabado, domingo,
+  dia, dies, dias, jornada, jornades, jornadas, setmana, setmanes, semana, semanas, mes, mesos, meses,
+  any, anys, ano, anos, avui, hoy, ahir, ayer, dema, manana, hora, hores, horas, minut, minuts, minuto, minutos,
+  directe, directo, ultima, ultimes, ultimas, darrera, darreres, claus, claves, video, videos,
+  milions, millones, milers, miles, euros, euro, percent, ciento,
+]

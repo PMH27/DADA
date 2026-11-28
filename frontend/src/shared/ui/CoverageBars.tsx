@@ -1,7 +1,7 @@
 import { AXIS_LABEL, type AxisCoverage, type BlindspotRef } from "../api/client";
 
 /** Colors per banda: extrem A / centre / extrem B (neutres, sense connotació de partit). */
-const BAND_COLOR = ["#4f46e5", "#94a3b8", "#d97706"];
+const BAND_COLOR = ["#5856d6", "#8e8e93", "#ff9500"]; // colors del sistema (iOS): índigo, gris, taronja
 
 /** Barres de cobertura per eix: % dels mitjans de cada banda (amb dades) que cobreixen el tema. */
 export function CoverageBars({
@@ -42,7 +42,7 @@ export function CoverageBars({
                       style={{ width: `${pct}%`, backgroundColor: BAND_COLOR[i % 3] }}
                     />
                   </div>
-                  <span className={`w-16 shrink-0 text-right tabular-nums ${flagged ? "font-bold text-red-700" : "text-slate-500"}`}>
+                  <span className={`w-24 shrink-0 whitespace-nowrap text-right tabular-nums ${flagged ? "font-bold text-red-700" : "text-slate-500"}`}>
                     {b.total === 0 ? "—" : `${pct}% · ${b.covering}/${b.total}`}
                   </span>
                 </div>

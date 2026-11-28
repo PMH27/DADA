@@ -215,3 +215,15 @@ def test_topic_tags_alone_do_not_merge_clusters(settings_env):
         cluster_articles(s)
         ids = {a.cluster_id for a in s.exec(select(Article)).all()}
         assert len(ids) == 2
+
+
+def test_ignore_terms_drop_calendar_words_but_keep_names():
+    from dada.core.analysis_config import ClusteringConfig
+    from dada.modules.press.clustering import _ignored, _strip_ignored
+
+    ignored = _ignored(ClusteringConfig(ignore_terms=["novembre", "días", "jornada", "millones"]))
+    out = _strip_ignored("Les pensions pugen al novembre; Días de JORNADA electoral y 3 millones", ignored)
+    assert "novembre" not in out and "Días" not in out and "JORNADA" not in out and "millones" not in out
+    assert "pensions" in out and "electoral" in out
+    assert _strip_ignored("Marc Márquez anuncia la retirada", ignored) == "Marc Márquez anuncia la retirada"
+    assert _strip_ignored("text intacte", frozenset()) == "text intacte"

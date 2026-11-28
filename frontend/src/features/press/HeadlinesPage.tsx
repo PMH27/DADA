@@ -31,9 +31,9 @@ export function HeadlinesPage() {
         Només titular, entradeta i enllaç a l'original. DADA no emmagatzema el text complet de les notícies.
       </p>
 
-      <div className="mb-4 flex gap-3">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:gap-3">
         <select
-          className="rounded border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="rounded-[10px] border-0 bg-slate-100 px-3 py-2 text-sm"
           value={outlet}
           onChange={(e) => { setOutlet(e.target.value); setPage(0); }}
         >
@@ -43,7 +43,8 @@ export function HeadlinesPage() {
           ))}
         </select>
         <input
-          className="flex-1 rounded border border-slate-300 bg-white px-3 py-2 text-sm"
+          type="search"
+          className="flex-1 rounded-[10px] border-0 bg-slate-100 px-3 py-2 text-sm placeholder:text-slate-500"
           placeholder="Cerca en titulars i entradetes…"
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(0); }}
@@ -53,9 +54,13 @@ export function HeadlinesPage() {
       {articles.isLoading && <p className="text-slate-500">Carregant…</p>}
       {articles.isError && <p className="text-red-700">No s'han pogut carregar els titulars.</p>}
 
-      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+      <ul className="divide-y divide-slate-200 overflow-hidden rounded-[14px] bg-white shadow-[var(--shadow-card)]">
         {articles.data?.items.map((a) => (
-          <li key={a.id} className="p-4">
+          <li key={a.id} className="flex gap-3 px-4 py-3.5">
+            <span aria-hidden="true" className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[13px] font-semibold text-slate-600">
+              {a.outlet_name.replace(/^(El|La|Les|Els|L')\s*/i, "").slice(0, 2)}
+            </span>
+            <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center gap-2 text-xs text-slate-500">
               <span className="font-semibold text-slate-700">{a.outlet_name}</span>
               <span>·</span>
@@ -67,13 +72,14 @@ export function HeadlinesPage() {
               )}
             </div>
             {a.is_synthetic ? (
-              <div className="font-medium">{a.title}</div>
+              <div className="text-[16px] font-semibold leading-snug">{a.title}</div>
             ) : (
-              <a className="font-medium hover:underline" href={a.url} target="_blank" rel="noreferrer noopener">
+              <a className="text-[16px] font-semibold leading-snug hover:text-[var(--color-accent)]" href={a.url} target="_blank" rel="noreferrer noopener">
                 {a.title}
               </a>
             )}
-            {a.summary && <p className="mt-1 text-sm text-slate-600">{a.summary}</p>}
+            {a.summary && <p className="mt-1 line-clamp-3 text-sm text-slate-600">{a.summary}</p>}
+            </div>
           </li>
         ))}
         {articles.data && articles.data.items.length === 0 && (
@@ -84,10 +90,10 @@ export function HeadlinesPage() {
       <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
         <span>{total} titulars</span>
         <div className="flex gap-2">
-          <button className="rounded border px-3 py-1 disabled:opacity-40" disabled={page === 0} onClick={() => setPage(page - 1)}>
+          <button className="rounded-full bg-slate-100 px-4 py-1.5 font-medium text-[var(--color-accent)] disabled:opacity-40" disabled={page === 0} onClick={() => setPage(page - 1)}>
             Anterior
           </button>
-          <button className="rounded border px-3 py-1 disabled:opacity-40" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>
+          <button className="rounded-full bg-slate-100 px-4 py-1.5 font-medium text-[var(--color-accent)] disabled:opacity-40" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>
             Següent
           </button>
         </div>

@@ -39,6 +39,9 @@ class ClusteringConfig(BaseModel):
     title_weight: int = 2  # el titular compta tantes vegades com això respecte a l'entradeta
     min_outlets_for_topic: int = 2
     label_terms: int = 4
+    # Paraules que l'agrupació ignora (calendari, unitats, fórmules de portada): no defineixen cap tema i, com que
+    # compten per a `min_shared_terms`, unien notícies sense relació (p. ex. «pensions · novembre · inflació · dies»)
+    ignore_terms: list[str] = []
 
 
 class Band(BaseModel):
