@@ -3,6 +3,7 @@ slug: el-nacional
 nom: El Nacional
 pais: ES
 llengua: ca
+wikidata: Q46041605  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.elnacional.cat
 feeds:
 - url: https://www.elnacional.cat/uploads/feeds/feed_ca.xml

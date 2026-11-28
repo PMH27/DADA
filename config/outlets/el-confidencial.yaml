@@ -3,6 +3,7 @@ slug: el-confidencial
 nom: El Confidencial
 pais: ES
 llengua: es
+wikidata: Q5821545  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.elconfidencial.com
 feeds:
 - url: https://rss.elconfidencial.com/espana/

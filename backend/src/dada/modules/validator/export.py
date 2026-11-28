@@ -13,10 +13,16 @@ import re
 from dada.modules.validator.service import ClaimOut, ValidationReportOut
 
 CSV_FIELDS = [
-    "run_id", "claim_id", "claim", "speaker", "speaker_how", "timestamp", "start_s", "watch_url", "verdict", "confidence",
+    "run_id", "claim_id", "claim", "speaker_label", "speaker", "speaker_how", "timestamp", "start_s", "watch_url", "verdict", "confidence",
     "needs_review", "claimed_value", "official_value", "official_period", "unit", "rule", "rationale", "official_source",
     "official_url", "official_series", "queried_at", "simulated", "engine", "ai_assisted", "possible_contradictions",
 ]
+SPEAKER_HOW = {
+    "indicat": "indicat per la persona",
+    "assignat": "parlant assignat per la persona",
+    "etiqueta": "nom del parlant a la transcripció",
+    "atribuida": "atribuït pel text (heurística)",
+}
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n", "\x0b")
 
 
@@ -41,7 +47,8 @@ def _csv_row(report: ValidationReportOut, c: ClaimOut) -> dict:
     v = c.verdict
     src = v.sources[0] if v and v.sources else None
     return {
-        "run_id": report.run_id, "claim_id": c.claim_id, "claim": c.text, "speaker": c.speaker.name if c.speaker else "",
+        "run_id": report.run_id, "claim_id": c.claim_id, "claim": c.text, "speaker_label": c.speaker_label or "",
+        "speaker": c.speaker.name if c.speaker else "",
         "speaker_how": c.speaker.how if c.speaker else "", "timestamp": c.timestamp if c.start_s is not None else "",
         "start_s": "" if c.start_s is None else c.start_s, "watch_url": c.watch_url or "", "verdict": v.label if v else "",
         "confidence": "" if v is None else v.confidence, "needs_review": "" if v is None else v.needs_review,
@@ -108,8 +115,11 @@ def export_markdown(report: ValidationReportOut) -> str:
         head = f"### {i}. {v.label if v else 'Sense veredicte'}"
         out += [head, "", f"> «{_md(c.text)}»", ""]
         if c.speaker:
-            how = "indicat per la persona" if c.speaker.how == "indicat" else "atribuït pel text (heurística)"
-            out.append(f"- **Orador:** {_md(c.speaker.name)} ({how})")
+            how = SPEAKER_HOW.get(c.speaker.how, SPEAKER_HOW["atribuida"])
+            label = f"{_md(c.speaker_label)} → " if c.speaker_label else ""
+            out.append(f"- **Orador:** {label}{_md(c.speaker.name)} ({how})")
+        elif c.speaker_label:
+            out.append(f"- **Parlant:** {_md(c.speaker_label)} (sense assignar a cap actor)")
         if c.start_s is not None:
             out.append(f"- **Moment del vídeo:** {c.timestamp}" + (f" — <{c.watch_url}>" if c.watch_url else ""))
         if v:

@@ -1,6 +1,7 @@
-# ADR 0013 — Transcripció automàtica amb detecció de parlants (proposta)
+# ADR 0013 — Transcripció automàtica amb detecció de parlants
 
-**Estat:** proposat (2026-11-28) · cal decisió de l'usuari (regla d'or 6: cap paquet nou sense `guardian` i confirmació explícita)
+**Estat:** acceptat (2026-11-28): **opció A** (tot local). Paquets fixats però **no instal·lats** a DADA: la persona els instal·la al seu
+ordinador després de `guardian` i confirmació explícita (regla d'or 6). B i C queden com a alternatives futures.
 
 ## Objectiu
 A partir d'un **fitxer** d'àudio/vídeo o d'una **URL** (YouTube, X, TikTok, Instagram…): transcriure amb marques de temps, **separar
@@ -28,7 +29,7 @@ encarregat). Les URL de YouTube continuarien sent un problema des del servidor.
 
 **C. Híbrida:** A per a YouTube/xarxes (descàrrega a casa) i B com a alternativa quan no tinguis l'ordinador.
 
-## Què es pot fer ja (sense paquets nous ni decisió)
+## Capa comuna (feta, 2026-11-28)
 Capa comuna a totes les opcions: transcripcions **amb parlants** (WebVTT `<v Nom>`, SRT/text «Nom: …», JSON de WhisperX), grups de
 segments que no barregin parlants, afirmacions atribuïdes a cada parlant, i a la pantalla una assignació «SPEAKER_00 → Pedro Sánchez»
 abans de verificar (amb creuament a l'Hemeroteca per orador).
@@ -40,3 +41,15 @@ abans de verificar (amb creuament a l'Hemeroteca per orador).
 [Speechmatics català](https://www.speechmatics.com/speech-to-text/catalan) ·
 [AssemblyAI multilingüe](https://www.assemblyai.com/blog/multilingual-speech-to-text-api) ·
 [yt-dlp i IP de centres de dades](https://dev.to/osovsky/i-was-building-a-cloud-video-service-youtube-turned-me-into-an-ip-trafficker-1l9o)
+
+## Implementació (2026-11-28)
+- **Capa comuna** (`modules/validator/transcript.py`, `service.py`, `api.py`): parlants a WebVTT `<v Nom>`, a l'inici de línia
+  (`SPEAKER_00:`, `Nom Cognom:`, `MODERADORA:`) i al JSON; els trossos no barregen parlants; `POST /api/validator/transcript` accepta
+  `speakers` (etiqueta → slug o `null`, ≤ 30) i `POST /api/validator/transcript/speakers` previsualitza parlants i actor suggerit **sense
+  desar res**. Atribució per afirmació: `assignat` (persona) > `etiqueta` (el nom coincideix amb un sol actor) > sense assignar; l'orador
+  global (`speaker_slug`) només val per a les línies sense parlant. `ValidationClaimRef.speaker_label` (migració 0006, ≤ 60 caràcters).
+- **UI:** quadre «Parlants» a la pestanya Vídeo (assignació abans de verificar) i resum de parlants a l'informe.
+- **Opció A:** `scripts/transcriu.py` (yt-dlp → faster-whisper/AINA → pyannote community-1, repartiment per paraula i tall on canvia
+  el parlant) → `.dada.vtt`/`.dada.json`. Dependències a `scripts/requirements-transcriu.txt` i `.lock.txt` (Windows + Python 3.14).
+  Telemetria de pyannote i Hugging Face desactivada. Guia: `docs/transcripcio-local.md`. Funcions pures provades a
+  `backend/tests/test_transcriu_script.py`; **l'execució real amb els models no s'ha provat** (cap paquet instal·lat).

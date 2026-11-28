@@ -67,6 +67,18 @@ FACTUAL_KEYWORDS: tuple[str, ...] = (
 
 # Mètriques oficials (clau canònica -> paraules, sense accents)
 METRIC_KEYWORDS: dict[str, tuple[str, ...]] = {
+    # Primer les expressions de diverses paraules: si comencen al mateix lloc que una de genèrica («població estrangera» vs
+    # «població», «renda de les llars» vs «renda»), guanya la que és abans en aquest diccionari.
+    "immigracio": ("poblacio estrangera", "poblacion extranjera", "poblacio immigrant", "poblacion inmigrante",
+                   "immigracio", "inmigracion", "immigrants", "inmigrantes", "estrangers", "extranjeros"),
+    "nascuts_estranger": ("nascuts a l estranger", "nascudes a l estranger", "nascuts fora d espanya", "nacidos en el extranjero",
+                          "nacidas en el extranjero", "nacidos fuera de espana"),
+    # Renda REAL (descomptada la inflació) i poder adquisitiu: no hi ha sèrie oficial directa → «No verificable», no la renda nominal
+    "renda_real": ("renda real", "renta real", "poder adquisitiu", "poder adquisitivo", "salari real", "salario real"),
+    "renda_llar": ("renda per llar", "renta por hogar", "renda mitjana per llar", "renta media por hogar", "renda de les llars",
+                   "renta de los hogares", "renda mitjana de les llars", "renta media de los hogares", "ingressos de les llars",
+                   "ingresos de los hogares"),
+    "ocupacio": ("ocupats", "ocupados", "poblacio ocupada", "poblacion ocupada", "persones ocupades", "personas ocupadas"),
     "atur": ("atur", "paro", "desocupacio", "desempleo", "aturats", "parados", "desocupats"),
     "ipc": ("ipc", "inflacio", "inflacion", "preus de consum", "precios de consumo"),
     "pib": ("pib", "producte interior brut", "producto interior bruto", "creixement economic", "crecimiento economico",
@@ -81,10 +93,8 @@ METRIC_KEYWORDS: dict[str, tuple[str, ...]] = {
     "pressupost": ("pressupost", "presupuesto"),
     # Mètriques que els polítics citen sovint. Si no tenen sèrie al catàleg, el veredicte és «No verificable»; sense aquestes
     # claus, una altra mètrica de la frase (p. ex. «inflació» a «la renda ha pujat per sobre de la inflació») ocupava el seu lloc.
-    "renda": ("renda", "renta", "poder adquisitiu", "poder adquisitivo", "ingressos de les llars", "ingresos de los hogares"),
+    "renda": ("renda", "renta"),
     "habitatge": ("preu de l habitatge", "preus de l habitatge", "precio de la vivienda", "precios de la vivienda", "habitatge", "vivienda"),
-    "immigracio": ("immigracio", "inmigracion", "immigrants", "inmigrantes", "estrangers", "extranjeros", "nascuts a l estranger",
-                   "nacidos en el extranjero"),
     "pensions": ("pensio", "pension", "pensions", "pensiones"),
 }
 

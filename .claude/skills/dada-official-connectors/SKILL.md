@@ -34,6 +34,9 @@ El veredicte el calcula `pipeline/verdict_engine.py` amb les toleràncies de `co
   amb l'última dada massa antiga (`registry.check_fresh`, `MAX_AGE`): el veredicte passa a «No verificable». Per trobar la sèrie nova:
   `TABLAS_OPERACION/{EPA|IPC}` → `SERIES_TABLA/{taula}?page=N` → `DATOS_SERIE/{codi}?nult=3`.
 - Votacions del Congrés: només imatges; `JsonFileVotesAdapter` és el contracte per a futures fonts.
+- Sèries publicades en milers (EPA ocupats): `scale: 1000` a l'indicador (el connector de l'INE el multiplica; les fixtures ja van en persones).
+- Unitat «€»: una xifra en euros només es compara amb sèries en euros (`verdict_engine.EURO_UNITS`).
+- Pensions i afiliació: sense API verificada de la Seguretat Social (vegeu ADR 0006, 2a tanda del 2026-11-28).
 
 ## Comprovació
 `backend\.venv\Scripts\python -m pytest backend/tests/test_connectors.py backend/tests/test_verdict_engine.py -q`

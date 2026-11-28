@@ -5,7 +5,9 @@ Els mitjans es classifiquen a `config/outlets/*.yaml` segons els eixos definits 
 
 ## Principis (transparència, AI Act)
 
-1. **Cap classificació automàtica.** La IA no assigna valors als mitjans; només persones, amb revisió.
+1. **Cap classificació automàtica.** La IA no assigna valors als mitjans; només persones, amb revisió. Des del 2026-11-28 hi ha una
+   **proposta automàtica** per regles (Wikidata + lèxic marcat als titulars, ADR 0014) que es mostra com a indici amb proves,
+   «pendent de revisió humana», i que mai no canvia cap valor ni l'estat.
 2. **Tot valor és justificat** (`justificacio`) i hauria de portar `fonts[]` verificables (línia editorial, propietat, fonts citades).
 3. **Estat:** `provisional` (sense fonts verificades ni revisor) o `revisat` (amb `revisat_el` i `revisor`).
 4. **Historial:** cada canvi de classificació es desa a `outlet_classification_history` (data, valor, estat, revisor).

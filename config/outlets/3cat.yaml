@@ -5,6 +5,7 @@ slug: 3cat
 nom: 3Cat
 pais: ES
 llengua: ca
+wikidata: Q122585406  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.3cat.cat
 feeds:
 - url: https://api.3cat.cat/noticies?_format=rss&origen=frontal&frontal=n324-portada-noticia&version=2.0

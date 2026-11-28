@@ -1,0 +1,84 @@
+"""`scripts/transcriu.py` (transcripció local, ADR 0013): parts pures, sense instal·lar faster-whisper, pyannote ni yt-dlp.
+
+La sortida ha de ser exactament el que llegeix el validador (WebVTT amb <v> i JSON), amb els parlants ben repartits."""
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+from dada.modules.validator.transcript import group_cues, parse_transcript, speakers_in
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "transcriu.py"
+
+
+@pytest.fixture(scope="module")
+def tr():
+    spec = importlib.util.spec_from_file_location("dada_transcriu", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["dada_transcriu"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_import_does_not_pull_heavy_dependencies(tr):
+    for heavy in ("faster_whisper", "pyannote", "torch", "yt_dlp"):
+        assert heavy not in sys.modules
+
+
+def test_words_are_split_where_the_speaker_changes(tr):
+    W = tr.Word
+    seg = tr.Segment(0.0, 6.0, "", words=[
+        W(0.0, 0.5, " L'atur"), W(0.5, 1.0, " baixa."), W(3.1, 3.5, " No"), W(3.5, 4.0, " és"), W(4.0, 4.5, " cert."),
+    ])
+    turns = [tr.Turn(0.0, 2.0, "B"), tr.Turn(3.0, 5.0, "A")]
+    out = tr.split_by_speaker([seg], turns)
+    assert [(s.speaker, s.text, s.start, s.end) for s in out] == [("B", "L'atur baixa.", 0.0, 1.0), ("A", "No és cert.", 3.1, 4.5)]
+    renamed = tr.rename_speakers(out)  # per ordre d'aparició, no pel nom intern de pyannote
+    assert [s.speaker for s in renamed] == ["SPEAKER_00", "SPEAKER_01"]
+
+
+def test_speaker_at_uses_overlap_then_nearby_turn(tr):
+    turns = [tr.Turn(0.0, 2.0, "A"), tr.Turn(2.0, 10.0, "B")]
+    assert tr.speaker_at(1.5, 3.0, turns) == "B"           # 1 s amb B > 0,5 s amb A
+    assert tr.speaker_at(10.4, 10.6, turns) == "B"         # silenci curt: el torn més proper
+    assert tr.speaker_at(30.0, 31.0, turns) is None        # massa lluny: sense parlant
+    seg = tr.Segment(0.0, 1.0, " Hola ")
+    assert tr.split_by_speaker([seg], [])[0].speaker is None  # --sense-parlants
+
+
+def test_merge_keeps_speakers_apart_and_respects_gaps(tr):
+    S = tr.Segment
+    segs = [S(0, 2, "Hola,", "A"), S(2.2, 4, "bona nit.", "A"), S(4.1, 6, "Gràcies.", "B"), S(9, 10, "Seguim.", "B")]
+    merged = tr.merge_turns(segs)
+    assert [(s.speaker, s.text) for s in merged] == [("A", "Hola, bona nit."), ("B", "Gràcies."), ("B", "Seguim.")]
+    long = [S(i * 10.0, i * 10.0 + 9.5, f"tros {i}", "A") for i in range(5)]
+    assert all(s.end - s.start <= tr.MAX_SEGMENT_S for s in tr.merge_turns(long))
+
+
+def test_vtt_and_json_are_read_by_the_validator_with_speakers(tr):
+    S = tr.Segment
+    segs = [
+        S(1.0, 6.0, "Segons l'INE, l'atur a Espanya és del 10,9% el tercer trimestre del 2026.", "SPEAKER_00"),
+        S(7.25, 12.0, "Fals: és del 14% <i>i</i> & més.", "SPEAKER_01"),
+        S(13.0, 14.0, "Gràcies.", "SPEAKER_00"),
+    ]
+    vtt = tr.to_vtt(segs)
+    assert vtt.startswith("WEBVTT") and "00:00:07.250 --> 00:00:12.000" in vtt and "&lt;i&gt;" in vtt
+    cues, fmt = parse_transcript(vtt)
+    assert fmt == "vtt_srt" and [c.speaker for c in cues] == ["SPEAKER_00", "SPEAKER_01", "SPEAKER_00"]
+    assert cues[1].text == "Fals: és del 14% <i>i</i> & més." and cues[1].start_s == 7.25
+    assert [g.speaker for g in group_cues(cues)] == ["SPEAKER_00", "SPEAKER_01", "SPEAKER_00"]
+
+    cues, fmt = parse_transcript(tr.to_json(segs, {"language": "ca", "model": "m"}))
+    assert fmt == "json" and speakers_in(cues) == [("SPEAKER_00", 2), ("SPEAKER_01", 1)]
+
+
+def test_cli_defaults(tr):
+    a = tr.parse_args(["debat.mp4"])
+    assert a.idioma == "ca" and a.format == "vtt" and not a.sense_parlants and a.dispositiu == "auto"
+    assert tr.default_model("ca") == "projecte-aina/faster-whisper-large-v3-ca-3catparla"
+    assert tr.default_model("es") == tr.default_model("fr") == "large-v3"
+    assert tr.is_url("https://www.youtube.com/watch?v=x") and not tr.is_url("C:\\videos\\debat.mp4")
+    assert tr.vtt_time(3725.5) == "01:02:05.500"

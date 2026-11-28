@@ -149,4 +149,28 @@ test.describe("Validador de notícies i vídeos (mode demo)", () => {
     await expect(page.getByTestId("validator-claim")).toHaveCount(1);
     await expect(page.getByTestId("validator-claim").first()).toContainText("Enganyós");
   });
+
+  test("transcripció amb diversos parlants: assignació «Parlant → actor» abans de verificar", async ({ page }) => {
+    await page.getByRole("tab", { name: "Vídeo" }).click();
+    const vtt = [
+      "WEBVTT", "",
+      "00:00:01.000 --> 00:00:06.000", "<v SPEAKER_00>Segons l'INE, l'atur a Espanya és del 10,9% el tercer trimestre del 2026.", "",
+      "00:00:07.000 --> 00:00:12.000", "<v Marta Vidal>L'atur a Espanya és del 14% el tercer trimestre del 2026.", "",
+    ].join("\n");
+    await page.getByLabel("Transcripció (enganxada o pujada)").fill(vtt);
+    const group = page.getByRole("group", { name: "Parlants (2)" });
+    await expect(group).toBeVisible();
+    await expect(group.getByLabel(/Marta Vidal/)).toHaveValue("marta-vidal-demo"); // suggerit pel nom de l'etiqueta
+    await expect(group.getByLabel(/SPEAKER_00/)).toHaveValue("");
+    await group.getByLabel(/SPEAKER_00/).selectOption({ label: "Joan Serra (demo)" });
+    await page.getByRole("button", { name: "Analitza" }).click();
+
+    const claims = page.getByTestId("validator-claim");
+    await expect(claims).toHaveCount(2);
+    await expect(claims.nth(0)).toContainText("SPEAKER_00");
+    await expect(claims.nth(0)).toContainText("Joan Serra (demo)");
+    await expect(claims.nth(0)).toContainText("parlant assignat per tu");
+    await expect(claims.nth(1)).toContainText("Marta Vidal (demo)");
+    await expect(page.getByTestId("validator-speakers")).toContainText("SPEAKER_00");
+  });
 });

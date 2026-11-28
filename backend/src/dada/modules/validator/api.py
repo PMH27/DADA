@@ -15,7 +15,7 @@ topall de descàrregues simultànies i claus d'accés per informe (`?k=`), perqu
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlmodel import Session
 
 from dada.core.access import issue, require_key
@@ -28,14 +28,17 @@ from dada.modules.validator.service import (
     ValidationReportOut,
     ValidatorError,
     build_report,
+    detect_speakers,
     validate_article_text,
     validate_article_url,
     validate_transcript,
     validate_video_url,
 )
+from dada.modules.validator.transcript import MAX_SPEAKER_CHARS
 from dada.modules.validator.youtube import parse_video_id
 
 CLIENT_VALUE = "validator"
+MAX_SPEAKERS = 30
 MAX_INPUT = 400_000  # = VALIDATOR_MAX_INPUT_CHARS per defecte; el servei torna a comprovar-ho amb la configuració
 
 router = APIRouter(prefix="/api/validator", tags=["validador"])
@@ -44,6 +47,7 @@ router = APIRouter(prefix="/api/validator", tags=["validador"])
 _client_guard = require_client(CLIENT_VALUE)
 _analysis_limit = rate_limited("validator", "rate_limit_per_minute")
 _url_limit = rate_limited("validator-url", "url_fetch_rate_per_minute")
+_speakers_limit = rate_limited("validator-speakers", "rate_limit_per_minute")  # comptador propi: no gasta el de les anàlisis
 
 
 def _issue(report: ValidationReportOut) -> ValidationReportOut:
@@ -74,6 +78,37 @@ class TranscriptIn(_In):
     channel: str | None = Field(None, max_length=120)
     speaker_slug: str | None = Field(None, max_length=80)
     origin: Literal["pasted", "uploaded"] = "pasted"
+    # Parlants de la transcripció → actor de l'Hemeroteca (slug) o null per deixar-lo sense assignar
+    speakers: dict[str, str | None] | None = Field(None, max_length=MAX_SPEAKERS)
+
+    @field_validator("speakers")
+    @classmethod
+    def _check_speakers(cls, value: dict[str, str | None] | None) -> dict[str, str | None] | None:
+        if value is None:
+            return None
+        for label, slug in value.items():
+            if not label.strip() or len(label) > MAX_SPEAKER_CHARS:
+                raise ValueError("Etiqueta de parlant buida o massa llarga.")
+            if slug is not None and len(slug) > 80:
+                raise ValueError("Slug d'actor massa llarg.")
+        return {label.strip(): (slug.strip() or None) if slug else None for label, slug in value.items()}
+
+
+class SpeakersIn(_In):
+    transcript: str = Field(min_length=3, max_length=MAX_INPUT)
+
+
+class DetectedSpeaker(BaseModel):
+    label: str
+    cues: int
+    suggested_actor_slug: str | None
+    suggested_actor_name: str | None
+
+
+class SpeakersOut(BaseModel):
+    format: str
+    cues: int
+    speakers: list[DetectedSpeaker]
 
 
 def _clean(value: str | None) -> str | None:
@@ -126,9 +161,17 @@ def validate_transcript_text(body: TranscriptIn, session: Session = Depends(get_
     return _issue(_run(
         lambda: validate_transcript(
             session, body.transcript, video_url=_clean(body.video_url), title=body.title.strip(), channel=_clean(body.channel),
-            speaker_slug=_clean(body.speaker_slug), origin=body.origin,
+            speaker_slug=_clean(body.speaker_slug), origin=body.origin, speakers=body.speakers,
         )
     ))
+
+
+@router.post(
+    "/transcript/speakers", response_model=SpeakersOut, dependencies=[Depends(_client_guard), Depends(_speakers_limit)]
+)
+def preview_speakers(body: SpeakersIn, session: Session = Depends(get_session)) -> SpeakersOut:
+    """Parlants detectats a la transcripció i l'actor suggerit per a cadascun, per assignar-los ABANS de verificar. No desa res."""
+    return SpeakersOut(**_run(lambda: detect_speakers(session, body.transcript)))
 
 
 @router.get("/examples")

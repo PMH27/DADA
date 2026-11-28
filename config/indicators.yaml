@@ -131,3 +131,125 @@ indicators:
     human_url: https://www.ine.es/consul/serie.do?s=IPV1379&c=2
     note: Preu de compravenda (habitatge nou i de segona mà). No mesura el lloguer.
 
+
+  # --- Afegits el 2026-11-28 (2a tanda): renda, lloguer, població estrangera i ocupació (sèries verificades a l'API Tempus) ---
+  - id: renda_espanya
+    name: Renda neta mitjana per persona (Enquesta de condicions de vida), Espanya
+    metric: renda
+    territory: Espanya
+    source: ine
+    series_id: ECV3943  # taula 9947; ECV 2025 = 15.620 €
+    unit: "€"
+    kind: level
+    frequency: annual
+    human_url: https://www.ine.es/consul/serie.do?s=ECV3943&c=2
+    note: L'any és el de l'enquesta; la renda és la de l'any anterior (ECV 2025 = ingressos del 2024). Nominal, sense alquiler imputat. Una afirmació sobre la renda «real» o en % no és comparable.
+
+  - id: renda_catalunya
+    name: Renda neta mitjana per persona (Enquesta de condicions de vida), Catalunya
+    metric: renda
+    territory: Catalunya
+    source: ine
+    series_id: ECV3907  # taula 9947; ECV 2025 = 17.262 €
+    unit: "€"
+    kind: level
+    frequency: annual
+    human_url: https://www.ine.es/consul/serie.do?s=ECV3907&c=2
+    note: L'any és el de l'enquesta; la renda és la de l'any anterior (ECV 2025 = ingressos del 2024). Nominal, sense alquiler imputat.
+
+  - id: renda_llar_espanya
+    name: Renda neta mitjana per llar (Enquesta de condicions de vida), Espanya
+    metric: renda_llar
+    territory: Espanya
+    source: ine
+    series_id: ECV4275  # taula 9949; ECV 2025 = 38.994 €
+    unit: "€"
+    kind: level
+    frequency: annual
+    human_url: https://www.ine.es/consul/serie.do?s=ECV4275&c=2
+    note: L'any és el de l'enquesta; la renda és la de l'any anterior. Nominal, sense alquiler imputat.
+
+  - id: renda_llar_catalunya
+    name: Renda neta mitjana per llar (Enquesta de condicions de vida), Catalunya
+    metric: renda_llar
+    territory: Catalunya
+    source: ine
+    series_id: ECV4257  # taula 9949; ECV 2025 = 43.889 €
+    unit: "€"
+    kind: level
+    frequency: annual
+    human_url: https://www.ine.es/consul/serie.do?s=ECV4257&c=2
+    note: L'any és el de l'enquesta; la renda és la de l'any anterior. Nominal, sense alquiler imputat.
+
+  - id: lloguer_espanya
+    name: IPC, lloguer d'habitatge principal, variació anual, Espanya
+    metric: lloguer
+    territory: Espanya
+    source: ine
+    series_id: IPC291806  # taula 76128 (subclasses ECOICOP v2); octubre 2026 = 2,7 %
+    unit: "%"
+    kind: rate
+    frequency: monthly
+    human_url: https://www.ine.es/consul/serie.do?s=IPC291806&c=2
+    note: Mesura l'evolució dels lloguers de TOTS els contractes vigents, no el preu dels contractes nous (que puja més). Una pujada acumulada de diversos anys no és comparable.
+
+  - id: lloguer_catalunya
+    name: IPC, lloguer d'habitatge, variació anual, Catalunya
+    metric: lloguer
+    territory: Catalunya
+    source: ine
+    series_id: IPC296459  # taula 76137 (subgrups per CCAA); octubre 2026 = 2,2 %
+    unit: "%"
+    kind: rate
+    frequency: monthly
+    human_url: https://www.ine.es/consul/serie.do?s=IPC296459&c=2
+    note: Mesura l'evolució dels lloguers de tots els contractes vigents, no el preu dels contractes nous.
+
+  - id: immigracio_espanya
+    name: Població resident de nacionalitat estrangera (Estadística Continua de Població), Espanya
+    metric: immigracio
+    territory: Espanya
+    source: ine
+    series_id: ECP701  # taula 77019; 7.518.237
+    unit: persones
+    kind: level
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=ECP701&c=2
+    note: Nacionalitat estrangera, no lloc de naixement (els nascuts a l'estranger són una altra xifra, més alta). No inclou persones en situació irregular no empadronades.
+
+  - id: immigracio_catalunya
+    name: Població resident de nacionalitat estrangera (Estadística Continua de Població), Catalunya
+    metric: immigracio
+    territory: Catalunya
+    source: ine
+    series_id: ECP183197  # taula 59587; 1.609.554
+    unit: persones
+    kind: level
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=ECP183197&c=2
+    note: Nacionalitat estrangera, no lloc de naixement.
+
+  - id: nascuts_estranger_espanya
+    name: Població resident nascuda a l'estranger (Estadística Continua de Població), Espanya
+    metric: nascuts_estranger
+    territory: Espanya
+    source: ine
+    series_id: ECP239561  # taula 79273; 10.433.091
+    unit: persones
+    kind: level
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=ECP239561&c=2
+    note: Inclou espanyols nascuts a l'estranger. Per a Catalunya no s'ha trobat la sèrie a l'API (només a la web de l'INE).
+
+  - id: ocupacio_espanya
+    name: Persones ocupades (EPA), total nacional
+    metric: ocupacio
+    territory: Espanya
+    source: ine
+    series_id: EPA387796  # taula 65109; 2026T3 = 22.852,6 milers
+    unit: persones
+    scale: 1000  # l'INE publica milers de persones
+    kind: level
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=EPA387796&c=2
+    note: Ocupats segons l'EPA (enquesta), no afiliats a la Seguretat Social (registre, xifra diferent).

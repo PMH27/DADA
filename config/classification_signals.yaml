@@ -1,0 +1,72 @@
+# Senyals per a la PROPOSTA AUTOMÀTICA de classificació de mitjans (ADR 0014).
+# La proposta mai no substitueix la classificació humana (config/outlets/*.yaml): és un indici amb proves, sempre
+# «proposta automàtica — pendent de revisió humana». Una persona pot editar aquests termes; cada canvi s'ha de justificar.
+#
+# Mètode (lèxic marcat, a la manera de Gentzkow i Shapiro 2010): hi ha expressions que fan servir sobretot els mitjans d'un
+# costat per parlar d'un mateix fet. Es compten als TITULARS i ENTRADETES desats (mai el cos) dels darrers `window_days`.
+# Límits coneguts: un terme també pot aparèixer citant algú del costat contrari; les llistes no són exhaustives; un mitjà amb
+# poques coincidències queda «sense prou dades». Per això la proposta porta la confiança i les coincidències visibles.
+
+window_days: 90
+min_hits: 5            # per sota d'això: sense proposta de text
+confidence:            # coincidències totals → confiança
+  baixa: 5
+  mitjana: 20
+  alta: 50
+smoothing: 4           # (pos - neg) / (pos + neg + smoothing): amb poques coincidències la proposta tendeix a 0
+weights:               # pes de cada família de senyals a la proposta combinada
+  wikidata: 0.5
+  text: 0.5
+review_gap: 2          # diferència amb el valor humà a partir de la qual es marca «revisa-ho»
+
+axes:
+  esquerra_dreta:
+    # signe -1 = esquerra, +1 = dreta (com l'eix -3..+3 de spectrum_axes.yaml)
+    terms:
+      - {t: [ultraderecha, ultradreta], s: -1, why: "Etiqueta per a Vox i similars més freqüent als mitjans progressistes"}
+      - {t: [fachosfera], s: -1, why: "Terme encunyat i difós des de l'esquerra"}
+      - {t: [lawfare], s: -1, why: "Marc interpretatiu de l'esquerra sobre causes judicials"}
+      - {t: [trifachito, trifachitos], s: -1, why: "Despectiu de l'esquerra per a PP, Vox i Cs"}
+      - {t: [derecha mediatica, dreta mediatica], s: -1, why: "Marc crític amb els mitjans conservadors"}
+      - {t: [personas migrantes, persones migrants], s: -1, why: "Forma preferida en guies d'estil progressistes"}
+      - {t: [socialcomunista, socialcomunistas, gobierno socialcomunista], s: 1, why: "Despectiu de la dreta per al govern de coalició"}
+      - {t: [sanchismo, sanchista, sanchistas], s: 1, why: "Personalització crítica pròpia dels mitjans conservadors"}
+      - {t: [okupa, okupas, okupacion], s: 1, why: "Grafia i marc més habituals als mitjans conservadors"}
+      - {t: [inmigracion ilegal, inmigrantes ilegales, immigracio illegal], s: 1, why: "Les guies d'estil progressistes recomanen «irregular»"}
+      - {t: [ideologia de genero], s: 1, why: "Marc crític de la dreta"}
+      - {t: [podemitas, podemita], s: 1, why: "Despectiu de la dreta"}
+      - {t: [chiringuito, chiringuitos], s: 1, why: "Marc crític amb la despesa pública, freqüent a la dreta"}
+      - {t: [filoetarra, filoetarras, bilduetarras], s: 1, why: "Despectiu de la dreta per a EH Bildu"}
+  nacional:
+    # signe -1 = centralisme, +1 = sobiranisme (com spectrum_axes.yaml)
+    terms:
+      - {t: [presos politics, presos politicos], s: 1, why: "Marc independentista per als condemnats del procés"}
+      - {t: [exiliats, exiliados, exili], s: 1, why: "Marc independentista per a Puigdemont i altres"}
+      - {t: [estat espanyol, estado espanol], s: 1, why: "Preferit al sobiranisme en lloc d'«Espanya»"}
+      - {t: [dret a decidir, derecho a decidir], s: 1, why: "Marc del sobiranisme"}
+      - {t: [paisos catalans], s: 1, why: "Concepte nacional propi de l'independentisme"}
+      - {t: [repressio, represion del estado], s: 1, why: "Marc independentista per a l'acció judicial i policial"}
+      - {t: [autodeterminacio, autodeterminacion], s: 1, why: "Reivindicació sobiranista"}
+      - {t: [golpistas, golpista, golpe de estado], s: -1, why: "Marc unionista per a l'1-O"}
+      - {t: [separatistas, separatista, separatismo], s: -1, why: "Despectiu unionista per a l'independentisme"}
+      - {t: [secesionistas, secesionismo], s: -1, why: "Marc unionista"}
+      - {t: [profugo, fugado, fugat], s: -1, why: "Marc unionista per a Puigdemont"}
+      - {t: [constitucionalistas, constitucionalismo, constitucionalista], s: -1, why: "Autodenominació del bloc unionista"}
+      - {t: [unidad de espana], s: -1, why: "Marc centralista"}
+      - {t: [adoctrinamiento], s: -1, why: "Marc crític amb l'escola catalana i TV3, freqüent als mitjans centralistes"}
+
+# Wikidata: propietats que es llegeixen de cada mitjà (camp `wikidata` del YAML del mitjà, verificat per una persona)
+wikidata:
+  # Valors de P1387 (alineació política) i P1142 (ideologia) → valor proposat a cada eix. Wikidata fa servir les dues
+  # propietats de manera irregular, per això es llegeixen juntes. Un QID que no és aquí no compta (no s'endevina res).
+  # QID i etiquetes comprovats amb l'API de Wikidata el 2026-11-28.
+  esquerra_dreta:
+    Q204481: {valor: 3, label: ultradreta}
+    Q7169: {valor: 2, label: conservadorisme}
+    Q6216: {valor: 1, label: "liberalisme (a Espanya, sovint liberal-conservador: revisa-ho)"}
+    Q164597: {valor: -2, label: esquerra}
+    Q821102: {valor: -1, label: progressisme}
+  nacional:
+    Q893331: {valor: 3, label: independentisme català}
+    Q74373239: {valor: 1, label: catalanisme}
+    Q948731: {valor: -2, label: nacionalisme espanyol}

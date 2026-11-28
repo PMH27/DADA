@@ -6,6 +6,7 @@ slug: publico
 nom: Público
 pais: ES
 llengua: es
+wikidata: Q1835391  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.publico.es
 feeds:
 - url: https://www.publico.es/

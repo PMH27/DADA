@@ -1,5 +1,5 @@
 import { apiUrl, authHeaders, withKey } from "../../shared/api/base";
-import type { ValidationReport } from "../../shared/api/client";
+import type { DetectedSpeakers, ValidationReport } from "../../shared/api/client";
 
 /** Error amb el missatge que el backend adreça a la persona (`detail`), no un «422 Unprocessable Entity» genèric. */
 export class ValidatorRequestError extends Error {}
@@ -12,6 +12,8 @@ export type ValidatorRequest =
   | {
       kind: "transcript"; transcript: string; video_url: string | null; title: string; channel: string | null;
       speaker_slug: string | null; origin: "pasted" | "uploaded";
+      /** Parlant de la transcripció → slug de l'actor (null = sense assignar). */
+      speakers?: Record<string, string | null> | null;
     };
 
 export function detailMessage(body: unknown, fallback: string): string {
@@ -35,6 +37,18 @@ export async function postValidation(req: ValidatorRequest): Promise<ValidationR
     throw new ValidatorRequestError(detailMessage(parsed, `L'anàlisi ha fallat (${res.status}). Torna-ho a provar.`));
   }
   return (await res.json()) as ValidationReport;
+}
+
+/** Parlants detectats i actor suggerit, per assignar-los abans de verificar. El backend no desa res. */
+export async function detectSpeakers(transcript: string): Promise<DetectedSpeakers> {
+  const res = await fetch(apiUrl("/api/validator/transcript/speakers"), {
+    method: "POST", headers: { ...HEADERS, ...authHeaders() }, body: JSON.stringify({ transcript }),
+  });
+  if (!res.ok) {
+    const parsed = await res.json().catch(() => null);
+    throw new ValidatorRequestError(detailMessage(parsed, `No s'han pogut detectar els parlants (${res.status}).`));
+  }
+  return (await res.json()) as DetectedSpeakers;
 }
 
 export async function getRun(id: number, key?: string | null): Promise<ValidationReport> {

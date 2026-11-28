@@ -42,6 +42,7 @@ class IndicatorDef(BaseModel):
     human_url: str  # pàgina oficial per consultar la sèrie
     live: bool = True  # False = només fixtures (no s'ha pogut verificar un endpoint real)
     note: str | None = None
+    scale: float = 1.0  # factor per passar el valor publicat a `unit` (p. ex. l'EPA dona milers de persones → 1000)
 
 
 class DataPoint(BaseModel):

@@ -525,8 +525,25 @@ export interface ValidatorClaim {
   timestamp: string;
   watch_url: string | null;
   speaker: ValidatorSpeaker | null;
+  /** Etiqueta del parlant a la transcripció (SPEAKER_00, «Pedro Sánchez»…), si n'hi ha. */
+  speaker_label?: string | null;
   verdict: Verdict | null;
   crossref: ValidatorCrossref[];
+}
+
+export interface ValidatorSpeakerSummary {
+  label: string;
+  actor_slug: string | null;
+  actor_name: string | null;
+  how: "assignat" | "etiqueta" | null;
+  claims: number;
+}
+
+/** Previsualització dels parlants d'una transcripció (`POST /api/validator/transcript/speakers`, no desa res). */
+export interface DetectedSpeakers {
+  format: "json" | "vtt_srt" | "timestamped" | "plain";
+  cues: number;
+  speakers: { label: string; cues: number; suggested_actor_slug: string | null; suggested_actor_name: string | null }[];
 }
 
 export interface ValidatorSummarySentence {
@@ -542,6 +559,7 @@ export interface ValidatorTranscriptLine {
   timestamp: string;
   text: string;
   watch_url: string | null;
+  speaker?: string | null;
 }
 
 export interface ValidationReport {
@@ -565,6 +583,7 @@ export interface ValidationReport {
   summary: { method: string; label: string; sentences: ValidatorSummarySentence[] };
   counts: Record<string, number>;
   claims: ValidatorClaim[];
+  speakers?: ValidatorSpeakerSummary[];
   transcript: ValidatorTranscriptLine[] | null;
   /** Només en remot: clau (`?k=`) per tornar a obrir l'informe. */
   access_key?: string | null;
@@ -590,4 +609,32 @@ export interface SourceHealth {
   last_error: string | null;
   consecutive_failures: number;
   last_items: number;
+}
+
+/** Proposta automàtica de classificació d'un mitjà (ADR 0014): sempre pendent de revisió humana. */
+export interface OutletAxisProposal {
+  axis: "esquerra_dreta" | "nacional";
+  human_value: number | null;
+  proposed_value: number | null;
+  confidence: "sense prou dades" | "baixa" | "mitjana" | "alta";
+  differs: boolean;
+  note: string | null;
+  text: {
+    value: number | null; score: number; hits: number; articles: number; confidence: string;
+    evidence: { term: string; side: number; articles: number; why: string }[];
+    examples: { title: string; url: string; published_at: string; term: string }[];
+  };
+  wikidata: { qid: string | null; url: string | null; value: number | null; matches: { qid: string; label: string; valor: number }[]; note: string | null };
+}
+
+export interface OutletProposal {
+  slug: string;
+  name: string;
+  human_status: string;
+  notice: string;
+  method: string;
+  axes: OutletAxisProposal[];
+  ownership: { owners: string[]; source_url: string | null; human_group: string | null; human_verified: boolean; matches: boolean | null };
+  generated_at: string;
+  window_days: number;
 }

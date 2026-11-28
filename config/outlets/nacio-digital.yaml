@@ -3,6 +3,7 @@ slug: nacio-digital
 nom: Nació Digital
 pais: ES
 llengua: ca
+wikidata: Q11938312  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.naciodigital.cat
 feeds:
 - url: https://www.naciodigital.cat/rss

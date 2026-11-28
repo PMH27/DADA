@@ -3,6 +3,7 @@ slug: okdiario
 nom: OKDiario
 pais: ES
 llengua: es
+wikidata: Q30901816  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://okdiario.com
 feeds:
 - url: https://okdiario.com/feed

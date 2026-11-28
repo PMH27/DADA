@@ -79,18 +79,28 @@ function CrossrefPanel({ items }: { items: ValidatorCrossref[] }) {
   );
 }
 
+const SPEAKER_HOW: Record<string, string> = {
+  indicat: "indicat per tu",
+  assignat: "parlant assignat per tu",
+  etiqueta: "nom del parlant a la transcripció",
+  atribuida: "atribuït pel text · heurística",
+};
+
 function ClaimBlock({ c }: { c: ValidatorClaim }) {
   return (
     <div data-testid="validator-claim">
-      {(c.start_s != null || c.speaker) && (
+      {(c.start_s != null || c.speaker || c.speaker_label) && (
         <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
           {c.start_s != null && <Timestamp label={c.timestamp} href={c.watch_url} />}
-          {c.speaker && (
+          {c.speaker_label && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]" data-testid="speaker-label">{c.speaker_label}</span>}
+          {c.speaker ? (
             <span>
               Orador: <Link className="font-semibold underline" to={`/hemeroteca/${c.speaker.slug}`}>{c.speaker.name}</Link>{" "}
-              <span className="text-slate-400">({c.speaker.how === "indicat" ? "indicat per tu" : "atribuït pel text · heurística"})</span>
+              <span className="text-slate-400">({SPEAKER_HOW[c.speaker.how] ?? SPEAKER_HOW.atribuida})</span>
             </span>
-          )}
+          ) : c.speaker_label ? (
+            <span className="text-slate-400">parlant sense assignar</span>
+          ) : null}
         </div>
       )}
       <VerdictCard claim={c} />
@@ -156,6 +166,29 @@ export function ReportView({ report: r, onPaste }: { report: ValidationReport; o
             <p className="mt-2 text-[11px] text-slate-400">Frases literals del text (màxim 3, ≤ 300 caràcters), triades amb TF-IDF + PageRank. No s'hi escriu res de nou.</p>
           </div>
 
+          {!!r.speakers?.length && (
+            <div className="mb-5 rounded-lg border border-slate-200 bg-white p-4" data-testid="validator-speakers">
+              <h3 className="mb-2 text-sm font-semibold">Parlants ({r.speakers.length})</h3>
+              <ul className="space-y-1 text-sm">
+                {r.speakers.map((s) => (
+                  <li key={s.label} className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[13px]">{s.label}</span>
+                    <span aria-hidden="true" className="text-slate-400">→</span>
+                    {s.actor_slug ? (
+                      <Link className="font-semibold underline" to={`/hemeroteca/${s.actor_slug}`}>{s.actor_name}</Link>
+                    ) : (
+                      <span className="text-slate-500">sense assignar</span>
+                    )}
+                    <span className="text-xs text-slate-400">
+                      {s.claims} {s.claims === 1 ? "afirmació verificable" : "afirmacions verificables"}
+                      {s.how ? ` · ${SPEAKER_HOW[s.how]}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <h3 className="mb-2 text-sm font-semibold">Afirmacions verificables ({r.claims.length})</h3>
           <div className="space-y-4">
             {r.claims.map((c) => <ClaimBlock key={c.claim_id} c={c} />)}
@@ -170,7 +203,10 @@ export function ReportView({ report: r, onPaste }: { report: ValidationReport; o
                 {r.transcript.map((l, i) => (
                   <li key={`${l.start_s}-${i}`} className="flex items-start gap-2">
                     <span className="w-16 shrink-0"><Timestamp label={l.timestamp} href={l.watch_url} /></span>
-                    <span className="text-slate-700">{l.text}</span>
+                    <span className="text-slate-700">
+                      {l.speaker && <b className="mr-1 font-mono text-[12px] text-slate-500">{l.speaker}:</b>}
+                      {l.text}
+                    </span>
                   </li>
                 ))}
               </ol>

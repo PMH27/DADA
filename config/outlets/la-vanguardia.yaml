@@ -3,6 +3,7 @@ slug: la-vanguardia
 nom: La Vanguardia
 pais: ES
 llengua: es
+wikidata: Q511533  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.lavanguardia.com
 feeds:
 - url: https://www.lavanguardia.com/rss/home.xml

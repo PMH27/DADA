@@ -4,8 +4,9 @@ La transcripció és contingut de tercers i DADES NO FIABLES: només viu en mem�
 """
 
 import html
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 MAX_CUES = 20_000
 TARGET_SEGMENT_CHARS = 700
@@ -18,6 +19,15 @@ _STAMP_ONLY_RE = re.compile(r"^\s*(?:(\d{1,3}):)?(\d{1,2}):(\d{2})\s*$")
 _STAMP_TEXT_RE = re.compile(r"^\s*(?:\[|\()?(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:\]|\))?\s+(\S.*)$")
 _TAG_RE = re.compile(r"<[^>]{0,200}>")
 _WS_RE = re.compile(r"\s+")
+# Parlants (diarització o transcripció amb noms): «<v Nom>» de WebVTT, «SPEAKER_00: …», «Pedro Sánchez: …», «MODERADORA: …»
+MAX_SPEAKER_CHARS = 60
+_VOICE_RE = re.compile(r"^\s*<v(?:\.[\w.-]+)?\s+([^>]{1,60})>", re.IGNORECASE)
+_UPPER = "A-ZÀÁÈÉÍÏÒÓÚÜÇÑ"
+_LABEL_RE = re.compile(
+    rf"^\s*\[?(?P<label>(?:SPEAKER|PARLANT|SPK|ORADORA?|LOCUTORA?|INTERVINENT)[ _-]?\d{{1,3}}"
+    rf"|[{_UPPER}]{{2,}}(?:\s+[{_UPPER}]{{2,}}){{0,3}}"
+    rf"|[{_UPPER}][a-zà-ÿ'’-]+(?:\s+(?:de\s+|del\s+|i\s+|y\s+)?[{_UPPER}][\wÀ-ÿ'’-]+){{1,4}})\]?\s*:\s+(?P<text>\S.*)$"
+)
 _NOISE_RE = re.compile(r"^\s*[\[(♪]\s*(música|musica|music|aplaudiments|aplausos|applause|riures|risas)\s*[\])♪]\s*$", re.IGNORECASE)
 
 
@@ -26,6 +36,7 @@ class Cue:
     start_s: float | None
     text: str
     end_s: float | None = None
+    speaker: str | None = None  # etiqueta del parlant tal com ve a la transcripció (SPEAKER_00, «Pedro Sánchez»…)
 
 
 @dataclass(frozen=True)
@@ -37,6 +48,7 @@ class TimedSegment:
     text: str
     # (posició del caràcter on comença cada cue dins `text`, segon d'inici): serveix per datar una frase concreta del segment
     offsets: tuple[tuple[int, float | None], ...] = ()
+    speaker: str | None = None  # un segment mai no barreja parlants
 
     def cue_lines(self) -> list[tuple[float | None, str]]:
         """(segon, text) de cada cue original del segment: serveix per mostrar la transcripció amb una marca de temps per línia."""
@@ -61,6 +73,35 @@ class TimedSegment:
             if off <= idx and start is not None:
                 at = start
         return at
+
+
+def split_speaker(line: str) -> tuple[str | None, str]:
+    """(parlant, text) d'una línia. Sense etiqueta reconeguda: (None, línia)."""
+    if m := _VOICE_RE.match(line):
+        return m.group(1).strip()[:MAX_SPEAKER_CHARS], line[m.end():]
+    if m := _LABEL_RE.match(line):
+        return m.group("label").strip()[:MAX_SPEAKER_CHARS], m.group("text")
+    return None, line
+
+
+def inherit_speakers(cues: list[Cue]) -> list[Cue]:
+    """Una cue sense etiqueta és del darrer parlant que ha parlat (si la transcripció en porta)."""
+    if not any(c.speaker for c in cues):
+        return cues
+    out, current = [], None
+    for c in cues:
+        current = c.speaker or current
+        out.append(c if c.speaker or current is None else replace(c, speaker=current))
+    return out
+
+
+def speakers_in(cues: list[Cue]) -> list[tuple[str, int]]:
+    """Parlants en ordre d'aparició, amb el nombre de cues de cadascun."""
+    counts: dict[str, int] = {}
+    for c in cues:
+        if c.speaker:
+            counts[c.speaker] = counts.get(c.speaker, 0) + 1
+    return list(counts.items())
 
 
 def _secs(h: str | None, m: str, s: str, frac: str | None = None) -> float:
@@ -89,8 +130,11 @@ def parse_cues(text: str) -> list[Cue]:
         start, end = _secs(*g[0:4]), _secs(*g[4:8])
         i += 1
         body: list[str] = []
+        speaker: str | None = None
         while i < len(lines) and lines[i].strip():
-            line = _clean(lines[i])
+            who, rest = split_speaker(lines[i])
+            speaker = speaker or who
+            line = _clean(rest)
             if line:
                 body.append(line)
             i += 1
@@ -98,8 +142,8 @@ def parse_cues(text: str) -> list[Cue]:
         prev_lines = body or prev_lines
         joined = " ".join(fresh).strip()
         if joined and not _NOISE_RE.match(joined):
-            cues.append(Cue(start, joined, end))
-    return cues
+            cues.append(Cue(start, joined, end, speaker))
+    return inherit_speakers(cues)
 
 
 def parse_timestamped_lines(text: str) -> list[Cue]:
@@ -110,9 +154,10 @@ def parse_timestamped_lines(text: str) -> list[Cue]:
 
     def flush() -> None:
         nonlocal start, buf
-        joined = _clean(" ".join(buf))
+        who, rest = split_speaker(_clean(" ".join(buf)))
+        joined = rest.strip()
         if start is not None and joined and not _NOISE_RE.match(joined):
-            cues.append(Cue(start, joined))
+            cues.append(Cue(start, joined, speaker=who))
         start, buf = None, []
 
     for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
@@ -130,16 +175,57 @@ def parse_timestamped_lines(text: str) -> list[Cue]:
         elif raw.strip() and start is not None:
             buf.append(raw)
     flush()
-    return cues
+    return inherit_speakers(cues)
 
 
 def parse_plain(text: str) -> list[Cue]:
-    """Text sense marques de temps: un paràgraf = una cue sense temps."""
-    return [Cue(None, c) for p in re.split(r"\n\s*\n", text) if (c := _clean(p))][:MAX_CUES]
+    """Text sense marques de temps: un paràgraf (o una línia «Nom: …») = una cue sense temps."""
+    lines = [ln for ln in text.replace("\r\n", "\n").split("\n") if ln.strip()]
+    if sum(1 for ln in lines if split_speaker(ln)[0]) >= 2:  # diàleg «Nom: text» línia a línia
+        pieces = lines
+    else:
+        pieces = re.split(r"\n\s*\n", text)
+    cues = []
+    for p in pieces:
+        who, rest = split_speaker(_clean(p))
+        if rest.strip():
+            cues.append(Cue(None, rest.strip(), speaker=who))
+    return inherit_speakers(cues[:MAX_CUES])
+
+
+def parse_json_segments(text: str) -> list[Cue] | None:
+    """JSON de WhisperX / faster-whisper / l'script `scripts/transcriu.py`: {"segments": [{start, end, text, speaker}]} o la llista."""
+    stripped = text.lstrip()
+    if not stripped.startswith(("{", "[")):
+        return None
+    try:
+        data = json.loads(stripped)
+    except ValueError:
+        return None
+    segs = data.get("segments") if isinstance(data, dict) else data
+    if not isinstance(segs, list):
+        return None
+    cues: list[Cue] = []
+    for seg in segs[:MAX_CUES]:
+        if not isinstance(seg, dict) or not isinstance(seg.get("text"), str):
+            continue
+        body = _clean(seg["text"])
+        if not body or _NOISE_RE.match(body):
+            continue
+        start, end = seg.get("start"), seg.get("end")
+        who = seg.get("speaker")
+        cues.append(Cue(
+            float(start) if isinstance(start, (int, float)) else None, body,
+            float(end) if isinstance(end, (int, float)) else None,
+            str(who).strip()[:MAX_SPEAKER_CHARS] if who else None,
+        ))
+    return inherit_speakers(cues)
 
 
 def parse_transcript(text: str) -> tuple[list[Cue], str]:
-    """Detecta el format. Retorna (cues, format) amb format = vtt_srt | timestamped | plain."""
+    """Detecta el format. Retorna (cues, format) amb format = json | vtt_srt | timestamped | plain."""
+    if (from_json := parse_json_segments(text)) is not None:
+        return from_json, "json"
     if any(_TIMING_RE.match(ln) for ln in text.splitlines()):
         return parse_cues(text), "vtt_srt"
     stamped = parse_timestamped_lines(text)
@@ -156,6 +242,7 @@ def group_cues(cues: list[Cue]) -> list[TimedSegment]:
     start: float | None = None
     last_end: float | None = None
     size = 0
+    speaker: str | None = None
 
     def flush() -> None:
         nonlocal buf, starts, start, last_end, size
@@ -164,7 +251,7 @@ def group_cues(cues: list[Cue]) -> list[TimedSegment]:
             for piece, st in zip(buf, starts, strict=True):
                 offsets.append((pos, st))
                 pos += len(piece) + 1
-            out.append(TimedSegment(start, last_end, " ".join(buf), tuple(offsets)))
+            out.append(TimedSegment(start, last_end, " ".join(buf), tuple(offsets), speaker))
         buf, starts, start, last_end, size = [], [], None, None, 0
 
     for cue in cues:
@@ -173,10 +260,11 @@ def group_cues(cues: list[Cue]) -> list[TimedSegment]:
         too_old = (
             buf and start is not None and cue.start_s is not None and cue.start_s - start > MAX_SEGMENT_SECONDS
         )
-        if buf and (too_long or too_old or size >= TARGET_SEGMENT_CHARS):
+        if buf and (too_long or too_old or size >= TARGET_SEGMENT_CHARS or cue.speaker != speaker):
             flush()
         if not buf:
             start = cue.start_s
+            speaker = cue.speaker
         buf.append(text)
         starts.append(cue.start_s)
         size += len(text) + 1

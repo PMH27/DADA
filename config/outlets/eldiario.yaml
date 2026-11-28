@@ -3,6 +3,7 @@ slug: eldiario
 nom: elDiario.es
 pais: ES
 llengua: es
+wikidata: Q8774265  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.eldiario.es
 feeds:
 - url: https://www.eldiario.es/rss/

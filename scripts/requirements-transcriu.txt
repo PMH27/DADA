@@ -1,0 +1,9 @@
+# Transcripció LOCAL amb parlants (scripts/transcriu.py, ADR 0013 opció A).
+# NO forma part del backend ni de la imatge del servidor: s'instal·la en un venv a part, només al teu ordinador.
+# Regla d'or 6: abans d'instal·lar-ho cal passar-ho per `guardian` i confirmar-ho explícitament. Versions exactes.
+# Les dependències transitives fixades són a requirements-transcriu.lock.txt (resoltes per a Windows + Python 3.14, 2026-11-28).
+yt-dlp==2026.11.23          # Unlicense · descàrrega d'àudio d'URL (YouTube i altres xarxes)
+faster-whisper==1.2.1       # MIT · transcripció (CTranslate2); model AINA per al català
+pyannote.audio==4.1.1       # MIT · diarització (qui parla quan); model speaker-diarization-community-1
+torch==2.11.0               # BSD · requerit per pyannote (la roda de PyPI per a Windows és només CPU)
+torchaudio==2.11.1          # BSD

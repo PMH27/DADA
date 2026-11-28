@@ -48,3 +48,27 @@ Verificats amb peticions reals (`SERIES_TABLA` + `DATOS_SERIE`):
 Sense localitzar de manera fiable (queden «No verificable»): població estrangera (taula 77019, >235.000 sèries), renda (ECV), pensions i
 afiliació (Seguretat Social, fora de l'INE), lloguer (IPVA és anual i experimental). Per a sèries que ja són variacions, «creix **un** X %»
 es compara com a valor (no com a tendència); «ha baixat **al** X %» continua comprovant la tendència.
+
+## Ampliació 2026-11-28 (2a tanda) — renda, lloguer, població estrangera i ocupació
+Verificats amb peticions reals a `TABLAS_OPERACION`, `SERIES_TABLA` i `DATOS_SERIE` (des d'un entorn amb accés a l'INE):
+
+| Indicador (`config/indicators.yaml`) | Sèrie | Taula | Última dada |
+|---|---|---|---|
+| Renda neta mitjana per persona, Espanya / Catalunya | `ECV3943` / `ECV3907` | 9947 (ECV) | ECV 2025 = 15.620 € / 17.262 € |
+| Renda neta mitjana per llar, Espanya / Catalunya | `ECV4275` / `ECV4257` | 9949 (ECV) | ECV 2025 = 38.994 € / 43.889 € |
+| IPC lloguer d'habitatge, variació anual, Espanya | `IPC291806` (vivienda principal) | 76128 | 2026-10 = 2,7 % |
+| IPC lloguer d'habitatge, variació anual, Catalunya | `IPC296459` | 76137 | 2026-10 = 2,2 % |
+| Població de nacionalitat estrangera, Espanya / Catalunya | `ECP701` / `ECP183197` | 77019 / 59587 | 1-10-2026 = 7.518.237 / 1.609.554 |
+| Població nascuda a l'estranger, Espanya | `ECP239561` | 79273 | 1-10-2026 = 10.433.091 |
+| Persones ocupades (EPA), Espanya | `EPA387796` (en **milers**: `scale: 1000`) | 65109 | 2026T3 = 22.852,6 milers |
+
+Notes de format i de significat:
+- **ECV:** l'any de la sèrie és el de l'enquesta; la renda és la de l'any anterior. Les taules 49145/49146 són «con alquiler imputado»; s'usen
+  les 9947/9949 (renda neta, la xifra de titular). Unitat «€»: el motor ja accepta xifres en euros **només** contra sèries en euros.
+- **IPC lloguer:** mesura tots els contractes vigents, no el preu dels contractes nous (l'IPVA, que sí que ho fa, no té taules a l'API Tempus).
+- **ECP:** el valor és a dia 1 del trimestre (1-10-2026 → `2026T4`), com `ECP320`. Nacionalitat ≠ lloc de naixement: són dues mètriques
+  (`immigracio` i `nascuts_estranger`).
+- **«Renda real» / poder adquisitiu:** mètrica `renda_real` sense sèrie → «No verificable» (no es compara amb la renda nominal).
+- **Pensions i afiliació:** continuen sense sèrie. La Seguretat Social no ofereix una API llegible per màquina verificada (estadístiques en
+  Excel/HTML) i el cercador de datos.gob.es no n'ha retornat cap conjunt. Opció futura: un connector que llegeixi el fitxer oficial mensual
+  (caldria `guardian` si necessita un paquet nou per a Excel). Els **ocupats** de l'EPA no són afiliats: són indicadors diferents.

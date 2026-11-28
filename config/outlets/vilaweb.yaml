@@ -3,6 +3,7 @@ slug: vilaweb
 nom: VilaWeb
 pais: ES
 llengua: ca
+wikidata: Q3312518  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.vilaweb.cat
 feeds:
 - url: https://www.vilaweb.cat/feed/

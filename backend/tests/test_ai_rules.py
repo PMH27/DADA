@@ -120,7 +120,8 @@ def test_uncatalogued_metric_wins_over_a_later_one():
     from dada.ai.rules.provider import RulesProvider
 
     p = RulesProvider()
-    assert p.extract_slots("La renta real de los hogares ha subido un 10 % por encima de la inflación.").metric == "renda"
+    # des del 2026-11-28 la renda REAL té mètrica pròpia (sense sèrie): no es compara amb la renda nominal ni amb l'IPC
+    assert p.extract_slots("La renta real de los hogares ha subido un 10 % por encima de la inflación.").metric == "renda_real"
     assert p.extract_slots("El precio de la vivienda ha subido un 12 % en un año.").metric == "habitatge"
     assert p.extract_slots("Hay 7 millones de inmigrantes en España.").metric == "immigracio"
     assert p.extract_slots("Las pensiones han subido un 2,8 %.").metric == "pensions"

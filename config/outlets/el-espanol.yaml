@@ -3,6 +3,7 @@ slug: el-espanol
 nom: El Español
 pais: ES
 llengua: es
+wikidata: Q20652713  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.elespanol.com
 feeds:
 - url: https://www.elespanol.com/rss/

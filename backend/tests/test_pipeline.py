@@ -158,3 +158,53 @@ def test_new_indicators_pib_housing_and_catalan_cpi(settings_env):
         for text, (indicator, label) in cases.items():
             claims = [c for c in verify_text(s, text).claims if c.verdict]
             assert claims and claims[0].indicator_id == indicator and claims[0].verdict.label == label, (text, claims[0])
+
+
+def test_new_indicators_income_rent_foreigners_and_employment(settings_env):
+    """2a tanda (2026-11-28, en demo amb dades simulades): renda, lloguer, població estrangera, nascuts a l'estranger i ocupats."""
+    from sqlmodel import Session
+
+    from dada.core.db import get_engine, run_migrations
+    from dada.pipeline.service import verify_text
+
+    run_migrations()
+    cases = {
+        "La renta neta media por persona en España es de 15.500 euros en 2025.": ("renda_espanya", "Verdader"),
+        "La renda mitjana per llar a Catalunya és de 43.600 euros el 2025.": ("renda_llar_catalunya", "Verdader"),
+        "La renda mitjana a Catalunya és de 25.000 euros el 2025.": ("renda_catalunya", "Enganyós"),
+        "El lloguer a Catalunya ha pujat un 2,1 % l'octubre de 2026.": ("lloguer_catalunya", "Verdader"),
+        "El alquiler en España sube un 2,6 % en octubre de 2026.": ("lloguer_espanya", "Verdader"),
+        "La població estrangera a Catalunya és d'1,598 milions de persones el tercer trimestre de 2026.": ("immigracio_catalunya", "Verdader"),
+        "En España hay 7,45 millones de extranjeros en el tercer trimestre de 2026.": ("immigracio_espanya", "Verdader"),
+        "A Espanya hi ha 10,38 milions de persones nascudes a l'estranger el tercer trimestre de 2026.": ("nascuts_estranger_espanya", "Verdader"),
+        "España tiene 22,8 millones de ocupados en el tercer trimestre de 2026.": ("ocupacio_espanya", "Verdader"),
+    }
+    with Session(get_engine()) as s:
+        for text, (indicator, label) in cases.items():
+            claims = [c for c in verify_text(s, text).claims if c.verdict]
+            assert claims and claims[0].indicator_id == indicator and claims[0].verdict.label == label, (text, claims and claims[0])
+
+
+def test_euros_only_match_series_in_euros(settings_env):
+    """Una xifra en euros no es compara mai amb una sèrie de persones; i una de % no es compara amb una renda en euros."""
+    from sqlmodel import Session
+
+    from dada.core.db import get_engine, run_migrations
+    from dada.pipeline.service import verify_text
+
+    run_migrations()
+    with Session(get_engine()) as s:
+        pop = [c for c in verify_text(s, "La població d'Espanya és de 49.935.642 euros el tercer trimestre de 2026.").claims if c.verdict]
+        assert pop[0].verdict.label != "Verdader"
+        pct = [c for c in verify_text(s, "La renta media por persona en España ha subido un 5 % en 2025.").claims if c.verdict]
+        assert pct[0].verdict.label in ("Falta context", "No verificable")
+
+
+def test_real_income_is_unverifiable_and_population_is_not_foreigners():
+    p = RulesProvider()
+    assert p.extract_slots("El poder adquisitivo de los salarios ha crecido un 4 %.").metric == "renda_real"
+    assert p.extract_slots("La renta real de los hogares ha subido un 10 %.").metric == "renda_real"
+    assert p.extract_slots("La població estrangera de Catalunya és d'1,6 milions.").metric == "immigracio"
+    assert p.extract_slots("La població de Catalunya és de 8,2 milions.").metric == "poblacio"
+    assert p.extract_slots("Hi ha 2,5 milions de desocupats.").metric == "atur"  # «ocupats» no casa dins «desocupats»
+    assert p.extract_slots("L'atur dels estrangers ha baixat.").metric == "atur"

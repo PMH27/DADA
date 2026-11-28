@@ -3,6 +3,7 @@ slug: libertad-digital
 nom: Libertad Digital
 pais: ES
 llengua: es
+wikidata: Q3101925  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.libertaddigital.com
 feeds:
 - url: https://www.libertaddigital.com/rss.xml

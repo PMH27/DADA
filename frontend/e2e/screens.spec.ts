@@ -71,6 +71,17 @@ test.describe("Premsa", () => {
     await expect(page.getByText("No avaluada")).toBeVisible();                      // la fiabilitat no s'inventa
   });
 
+  test("mitjans: proposta automàtica amb proves, sempre pendent de revisió humana", async ({ page }) => {
+    await page.goto("/mitjans");
+    await page.getByRole("cell", { name: "OKDiario es" }).click();
+    const panel = page.getByTestId("outlet-proposal");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("proposta automàtica — pendent de revisió humana")).toBeVisible();
+    await expect(panel.getByText("ultradreta (+3)")).toBeVisible();                  // Wikidata P1387, amb l'enllaç a la font
+    await expect(panel.getByRole("link", { name: "Q30901816 ↗" }).first()).toHaveAttribute("href", "https://www.wikidata.org/wiki/Q30901816");
+    await expect(page.locator("td span", { hasText: /^revisat$/ })).toHaveCount(20);  // la proposta no canvia l'estat
+  });
+
   test("temes: llista amb cobertura i detall amb framing", async ({ page }) => {
     await page.goto("/temes");
     const cards = page.locator("a[href^='/temes/']");

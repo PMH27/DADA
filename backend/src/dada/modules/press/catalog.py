@@ -60,6 +60,7 @@ class OutletConfig(BaseModel):
     pais: str = "ES"
     llengua: str = "ca"
     web: str | None = None
+    wikidata: str | None = Field(None, pattern=r"^Q\d+$")  # element de Wikidata (per a la proposta automàtica, ADR 0014)
     feeds: list[FeedConfig] = []
     sense_rss: str | None = None  # motiu documentat quan el mitjà no té cap RSS públic accessible (feeds buit)
     eixos: Eixos = Eixos()
