@@ -50,6 +50,7 @@ class Settings(BaseSettings):
 
     # Ingesta
     ingest_interval_minutes: int = 15
+    ingest_on_startup: bool = True  # live: primera passada en arrencar (els tests la desactiven: no hi ha xarxa real)
     http_timeout_s: float = 15.0
     http_user_agent: str = "DADA/0.1 (eina local de recerca; lector RSS)"
     # Descobriment de portades sense RSS (Público): espera mínima entre peticions i màxim d'articles per execució
@@ -70,6 +71,9 @@ class Settings(BaseSettings):
     retention_days: int = 90
     segment_retention_days: int = 30
     ai_log_retention_days: int = 365
+    # Còpies de seguretat de la BD SQLite (diàries, després de la purga): quantes se'n guarden i on (per defecte, `<carpeta de la BD>/backups`)
+    backup_keep: int = 7
+    backup_dir: Path | None = None
 
     # Orígens del frontend (separats per comes o llista JSON). Sense barra final: `https://dada-opal.vercel.app`.
     cors_origins: Annotated[list[str], NoDecode] = LOCAL_ORIGINS

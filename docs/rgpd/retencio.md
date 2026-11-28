@@ -19,3 +19,10 @@ backend\.venv\Scripts\python scripts\delete_actor.py SLUG          # simulació
 backend\.venv\Scripts\python scripts\delete_actor.py SLUG --yes    # esborra actor, declaracions, votacions i contradiccions
 ```
 Els triggers mantenen l'índex FTS5 al dia. Per esborrar-ho tot, atureu l'app i elimineu `data/dada.db*` i `data/cache/`.
+
+## Còpies de seguretat (ADR 0012)
+Cada dia, **després** de la purga, es fa una còpia consistent i comprimida de la BD a `<carpeta de la BD>/backups/` (al núvol, el volum `/data`).
+Se'n guarden les **7** més recents (`BACKUP_KEEP`), amb permisos només per a l'usuari del servei. Conseqüència: una dada purgada pot
+sobreviure com a molt **7 dies més** dins d'una còpia. Un esborrat a mà (drets de supressió) també ha d'esborrar les còpies o esperar que
+caduquin (7 dies): cal dir-ho a la persona interessada. Les còpies descarregades per l'administrador (`/api/admin/backups/{nom}`) s'han de
+guardar xifrades i esborrar quan ja no calguin.

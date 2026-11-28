@@ -77,3 +77,35 @@ def test_sources_health_endpoint_and_health_summary(client):
 def test_source_status_without_attempts_is_pending():
     assert source_status(None) == "pendent"
     assert source_status(SourceHealth(outlet_id=1)) == "pendent"
+
+
+def test_live_schedules_first_ingest_at_startup_unless_disabled(tmp_path, monkeypatch):
+    import time
+
+    from fastapi.testclient import TestClient
+
+    from dada.core import config as config_mod
+    from dada.core import db as db_mod
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'live.db').as_posix()}")
+    monkeypatch.setenv("CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("DADA_MODE", "live")
+    calls: list[int] = []
+    monkeypatch.setattr("dada.main._scheduled_ingest", lambda: calls.append(1))  # cap petició real
+    for on_startup, expected in (("true", 1), ("false", 0)):
+        calls.clear()
+        monkeypatch.setenv("INGEST_ON_STARTUP", on_startup)
+        config_mod.get_settings.cache_clear()
+        db_mod.reset_engine_cache()
+        from dada.main import create_app
+
+        app = create_app()
+        with TestClient(app):
+            deadline = time.monotonic() + 3
+            while expected and not calls and time.monotonic() < deadline:
+                time.sleep(0.05)
+            assert len(calls) == expected
+            assert app.state.scheduler.get_job("rss-ingest") is not None
+        db_mod.get_engine().dispose()
+    config_mod.get_settings.cache_clear()
+    db_mod.reset_engine_cache()

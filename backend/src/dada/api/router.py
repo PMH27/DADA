@@ -5,6 +5,7 @@ from sqlmodel import Session, func, select
 
 from dada import __version__
 from dada.ai.factory import select_provider
+from dada.api.admin import router as admin_router
 from dada.compliance.api import router as compliance_router
 from dada.core.config import get_settings
 from dada.core.db import get_session
@@ -52,6 +53,7 @@ def capabilities(request: Request) -> dict:
     }
 
 
+api_router.include_router(admin_router)
 api_router.include_router(press_router)
 api_router.include_router(capture_router)
 api_router.include_router(analysis_router)

@@ -13,6 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from dada import __version__
 from dada.api.router import api_router
 from dada.compliance.retention import run_retention
+from dada.core.backup import create_backup
 from dada.core.bodylimit import BodyLimitMiddleware
 from dada.core.bootstrap import bootstrap
 from dada.core.config import get_settings
@@ -35,6 +36,11 @@ def _scheduled_retention() -> None:
     with Session(get_engine()) as session:
         run_retention(session)
     checkpoint_wal()
+    # La còpia es fa després de la purga: no conté res que la retenció ja hagi esborrat
+    try:
+        create_backup()
+    except Exception:
+        log.exception("No s'ha pogut fer la còpia de seguretat diària")
 
 
 def _process_after_ingest(_topic: str, _payload: object) -> None:
@@ -50,13 +56,14 @@ async def lifespan(_app: FastAPI):
     bootstrap()
     event_bus.subscribe("articles.ingested", _process_after_ingest)
     scheduler = make_scheduler()
-    # Retenció RGPD diària (totes dues modalitats); la ingesta RSS periòdica només en live
+    # Retenció RGPD diària + còpia de seguretat (totes dues modalitats); la ingesta RSS periòdica només en live
     scheduler.add_job(_scheduled_retention, "cron", hour=3, minute=30, id="retention", replace_existing=True)
     if not settings.is_demo:
         scheduler.add_job(
             _scheduled_ingest, "interval", minutes=settings.ingest_interval_minutes,
             id="rss-ingest", max_instances=1, coalesce=True, replace_existing=True,
-            next_run_time=datetime.now(UTC),  # primera passada en arrencar, no al cap de l'interval
+            # primera passada en arrencar, no al cap de l'interval
+            **({"next_run_time": datetime.now(UTC)} if settings.ingest_on_startup else {}),
         )
         log.info("Ingesta RSS programada cada %s min", settings.ingest_interval_minutes)
     scheduler.start()
