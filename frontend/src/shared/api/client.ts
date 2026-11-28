@@ -584,7 +584,7 @@ export interface ValidatorExamples {
 export interface SourceHealth {
   outlet_slug: string;
   outlet_name: string;
-  status: "pendent" | "ok" | "intermitent" | "caiguda";
+  status: "pendent" | "ok" | "intermitent" | "caiguda" | "sense_feed";
   last_attempt_at: string | null;
   last_success_at: string | null;
   last_error: string | null;

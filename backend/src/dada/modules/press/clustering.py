@@ -27,9 +27,23 @@ from dada.domain.models import Article, Cluster, utcnow
 log = logging.getLogger(__name__)
 
 
-def _doc(a: Article, cfg: ClusteringConfig) -> str:
-    title = content_tokens(a.title, topics=True)
-    return " ".join(title * cfg.title_weight + content_tokens(a.summary, topics=True))
+_WORD_RE = re.compile(r"[\wÀ-ú·'’-]+")
+
+
+def _strip_ignored(text: str, ignored: frozenset[str]) -> str:
+    """Treu les paraules de `ignore_terms` (comparades normalitzades: sense accents ni majúscules)."""
+    if not ignored:
+        return text
+    return _WORD_RE.sub(lambda m: " " if normalize(m.group(0)) in ignored else m.group(0), text)
+
+
+def _ignored(cfg: ClusteringConfig) -> frozenset[str]:
+    return frozenset(normalize(w) for w in cfg.ignore_terms)
+
+
+def _doc(a: Article, cfg: ClusteringConfig, ignored: frozenset[str] = frozenset()) -> str:
+    title = content_tokens(_strip_ignored(a.title, ignored), topics=True)
+    return " ".join(title * cfg.title_weight + content_tokens(_strip_ignored(a.summary, ignored), topics=True))
 
 
 def _vectorize(docs: list[str], cfg: ClusteringConfig):
@@ -92,7 +106,8 @@ def cluster_articles(session: Session, now: datetime | None = None, cfg: Cluster
     if not arts:
         return stats
 
-    docs = [_doc(a, cfg) for a in arts]
+    ignored = _ignored(cfg)
+    docs = [_doc(a, cfg, ignored) for a in arts]
     x, features, n_word = _vectorize(docs, cfg)
     # Les etiquetes #tema donen senyal al TF-IDF però NO compten com a termes compartits (min_shared_terms)
     term_sets = [{t for t in d.split() if not t.startswith("#")} for d in docs]
@@ -180,3 +195,16 @@ def cluster_articles(session: Session, now: datetime | None = None, cfg: Cluster
     stats["clusters"] = session.exec(select(func.count()).select_from(Cluster)).one()
     log.info("Clustering: %s", stats)
     return stats
+
+
+def recluster_window(session: Session, now: datetime | None = None, cfg: ClusteringConfig | None = None) -> dict:
+    """Torna a agrupar des de zero els articles de la finestra (després de canviar el calibratge). Els temes que quedin buits s'esborren."""
+    cfg = cfg or clustering_config()
+    now = now or datetime.now(UTC)
+    cutoff = now - timedelta(hours=cfg.window_hours)
+    arts = session.exec(select(Article).where(Article.published_at >= cutoff)).all()
+    for a in arts:
+        a.cluster_id = None
+        session.add(a)
+    session.flush()
+    return cluster_articles(session, now=now, cfg=cfg)

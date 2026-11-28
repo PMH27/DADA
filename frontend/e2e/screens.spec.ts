@@ -166,7 +166,7 @@ test.describe("Verificador", () => {
     await expect(verdict.getByText("Verdader", { exact: true })).toBeVisible();
     await expect(verdict.getByText("10,9 %").first()).toBeVisible();
     const link = verdict.getByRole("link", { name: /Font oficial: INE/ });
-    await expect(link).toHaveAttribute("href", /ine\.es\/consul\/serie\.do\?s=EPA815/);
+    await expect(link).toHaveAttribute("href", /ine\.es\/consul\/serie\.do\?s=EPA423474/);
     await expect(verdict.getByText("simulada")).toBeVisible();                        // dada de la demo: s'indica
     await expect(cards.nth(1).getByText("Opinió", { exact: true })).toBeVisible();                     // l'opinió no es verifica
     await expect(page.getByText("DEMO · dades oficials simulades")).toBeVisible();

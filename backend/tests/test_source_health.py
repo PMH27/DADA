@@ -69,7 +69,10 @@ def test_network_error_and_empty_feed_count_as_failures(settings_env):
 
 def test_sources_health_endpoint_and_health_summary(client):
     rows = client.get("/api/sources/health").json()
-    assert len(rows) == 20 and {r["status"] for r in rows} == {"ok"}  # demo: les fixtures sempre responen
+    assert len(rows) == 20
+    by_slug = {r["outlet_slug"]: r["status"] for r in rows}
+    assert by_slug.pop("el-periodico") == "sense_feed"  # només captura des del navegador (WAF)
+    assert set(by_slug.values()) == {"ok"}  # demo: les fixtures sempre responen
     assert {"outlet_slug", "last_success_at", "consecutive_failures", "last_error"} <= set(rows[0])
     assert client.get("/api/health").json()["sources_failing"] == 0
 
@@ -109,3 +112,17 @@ def test_live_schedules_first_ingest_at_startup_unless_disabled(tmp_path, monkey
         db_mod.get_engine().dispose()
     config_mod.get_settings.cache_clear()
     db_mod.reset_engine_cache()
+
+
+def test_recluster_rebuilds_topics_from_scratch(client, settings_env):
+    from dada.domain.models import Article, Cluster
+    from dada.modules.press.clustering import recluster_window
+
+    with Session(get_engine()) as s:
+        before = {a.id: a.cluster_id for a in s.exec(select(Article))}
+        stats = recluster_window(s)
+        after = s.exec(select(Article)).all()
+        assert stats["assigned"] == len(before) and all(a.cluster_id is not None for a in after)
+        assert len({a.cluster_id for a in after}) == s.exec(select(Cluster)).all().__len__()  # cap tema orfe
+    resp = client.post("/api/admin/recluster")  # en local sense token: permès
+    assert resp.status_code == 200 and resp.json()["assigned"] == len(before)

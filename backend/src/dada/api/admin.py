@@ -1,13 +1,16 @@
-"""Operacions d'administració (cal `Authorization: Bearer <ADMIN_TOKEN>`): còpies de seguretat de la BD."""
+"""Operacions d'administració (cal `Authorization: Bearer <ADMIN_TOKEN>`): còpies de seguretat i reagrupació de temes."""
 
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from sqlmodel import Session
 
 from dada.core.backup import backup_file, create_backup, list_backups
+from dada.core.db import get_session
 from dada.core.guards import require_admin
+from dada.modules.press.clustering import recluster_window
 
 router = APIRouter(prefix="/api/admin", tags=["administració"], dependencies=[Depends(require_admin)])
 
@@ -40,3 +43,9 @@ def download_backup(name: str) -> FileResponse:
     if path is None:
         raise HTTPException(404, "Còpia no trobada")
     return FileResponse(path, media_type="application/gzip", filename=name)
+
+
+@router.post("/recluster")
+def recluster(session: Session = Depends(get_session)) -> dict:
+    """Reagrupa els titulars de la finestra amb la configuració actual de `config/clustering.yaml` (calibratge)."""
+    return recluster_window(session)

@@ -145,7 +145,7 @@ def run_ingest(session: Session = Depends(get_session)) -> dict:
 class SourceHealthOut(BaseModel):
     outlet_slug: str
     outlet_name: str
-    status: str  # pendent | ok | intermitent | caiguda
+    status: str  # pendent | ok | intermitent | caiguda | sense_feed
     last_attempt_at: datetime | None
     last_success_at: datetime | None
     last_error: str | None
@@ -153,7 +153,9 @@ class SourceHealthOut(BaseModel):
     last_items: int
 
 
-def source_status(health: SourceHealth | None) -> str:
+def source_status(health: SourceHealth | None, outlet: Outlet | None = None) -> str:
+    if outlet is not None and not outlet.feeds:
+        return "sense_feed"  # només per captura des del navegador (p. ex. El Periódico)
     if health is None or health.last_attempt_at is None:
         return "pendent"
     if health.consecutive_failures == 0:
@@ -170,7 +172,7 @@ def sources_health(session: Session = Depends(get_session)) -> list[SourceHealth
     ).all()
     return [
         SourceHealthOut(
-            outlet_slug=o.slug, outlet_name=o.name, status=source_status(h),
+            outlet_slug=o.slug, outlet_name=o.name, status=source_status(h, o),
             last_attempt_at=h.last_attempt_at if h else None, last_success_at=h.last_success_at if h else None,
             last_error=h.last_error if h else None, consecutive_failures=h.consecutive_failures if h else 0,
             last_items=h.last_items if h else 0,

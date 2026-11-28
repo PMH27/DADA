@@ -24,6 +24,7 @@ const FEED_STYLE: Record<SourceHealth["status"], string> = {
   intermitent: "bg-amber-100 text-amber-800",
   caiguda: "bg-red-100 text-red-800",
   pendent: "bg-slate-100 text-slate-600",
+  sense_feed: "bg-slate-100 text-slate-600",
 };
 
 /** Estat de la ingesta (live): si el feed respon, i des de quan falla. */
@@ -35,10 +36,12 @@ function FeedStatus({ health }: { health?: SourceHealth }) {
       ? `Última lectura correcta: ${since}`
       : health.status === "pendent"
         ? "Encara no s'ha intentat llegir"
+        : health.status === "sense_feed"
+          ? "Sense RSS: només es pot afegir amb la captura des del navegador"
         : `${health.consecutive_failures} errors seguits (${health.last_error ?? "error"}). Última lectura correcta: ${since}`;
   return (
     <span title={title} className={`rounded px-2 py-0.5 text-xs font-semibold ${FEED_STYLE[health.status]}`}>
-      {health.status}
+      {health.status === "sense_feed" ? "sense feed" : health.status}
     </span>
   );
 }

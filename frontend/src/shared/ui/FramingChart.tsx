@@ -10,7 +10,7 @@ export interface FramingRow {
   score: number | null;
 }
 
-const COLORS = { clickbait: "#f59e0b", evaluative: "#8b5cf6", emotional: "#ef4444" };
+const COLORS = { clickbait: "#ff9500", evaluative: "#af52de", emotional: "#ff3b30" }; // colors del sistema (iOS)
 
 /** Barres apilades: contribució de cada component a la puntuació de framing (0-100) per mitjà. */
 export function FramingChart({ rows, config }: { rows: FramingRow[]; config: FramingConfig }) {

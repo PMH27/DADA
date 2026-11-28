@@ -29,7 +29,10 @@ El veredicte el calcula `pipeline/verdict_engine.py` amb les toleràncies de `co
 7. Tot veredicte ha de portar: cita, URL oficial, valor oficial, període i data de consulta (regla d'or 3).
 
 ## Límits ja coneguts (no els repeteixis)
-- API d'indicadors d'Idescat → 503; atur de Catalunya és `live: false`.
+- API d'indicadors d'Idescat → 503; l'atur de Catalunya es llegeix de l'INE (`EPA452504`, taula 14506).
+- L'INE **congela sèries sense avisar** (`EPA815` al 2023T4; `IPC251856` al 2025-12 pel canvi de base). El gateway refusa en live una sèrie
+  amb l'última dada massa antiga (`registry.check_fresh`, `MAX_AGE`): el veredicte passa a «No verificable». Per trobar la sèrie nova:
+  `TABLAS_OPERACION/{EPA|IPC}` → `SERIES_TABLA/{taula}?page=N` → `DATOS_SERIE/{codi}?nult=3`.
 - Votacions del Congrés: només imatges; `JsonFileVotesAdapter` és el contracte per a futures fonts.
 
 ## Comprovació

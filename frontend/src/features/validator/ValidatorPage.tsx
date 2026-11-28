@@ -110,13 +110,13 @@ export function ValidatorPage() {
       </p>
 
       <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div role="tablist" aria-label="Tipus d'entrada" className="mb-4 flex gap-1 border-b border-slate-200">
+        <div role="tablist" aria-label="Tipus d'entrada" className="mb-4 inline-flex w-full max-w-md gap-0.5 rounded-[10px] bg-slate-100 p-0.5">
           {TABS.map((t, i) => (
             <button
               key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="validator-panel"
               tabIndex={tab === t.id ? 0 : -1} ref={(el) => { tabRefs.current[t.id] = el; }}
               onClick={() => setTab(t.id)} onKeyDown={(e) => onTabKey(e, i)}
-              className={`-mb-px rounded-t px-4 py-2 text-sm font-semibold ${tab === t.id ? "border border-b-white border-slate-200 bg-white text-slate-900" : "text-slate-500 hover:text-slate-800"}`}
+              className={`flex-1 rounded-[8px] px-4 py-1.5 text-sm font-semibold transition-all ${tab === t.id ? "bg-white text-slate-900 shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-slate-600 hover:text-slate-900"}`}
             >
               {t.label}
             </button>

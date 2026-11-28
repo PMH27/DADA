@@ -37,7 +37,7 @@ def test_verdict_card_has_citation_value_and_official_link(client):
     v = rep["claims"][0]["verdict"]
     assert v["label"] == "Verdader" and v["official_value"] == 10.9 and v["official_period"] == "2026T3" and v["unit"] == "%"
     src = v["sources"][0]
-    assert src["source_name"] == "INE" and src["human_url"].startswith("https://www.ine.es/consul/serie.do?s=EPA815")
+    assert src["source_name"] == "INE" and src["human_url"].startswith("https://www.ine.es/consul/serie.do?s=EPA423474")
     assert src["simulated"] is True                      # les dades de la demo són simulades i s'indica
     assert v["ai_assisted"] is False and not v["needs_review"]
     assert {c["name"] for c in v["checks"]} >= {"període", "valor", "unitat"}
@@ -94,7 +94,7 @@ def test_text_without_claims(client):
 def test_indicators_endpoint_marks_availability(client):
     inds = {i["id"]: i for i in client.get("/api/factcheck/indicators").json()}
     assert inds["atur_espanya"]["available"] and inds["atur_catalunya"]["available"]   # en demo tot és disponible
-    assert inds["atur_catalunya"]["live"] is False
+    assert inds["atur_catalunya"]["live"] is True  # INE, EPA452504 (abans només demo)
 
 
 def test_live_mode_source_outage_is_unverifiable_not_a_crash(settings_env, monkeypatch, tmp_path):
