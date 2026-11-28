@@ -186,3 +186,49 @@ def test_ollama_json_builds_a_deterministic_schema_request(tr):
     assert tr.ollama_json("S", "U", {"type": "object"}, "m", host="http://localhost:11434", opener=opener) == {"nuance": "cap"}
     assert seen["body"]["format"] == {"type": "object"} and seen["body"]["options"]["temperature"] == 0 and not seen["body"]["stream"]
     assert tr.parse_args(["--treballador"]).model_ia == tr.DEFAULT_AI_MODEL
+
+
+def test_decode_audio_file_uses_pyav_without_metadata_errors(tr, monkeypatch, tmp_path):
+    """faster_whisper.decode_audio passa `metadata_errors=` a av.open i PyAV ≥ 17 el rebutja: decodifiquem nosaltres."""
+    import types
+
+    import numpy as np
+
+    calls = {}
+
+    class Frame:
+        def __init__(self, data):
+            self.data = data
+
+        def to_ndarray(self):
+            return np.array([self.data], dtype=np.int16)  # format s16 mono empaquetat: forma (1, n)
+
+    class Resampler:
+        def __init__(self, format, layout, rate):
+            calls["resampler"] = (format, layout, rate)
+
+        def resample(self, frame):
+            return [Frame([16384, -16384])] if frame is None else [Frame(frame)]
+
+    class Container:
+        streams = types.SimpleNamespace(audio=["a0"])
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def decode(self, stream):
+            assert stream == "a0"
+            return [[0, 32767], [-32768]]
+
+    def fake_open(path, **kwargs):
+        calls["open"] = kwargs
+        return Container()
+
+    monkeypatch.setitem(sys.modules, "av", types.SimpleNamespace(open=fake_open, AudioResampler=Resampler))
+    audio = tr.decode_audio_file(tmp_path / "x.mp3")
+    assert calls["open"] == {"mode": "r"}  # cap `metadata_errors`
+    assert calls["resampler"] == ("s16", "mono", 16000)
+    assert audio.dtype == np.float32 and audio.tolist() == [0.0, 32767 / 32768, -1.0, 0.5, -0.5]
