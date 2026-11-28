@@ -19,6 +19,8 @@ from dada.modules.press.ingestion import FAILING_AFTER
 from dada.modules.press.proposals_api import router as proposals_router
 from dada.modules.trackrecord.api import router as trackrecord_router
 from dada.modules.validator.api import router as validator_router
+from dada.modules.validator.transcription import worker_seen
+from dada.modules.validator.transcription_api import router as transcription_router
 
 api_router = APIRouter()
 
@@ -51,6 +53,13 @@ def capabilities(request: Request) -> dict:
         "url_fetch": s.url_fetch_mode,  # on | token | off
         "admin_configured": s.admin_token is not None,
         "admin": admin_presented(request),
+        # Transcripció automàtica (ADR 0015): fitxers via Speechmatics · enllaços via l'ordinador de la persona
+        "transcription": {
+            "file": s.is_demo or s.speechmatics_api_key is not None,
+            "url": s.is_demo or s.worker_token is not None,
+            "worker_seen_at": (seen.isoformat() if (seen := worker_seen()) else None),
+            "max_upload_bytes": s.transcription_max_upload_bytes,
+        },
     }
 
 
@@ -63,3 +72,4 @@ api_router.include_router(compliance_router)
 api_router.include_router(factcheck_router)
 api_router.include_router(trackrecord_router)
 api_router.include_router(validator_router)
+api_router.include_router(transcription_router)

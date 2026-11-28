@@ -27,6 +27,7 @@ from dada.domain.models import (
     ValidationRun,
     Verdict,
 )
+from dada.modules.validator.transcription import purge as transcription_purge
 
 log = logging.getLogger(__name__)
 
@@ -63,9 +64,11 @@ def run_retention(
             "ai_decisions": _count(session, AIDecisionLog, old_logs),
         },
     }
+    report["deleted"].update(transcription_purge(session, s, now=now, dry_run=True))
     if dry_run:
         return report
 
+    transcription_purge(session, s, now=now)  # text de les transcripcions automàtiques (24 h) i feines velles (7 dies)
     art_ids = select(Article.id).where(old_articles)
     session.exec(delete(ArticleFraming).where(col(ArticleFraming.article_id).in_(art_ids)))
     session.exec(delete(Article).where(old_articles))

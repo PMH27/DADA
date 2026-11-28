@@ -94,6 +94,16 @@ class Settings(BaseSettings):
     validator_fetch_deadline_s: float = 45.0  # temps total màxim d'una descàrrega d'URL (remot; en local no hi ha límit total)
     validator_max_wait_s: float | None = None  # espera de cortesia màxima abans d'abandonar (per defecte 15 s en remot i 120 s en local)
 
+    # --- Transcripció automàtica (ADR 0015) ---
+    # B: fitxer d'àudio/vídeo → Speechmatics (regió UE). Sense clau, l'opció no apareix. L'àudio no es desa mai.
+    speechmatics_api_key: SecretStr | None = None
+    speechmatics_base_url: str = "https://eu1.asr.api.speechmatics.com/v2"
+    transcription_max_upload_bytes: int = 500_000_000  # Speechmatics accepta < 1 GB
+    # C: enllaços (YouTube…) → l'ordinador de la persona, que es connecta amb aquest token (≥ 24 caràcters, diferent de l'admin)
+    worker_token: SecretStr | None = None
+    worker_lease_s: int = 30 * 60  # si el treballador no torna res en aquest temps, la feina torna a la cua
+    transcription_result_hours: int = 24  # després, el text de la transcripció s'esborra (RGPD, drets d'autor)
+
     @field_validator("cors_origins", "allowed_hosts", mode="before")
     @classmethod
     def _lists_from_env(cls, v: object) -> object:
@@ -122,6 +132,12 @@ class Settings(BaseSettings):
             raise ValueError("VALIDATOR_URL_FETCH=on no es permet en remot amb DADA_MODE=live: usa «token» o «off» (SSRF)")
         if self.validator_url_fetch == "token" and self.admin_token is None:
             raise ValueError("VALIDATOR_URL_FETCH=token requereix ADMIN_TOKEN")
+        if self.worker_token is not None:
+            w = self.worker_token.get_secret_value()
+            if len(w) < 24:
+                raise ValueError("WORKER_TOKEN ha de tenir com a mínim 24 caràcters")
+            if self.admin_token is not None and w == self.admin_token.get_secret_value():
+                raise ValueError("WORKER_TOKEN no pot ser el mateix que ADMIN_TOKEN (l'ordinador no ha de tenir permisos d'administració)")
         if not self.is_remote:
             return self
         problems: list[str] = []

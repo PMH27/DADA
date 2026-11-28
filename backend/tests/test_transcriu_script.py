@@ -82,3 +82,65 @@ def test_cli_defaults(tr):
     assert tr.default_model("es") == tr.default_model("fr") == "large-v3"
     assert tr.is_url("https://www.youtube.com/watch?v=x") and not tr.is_url("C:\\videos\\debat.mp4")
     assert tr.vtt_time(3725.5) == "01:02:05.500"
+
+
+class FakeAPI:
+    def __init__(self, jobs):
+        self.jobs, self.results, self.failures, self.base = list(jobs), [], [], "https://dada.example/api/transcription/worker"
+
+    def claim(self):
+        return self.jobs.pop(0) if self.jobs else None
+
+    def heartbeat(self, job_id):
+        pass
+
+    def result(self, job_id, vtt):
+        self.results.append((job_id, vtt))
+        return 204
+
+    def fail(self, job_id, error):
+        self.failures.append((job_id, error))
+
+
+def test_worker_loop_sends_results_and_reports_errors(tr):
+    args = tr.parse_args(["--treballador", "--servidor", "https://dada.example"])
+    api = FakeAPI([{"id": "a1", "url": "https://youtu.be/x", "language": "ca"}, {"id": "b2", "url": "https://bad", "language": "es"}])
+
+    def work(job):
+        if job["id"] == "b2":
+            raise RuntimeError("yt-dlp: HTTP 403")
+        return "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v SPEAKER_00>Hola.\n"
+
+    assert tr.run_worker(api, args, once=True, work=work) == 1
+    assert tr.run_worker(api, args, once=True, work=work) == 0
+    assert api.results[0][0] == "a1" and api.failures == [("b2", "RuntimeError: yt-dlp: HTTP 403")]
+    assert tr.run_worker(api, args, once=True, work=work) == 0  # cua buida: torna sense esperar
+
+
+def test_worker_api_refuses_plain_http_servers(tr):
+    with pytest.raises(SystemExit):
+        tr.WorkerAPI("http://dada.example", "t" * 30)
+    assert tr.WorkerAPI("https://dada.example/", "t" * 30).base == "https://dada.example/api/transcription/worker"
+
+
+def test_worker_api_posts_with_bearer_token(tr):
+    import io
+
+    seen = []
+
+    class Resp(io.BytesIO):
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout):
+        seen.append((req.full_url, req.get_header("Authorization"), req.data))
+        return Resp(b'{"id": "j", "url": "https://youtu.be/x", "language": "ca", "lease_s": 60}')
+
+    api = tr.WorkerAPI("https://dada.example", "t" * 30, opener=opener)
+    assert api.claim()["id"] == "j"
+    assert seen[0][0].endswith("/worker/claim") and seen[0][1] == "Bearer " + "t" * 30

@@ -28,6 +28,25 @@ export interface Capabilities {
   url_fetch: "on" | "token" | "off";
   admin_configured: boolean;
   admin: boolean;
+  /** Transcripció automàtica (ADR 0015): fitxers via Speechmatics · enllaços via l'ordinador de la persona. */
+  transcription?: { file: boolean; url: boolean; worker_seen_at: string | null; max_upload_bytes: number };
+}
+
+export interface TranscriptionJob {
+  id: string;
+  kind: "file" | "url";
+  backend: "speechmatics" | "worker" | "demo";
+  status: "queued" | "running" | "done" | "failed";
+  language: string;
+  source_url: string | null;
+  error: string | null;
+  transcript: string | null;
+  speakers: number;
+  cues: number;
+  simulated: boolean;
+  created_at: string;
+  updated_at: string;
+  note: string;
 }
 
 // --- Tipus (reflecteixen els esquemes públics del backend) ---

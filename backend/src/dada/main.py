@@ -23,6 +23,7 @@ from dada.core.logging import setup_logging
 from dada.core.scheduler import make_scheduler
 from dada.modules.press.analysis import process_articles
 from dada.modules.press.ingestion import get_source, ingest_all
+from dada.modules.validator.transcription_api import UPLOAD_PATH
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +83,10 @@ def create_app() -> FastAPI:
     )
     # Ordre: l'últim afegit és el més extern. TrustedHost (Host) → CORS → límit de mida → rutes.
     if settings.is_remote:
-        app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
+        app.add_middleware(
+            BodyLimitMiddleware, max_bytes=settings.max_body_bytes,
+            overrides={UPLOAD_PATH: settings.transcription_max_upload_bytes},
+        )
     app.add_middleware(
         CORSMiddleware, allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST", "PATCH", "OPTIONS"],

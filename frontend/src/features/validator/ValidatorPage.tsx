@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api, type ActorSummary, type Capabilities, type ValidationReport, type ValidatorExamples } from "../../shared/api/client";
+import { AutoTranscribe } from "./AutoTranscribe";
 import { ReportView } from "./ReportView";
 import { SpeakerAssignment, toSpeakerMap } from "./SpeakerAssignment";
 import { getRun, MAX_FILE_CHARS, postValidation, type ValidatorRequest } from "./validatorApi";
@@ -21,7 +22,8 @@ export function ValidatorPage() {
   const [url, setUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [transcript, setTranscript] = useState("");
-  const [origin, setOrigin] = useState<"pasted" | "uploaded">("pasted");
+  const [origin, setOrigin] = useState<"pasted" | "uploaded" | "transcribed">("pasted");
+  const onAutoTranscript = useCallback((vtt: string) => { setTranscript(vtt); setOrigin("transcribed"); }, []);
   const [videoTitle, setVideoTitle] = useState("");
   const [channel, setChannel] = useState("");
   const [textTitle, setTextTitle] = useState("");
@@ -152,6 +154,7 @@ export function ValidatorPage() {
                 <label htmlFor="v-video" className="mb-1 block text-sm font-semibold">Enllaç del vídeo (YouTube)</label>
                 <input id="v-video" className={INPUT} placeholder="https://www.youtube.com/watch?v=…" value={videoUrl} maxLength={2000} onChange={(e) => setVideoUrl(e.target.value)} />
               </div>
+              <AutoTranscribe caps={caps.data?.transcription} videoUrl={videoUrl} onTranscript={onAutoTranscript} />
               <div>
                 <label htmlFor="v-transcript" className="mb-1 block text-sm font-semibold">Transcripció (enganxada o pujada)</label>
                 <textarea

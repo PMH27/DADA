@@ -4,9 +4,10 @@ import json
 
 
 class BodyLimitMiddleware:
-    def __init__(self, app, max_bytes: int) -> None:  # noqa: ANN001
+    def __init__(self, app, max_bytes: int, overrides: dict[str, int] | None = None) -> None:  # noqa: ANN001
         self.app = app
         self.max_bytes = max_bytes
+        self.overrides = overrides or {}  # ruta exacta → límit propi (p. ex. la pujada d'àudio per transcriure)
 
     async def _reject(self, send) -> None:  # noqa: ANN001
         body = json.dumps({"detail": "La petició és massa gran."}).encode()
@@ -19,8 +20,9 @@ class BodyLimitMiddleware:
     async def __call__(self, scope, receive, send) -> None:  # noqa: ANN001
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        max_bytes = self.overrides.get(scope.get("path", ""), self.max_bytes)
         for name, value in scope.get("headers", []):
-            if name == b"content-length" and value.isdigit() and int(value) > self.max_bytes:
+            if name == b"content-length" and value.isdigit() and int(value) > max_bytes:
                 return await self._reject(send)
         received = 0
         started = False
@@ -33,7 +35,7 @@ class BodyLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_bytes:
+                if received > max_bytes:
                     too_large = True  # l'app veu una desconnexió i deixa de llegir; la resposta 413 la donem aquí
                     return {"type": "http.disconnect"}
             return message

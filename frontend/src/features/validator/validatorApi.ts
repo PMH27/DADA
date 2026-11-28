@@ -1,5 +1,5 @@
 import { apiUrl, authHeaders, withKey } from "../../shared/api/base";
-import type { DetectedSpeakers, ValidationReport } from "../../shared/api/client";
+import type { DetectedSpeakers, TranscriptionJob, ValidationReport } from "../../shared/api/client";
 
 /** Error amb el missatge que el backend adreça a la persona (`detail`), no un «422 Unprocessable Entity» genèric. */
 export class ValidatorRequestError extends Error {}
@@ -11,7 +11,7 @@ export type ValidatorRequest =
   | { kind: "text"; title: string; text: string; url: string | null; speaker_slug: string | null }
   | {
       kind: "transcript"; transcript: string; video_url: string | null; title: string; channel: string | null;
-      speaker_slug: string | null; origin: "pasted" | "uploaded";
+      speaker_slug: string | null; origin: "pasted" | "uploaded" | "transcribed";
       /** Parlant de la transcripció → slug de l'actor (null = sense assignar). */
       speakers?: Record<string, string | null> | null;
     };
@@ -50,6 +50,29 @@ export async function detectSpeakers(transcript: string): Promise<DetectedSpeake
   }
   return (await res.json()) as DetectedSpeakers;
 }
+
+async function transcriptionCall(path: string, init: RequestInit): Promise<TranscriptionJob> {
+  const res = await fetch(apiUrl(path), { ...init, headers: { Accept: "application/json", ...authHeaders(), ...(init.headers ?? {}) } });
+  if (!res.ok) {
+    const parsed = await res.json().catch(() => null);
+    throw new ValidatorRequestError(detailMessage(parsed, `La transcripció ha fallat (${res.status}).`));
+  }
+  return (await res.json()) as TranscriptionJob;
+}
+
+/** Puja l'àudio o el vídeo tal qual (cos binari): el servidor el passa a Speechmatics i no el desa. */
+export const uploadForTranscription = (file: File, language: string) =>
+  transcriptionCall(`/api/transcription/jobs/file?language=${encodeURIComponent(language)}`, {
+    method: "POST", body: file, headers: { "X-DADA-Client": "validator", "Content-Type": file.type || "application/octet-stream" },
+  });
+
+/** Encarrega a l'ordinador de la persona la transcripció d'un enllaç (YouTube…). */
+export const requestUrlTranscription = (url: string, language: string) =>
+  transcriptionCall("/api/transcription/jobs/url", {
+    method: "POST", body: JSON.stringify({ url, language }), headers: { ...HEADERS },
+  });
+
+export const getTranscriptionJob = (id: string) => transcriptionCall(`/api/transcription/jobs/${encodeURIComponent(id)}`, { method: "GET" });
 
 export async function getRun(id: number, key?: string | null): Promise<ValidationReport> {
   const res = await fetch(apiUrl(withKey(`/api/validator/runs/${id}`, key)), { headers: { Accept: "application/json", ...authHeaders() } });
