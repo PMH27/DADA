@@ -171,6 +171,30 @@ def is_url(source: str) -> bool:
 
 # --- passos amb dependències (importació mandrosa) --------------------------------------------------------------------
 
+def decode_audio_file(path: Path, sampling_rate: int = SAMPLE_RATE):
+    """Àudio o vídeo → mostres float32 mono a 16 kHz, amb PyAV.
+
+    No fem servir `faster_whisper.decode_audio`: passa `metadata_errors=` a `av.open`, una opció que les versions noves de PyAV
+    (≥ 17) ja no accepten («open() got an unexpected keyword argument 'metadata_errors'»). Aquesta versió funciona amb totes."""
+    import av
+    import numpy as np
+
+    chunks = []
+    with av.open(str(path), mode="r") as container:
+        if not container.streams.audio:
+            raise SystemExit(f"El fitxer no té àudio: {path}")
+        stream = container.streams.audio[0]
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=sampling_rate)
+        for frame in container.decode(stream):
+            for out in resampler.resample(frame):
+                chunks.append(out.to_ndarray())
+        for out in resampler.resample(None):  # buida el que queda al remostrejador
+            chunks.append(out.to_ndarray())
+    if not chunks:
+        raise SystemExit(f"No s'ha pogut llegir cap mostra d'àudio de {path}")
+    return np.concatenate([c.reshape(-1) for c in chunks]).astype(np.float32) / 32768.0
+
+
 def download_audio(url: str, folder: Path) -> tuple[Path, dict]:
     """Baixa només l'àudio amb yt-dlp (sense ffmpeg: PyAV, de faster-whisper, el descodifica)."""
     import yt_dlp
@@ -331,7 +355,6 @@ def run_ai_job(api: WorkerAPI, job: dict, model: str, call=None) -> int:
 
 def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> tuple[str, dict]:
     """Tot el procés local per a una font (fitxer o URL): retorna (WebVTT amb parlants, metadades)."""
-    from faster_whisper import decode_audio
 
     device = args.dispositiu
     if device == "auto":
@@ -350,7 +373,7 @@ def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> t
             if not path.is_file():
                 raise SystemExit(f"No existeix el fitxer: {path}")
             meta = {"title": path.stem}
-        audio = decode_audio(str(path), sampling_rate=SAMPLE_RATE)
+        audio = decode_audio_file(path)
     segments, detected = transcribe(audio, model_name, language, device, compute)
     turns = [] if args.sense_parlants else diarize(audio, device, args.parlants, args.min_parlants, args.max_parlants)
     final = rename_speakers(merge_turns(split_by_speaker(segments, turns)))
@@ -438,7 +461,6 @@ def main(argv: list[str] | None = None) -> int:
         return run_worker(WorkerAPI(args.servidor, token), args)
     if not args.font:
         raise SystemExit("Indica un fitxer o una URL (o usa --treballador).")
-    from faster_whisper import decode_audio
 
     device = args.dispositiu
     if device == "auto":
@@ -460,7 +482,7 @@ def main(argv: list[str] | None = None) -> int:
             if not path.is_file():
                 raise SystemExit(f"No existeix el fitxer: {path}")
             meta = {"title": path.stem}
-        audio = decode_audio(str(path), sampling_rate=SAMPLE_RATE)
+        audio = decode_audio_file(path)
 
     print(f"Transcrivint amb {model_name} ({device}, {compute})…", file=sys.stderr)
     segments, language = transcribe(audio, model_name, args.idioma, device, compute)
