@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Transcripció LOCAL amb parlants per al validador de DADA (opció A de l'ADR 0013).
+
+Fitxer d'àudio/vídeo o URL (YouTube i altres xarxes, via yt-dlp) → faster-whisper (model AINA per al català) →
+pyannote (qui parla quan) → WebVTT amb `<v SPEAKER_00>` i/o JSON. Després es puja a DADA (Validador → Vídeo → «Puja un fitxer…»)
+i s'hi assigna cada parlant a una persona («SPEAKER_00 → Pedro Sánchez») abans de verificar.
+
+Tot passa al teu ordinador: l'àudio no surt de la màquina (només es baixen els models de Hugging Face la primera vegada).
+Dependències (NO són al backend ni a la imatge del servidor): `scripts/requirements-transcriu.txt`. Vegeu
+`docs/transcripcio-local.md` per instal·lar-les en un venv a part, el token de Hugging Face i l'ús de la GPU.
+
+    python scripts/transcriu.py debat.mp4
+    python scripts/transcriu.py "https://www.youtube.com/watch?v=…" --idioma es --parlants 4
+    python scripts/transcriu.py entrevista.m4a --sense-parlants --format json
+
+Les funcions pures (repartiment de paraules entre parlants, sortida VTT/JSON) no importen cap paquet pesant: es proven al
+backend (`backend/tests/test_transcriu_script.py`) sense instal·lar res.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+
+SAMPLE_RATE = 16_000
+DIARIZATION_MODEL = "pyannote/speaker-diarization-community-1"
+MODELS = {  # per idioma; qualsevol altre nom o camí de model de faster-whisper també val (--model)
+    "ca": "projecte-aina/faster-whisper-large-v3-ca-3catparla",
+    "es": "large-v3",
+    "auto": "large-v3",
+}
+MAX_DADA_CHARS = 400_000  # límit del validador
+MAX_SEGMENT_S = 30.0      # un tros de text no s'allarga més: els segons de l'informe han de ser precisos
+GAP_S = 1.5               # silenci que talla un tros encara que parli la mateixa persona
+
+
+@dataclass(frozen=True)
+class Word:
+    start: float
+    end: float
+    text: str
+
+
+@dataclass(frozen=True)
+class Turn:
+    start: float
+    end: float
+    speaker: str
+
+
+@dataclass
+class Segment:
+    start: float
+    end: float
+    text: str
+    speaker: str | None = None
+    words: list[Word] = field(default_factory=list, repr=False)
+
+
+# --- funcions pures (provades sense dependències) ---------------------------------------------------------------------
+
+def _overlap(a0: float, a1: float, b0: float, b1: float) -> float:
+    return max(0.0, min(a1, b1) - max(a0, b0))
+
+
+def speaker_at(start: float, end: float, turns: list[Turn], tolerance: float = 1.0) -> str | None:
+    """Parlant que més se solapa amb [start, end]; si cap no s'hi solapa, el torn més proper a menys de `tolerance` segons."""
+    best, best_ov = None, 0.0
+    for t in turns:
+        ov = _overlap(start, end, t.start, t.end)
+        if ov > best_ov:
+            best, best_ov = t.speaker, ov
+    if best is not None:
+        return best
+    mid = (start + end) / 2
+    near = [(min(abs(mid - t.start), abs(mid - t.end)), t.speaker) for t in turns]
+    near = [x for x in near if x[0] <= tolerance]
+    return min(near)[1] if near else None
+
+
+def split_by_speaker(segments: list[Segment], turns: list[Turn]) -> list[Segment]:
+    """Reparteix cada paraula al seu parlant i talla els trossos on canvia qui parla (un segment de Whisper pot tenir dues veus).
+
+    Sense marques per paraula, s'assigna el segment sencer. Sense torns (diarització desactivada), es deixa tal qual."""
+    if not turns:
+        return [Segment(s.start, s.end, s.text.strip(), s.speaker) for s in segments if s.text.strip()]
+    out: list[Segment] = []
+    for seg in segments:
+        if not seg.words:
+            if seg.text.strip():
+                out.append(Segment(seg.start, seg.end, seg.text.strip(), speaker_at(seg.start, seg.end, turns)))
+            continue
+        current: Segment | None = None
+        for w in seg.words:
+            who = speaker_at(w.start, w.end, turns) or (current.speaker if current else None)
+            if current is None or who != current.speaker:
+                if current and current.text.strip():
+                    out.append(current)
+                current = Segment(w.start, w.end, "", who)
+            current.text += w.text
+            current.end = w.end
+        if current and current.text.strip():
+            out.append(current)
+    for s in out:
+        s.text = " ".join(s.text.split())
+    return out
+
+
+def merge_turns(segments: list[Segment], max_s: float = MAX_SEGMENT_S, gap_s: float = GAP_S) -> list[Segment]:
+    """Ajunta trossos seguits de la mateixa persona (frases tallades per Whisper) sense passar de `max_s` ni saltar silencis."""
+    out: list[Segment] = []
+    for s in segments:
+        prev = out[-1] if out else None
+        if prev and prev.speaker == s.speaker and s.start - prev.end <= gap_s and s.end - prev.start <= max_s:
+            prev.text = f"{prev.text} {s.text}"
+            prev.end = s.end
+        else:
+            out.append(Segment(s.start, s.end, s.text, s.speaker))
+    return out
+
+
+def rename_speakers(segments: list[Segment]) -> list[Segment]:
+    """SPEAKER_00, SPEAKER_01… per ordre d'aparició (pyannote numera per ordre intern, no pel de la conversa)."""
+    names: dict[str, str] = {}
+    for s in segments:
+        if s.speaker is not None and s.speaker not in names:
+            names[s.speaker] = f"SPEAKER_{len(names):02d}"
+    return [Segment(s.start, s.end, s.text, names.get(s.speaker) if s.speaker else None) for s in segments]
+
+
+def vtt_time(seconds: float) -> str:
+    ms = max(0, round(seconds * 1000))
+    h, rest = divmod(ms, 3_600_000)
+    m, rest = divmod(rest, 60_000)
+    s, ms = divmod(rest, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d}.{ms:03d}"
+
+
+def _vtt_escape(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def to_vtt(segments: list[Segment]) -> str:
+    """WebVTT amb la veu de cada cue (`<v SPEAKER_00>`), el format que el validador de DADA llegeix."""
+    lines = ["WEBVTT", ""]
+    for s in segments:
+        voice = f"<v {_vtt_escape(s.speaker).replace('>', '')}>" if s.speaker else ""
+        lines += [f"{vtt_time(s.start)} --> {vtt_time(max(s.end, s.start))}", f"{voice}{_vtt_escape(s.text)}", ""]
+    return "\n".join(lines)
+
+
+def to_json(segments: list[Segment], meta: dict) -> str:
+    return json.dumps({
+        "generator": "DADA scripts/transcriu.py", **meta,
+        "segments": [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text, "speaker": s.speaker} for s in segments],
+    }, ensure_ascii=False, indent=1)
+
+
+def default_model(language: str) -> str:
+    return MODELS.get(language, MODELS["auto"])
+
+
+def is_url(source: str) -> bool:
+    return source.lower().startswith(("http://", "https://"))
+
+
+# --- passos amb dependències (importació mandrosa) --------------------------------------------------------------------
+
+def download_audio(url: str, folder: Path) -> tuple[Path, dict]:
+    """Baixa només l'àudio amb yt-dlp (sense ffmpeg: PyAV, de faster-whisper, el descodifica)."""
+    import yt_dlp
+
+    opts = {
+        "format": "bestaudio/best", "outtmpl": str(folder / "audio.%(ext)s"), "noplaylist": True,
+        "quiet": True, "no_warnings": True, "restrictfilenames": True,
+    }
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=True)
+        path = Path(ydl.prepare_filename(info))
+    meta = {"title": info.get("title"), "channel": info.get("uploader") or info.get("channel"), "video_url": info.get("webpage_url") or url}
+    return path, meta
+
+
+def transcribe(audio, model_name: str, language: str, device: str, compute_type: str) -> tuple[list[Segment], str]:
+    from faster_whisper import WhisperModel
+
+    model = WhisperModel(model_name, device=device, compute_type=compute_type)
+    segments, info = model.transcribe(
+        audio, language=None if language == "auto" else language, vad_filter=True, word_timestamps=True, beam_size=5,
+    )
+    out = []
+    for seg in segments:  # generador: la transcripció es fa aquí
+        words = [Word(w.start, w.end, w.word) for w in (seg.words or [])]
+        out.append(Segment(seg.start, seg.end, seg.text, None, words))
+        print(f"\r  {vtt_time(seg.end)} transcrit", end="", file=sys.stderr, flush=True)
+    print(file=sys.stderr)
+    del model  # allibera la GPU abans de la diarització (4 GB de VRAM no donen per a tots dos models alhora)
+    return out, info.language
+
+
+def diarize(audio, device: str, num: int | None, min_n: int | None, max_n: int | None) -> list[Turn]:
+    os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")  # sense telemetria
+    import torch
+    from pyannote.audio import Pipeline
+
+    token = os.environ.get("HF_TOKEN")
+    if not token:
+        raise SystemExit("Falta HF_TOKEN (token de lectura de Hugging Face, amb la llicència del model acceptada). "
+                         "Vegeu docs/transcripcio-local.md o useu --sense-parlants.")
+    pipeline = Pipeline.from_pretrained(DIARIZATION_MODEL, token=token)
+    if device == "cuda" or (device == "auto" and torch.cuda.is_available()):
+        pipeline.to(torch.device("cuda"))
+    kwargs = {k: v for k, v in {"num_speakers": num, "min_speakers": min_n, "max_speakers": max_n}.items() if v}
+    result = pipeline({"waveform": torch.from_numpy(audio).unsqueeze(0), "sample_rate": SAMPLE_RATE}, **kwargs)
+    # pyannote 4: la versió «exclusiva» (un sol parlant alhora) encaixa millor amb les paraules de la transcripció
+    annotation = getattr(result, "exclusive_speaker_diarization", None) or getattr(result, "speaker_diarization", result)
+    return [Turn(t.start, t.end, str(spk)) for t, _, spk in annotation.itertracks(yield_label=True)]
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Transcripció local amb parlants per al validador de DADA.")
+    p.add_argument("font", help="fitxer d'àudio/vídeo o URL (YouTube, X, TikTok…)")
+    p.add_argument("--idioma", default="ca", help="ca (per defecte), es, auto o un codi de Whisper")
+    p.add_argument("--model", help="model de faster-whisper (per defecte: AINA per al català, large-v3 per a la resta)")
+    p.add_argument("--parlants", type=int, help="nombre exacte de parlants, si se sap (millora la diarització)")
+    p.add_argument("--min-parlants", type=int)
+    p.add_argument("--max-parlants", type=int)
+    p.add_argument("--sense-parlants", action="store_true", help="no separa parlants (no cal token de Hugging Face)")
+    p.add_argument("--format", choices=["vtt", "json", "tots"], default="vtt")
+    p.add_argument("--sortida", type=Path, default=Path("."), help="carpeta on es desa el resultat")
+    p.add_argument("--dispositiu", choices=["auto", "cuda", "cpu"], default="auto")
+    p.add_argument("--precisio", default=None, help="compute_type de faster-whisper (per defecte int8_float16 a GPU, int8 a CPU)")
+    return p.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    from faster_whisper import decode_audio
+
+    device = args.dispositiu
+    if device == "auto":
+        try:
+            import ctranslate2
+            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
+        except Exception:  # noqa: BLE001
+            device = "cpu"
+    compute = args.precisio or ("int8_float16" if device == "cuda" else "int8")
+    model_name = args.model or default_model(args.idioma)
+
+    with tempfile.TemporaryDirectory(prefix="dada-transcriu-") as tmp:
+        meta: dict = {}
+        if is_url(args.font):
+            print("Baixant l'àudio (només per a ús personal de verificació; respecta les condicions de la plataforma)…", file=sys.stderr)
+            path, meta = download_audio(args.font, Path(tmp))
+        else:
+            path = Path(args.font)
+            if not path.is_file():
+                raise SystemExit(f"No existeix el fitxer: {path}")
+            meta = {"title": path.stem}
+        audio = decode_audio(str(path), sampling_rate=SAMPLE_RATE)
+
+    print(f"Transcrivint amb {model_name} ({device}, {compute})…", file=sys.stderr)
+    segments, language = transcribe(audio, model_name, args.idioma, device, compute)
+    turns: list[Turn] = []
+    if not args.sense_parlants:
+        print("Separant parlants (pyannote)…", file=sys.stderr)
+        turns = diarize(audio, device, args.parlants, args.min_parlants, args.max_parlants)
+    final = rename_speakers(merge_turns(split_by_speaker(segments, turns)))
+
+    meta |= {"language": language, "model": model_name, "diarization": None if args.sense_parlants else DIARIZATION_MODEL}
+    args.sortida.mkdir(parents=True, exist_ok=True)
+    stem = "".join(c if c.isalnum() or c in "-_" else "_" for c in (meta.get("title") or "transcripcio"))[:60] or "transcripcio"
+    written = []
+    if args.format in ("vtt", "tots"):
+        written.append(args.sortida / f"{stem}.dada.vtt")
+        written[-1].write_text(to_vtt(final), encoding="utf-8")
+    if args.format in ("json", "tots"):
+        written.append(args.sortida / f"{stem}.dada.json")
+        written[-1].write_text(to_json(final, meta), encoding="utf-8")
+    speakers = sorted({s.speaker for s in final if s.speaker})
+    print(f"Fet: {len(final)} trossos, {len(speakers)} parlants ({', '.join(speakers) or '—'}).", file=sys.stderr)
+    for w in written:
+        size = len(w.read_text(encoding="utf-8"))
+        warn = f"  ⚠ més de {MAX_DADA_CHARS:,} caràcters: DADA no l'acceptarà sencer, talla'l" if size > MAX_DADA_CHARS else ""
+        print(f"  → {w}{warn}", file=sys.stderr)
+    if meta.get("video_url"):
+        print(f"  Enllaç del vídeo per a DADA: {meta['video_url']}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
