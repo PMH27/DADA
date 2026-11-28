@@ -36,6 +36,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     title: "Sistema",
     items: [
       { to: "/transparencia", label: "Transparència", short: "Transparència", Icon: IconShield, tile: "bg-[#636366]" },
+      { to: "/ia-local", label: "IA local · revisió", short: "IA local", Icon: IconSeal, tile: "bg-[#5ac8fa]" },
       { to: "/debat-tv", label: "Debat TV", short: "Debat TV", Icon: IconTv, tile: "bg-[#ff2d55]", soon: "Fase 3" },
     ],
   },

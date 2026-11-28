@@ -75,7 +75,8 @@ scripts/       dev.ps1, seed.py, check_feeds.py
 ## Compliment normatiu (resum; detall a la skill `dada-compliance`)
 
 - **RGPD:** només dades públiques de persones amb rellevància pública, minimització (mai el cos de les notícies), retenció amb purga, tot en local.
-- **AI Act (risc limitat, art. 50):** etiqueta «assistit per IA», `ai_decision_log` exportable, supervisió humana; mitjans classificats només per persones (`provisional` → `revisat`).
+- **AI Act (risc limitat, art. 50):** etiqueta «assistit per IA», `ai_decision_log` exportable, supervisió humana. Mitjans: classificació
+  automàtica publicada si ≥ 2 fonts coincideixen, canvis retinguts fins a confirmació humana (ADR 0016); el YAML humà és referència i reserva.
 
 ## Skills del projecte (`.claude/skills/`)
 
@@ -193,4 +194,11 @@ Cada bloc acaba amb tests en verd i un commit.
   → Speechmatics EU1 (`SPEECHMATICS_API_KEY`), WebVTT amb `<v Parlant N>`, feina esborrada a Speechmatics; enllaç → cua per a l'ordinador
   (`scripts/transcriu.py --treballador`, `WORKER_TOKEN` ≠ admin, termini 30 min, 3 intents). En remot, admin per crear/consultar.
   Àudio mai desat; text 24 h. Taula `transcriptionjob` (migració 0007). UI: «Transcripció automàtica» a Vídeo (origen `transcribed`).
+- **Classificació automàtica de mitjans (ADR 0016):** `modules/press/auto_classification.py` + `audience.py` (`config/audience_ceo.yaml`,
+  microdades del BOP del CEO, instantània real a `data/fixtures/audience/ceo_bop.json`). Setmanal (dll 04:15 UTC); `effective_value` per a la
+  cobertura/Blindspot. `/api/outlet-classification`, admin `recompute` i `accept`. Taules `outletautoclassification`, `outletframingscore`.
+- **IA local (ADR 0017):** `ai/local_jobs.py` (cua `aijob`, `/api/ai/worker/*`), `ai/context.py` (prompt `context-v1`, cita literal,
+  només rebaixa), `ai/framing_local.py`. Treballador: `scripts/transcriu.py` crida Ollama (`DADA_OLLAMA_MODEL`, per defecte
+  `qwen3:4b-instruct`). Kit d'entrenament `scripts/ia_context/` + pantalla `/ia-local` (revisió al navegador). Guia: `docs/ia-local.md`.
+  Migració 0008 (també `ValidationClaimRef.context_ai`).
 - **Pendent:** rotació del token sense redesplegar. RGPD en remot: registre d'activitats i DPIA per la persona responsable. Seguiment del pla: full «DADA · Pla de treball i seguiment» (artifact Sheets).

@@ -9,6 +9,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: "/verificador", heading: "Verificador" },
   { path: "/hemeroteca", heading: "Hemeroteca" },
   { path: "/transparencia", heading: "Transparència" },
+  { path: "/ia-local", heading: "Revisió d'etiquetes · IA de context" },
   { path: "/validador", heading: "Validador de notícies i vídeos" },
   { path: "/debat-tv", heading: "Debat TV · Segona pantalla" },
 ];
@@ -69,6 +70,31 @@ test.describe("Premsa", () => {
     await page.getByRole("cell", { name: "Ara ca" }).click();
     await expect(page.getByText("Valor assignat per la revisió humana (Pol, 2026-11-26)").first()).toBeVisible();
     await expect(page.getByText("No avaluada")).toBeVisible();                      // la fiabilitat no s'inventa
+  });
+
+  test("mitjans: classificació automàtica amb fonts (audiència del CEO + Wikidata) i valor publicat", async ({ page }) => {
+    await page.goto("/mitjans");
+    await page.getByRole("cell", { name: "El Mundo es" }).click();
+    const auto = page.getByTestId("auto-classification");
+    await expect(auto).toContainText("Classificació automàtica");
+    await expect(auto).toContainText("audiència (CEO) +1");
+    await expect(auto).toContainText("publicat +1");
+  });
+
+  test("IA local: la revisió d'etiquetes funciona al navegador i descarrega el fitxer", async ({ page }) => {
+    await page.goto("/ia-local");
+    const rows = [
+      { id: "a", claim: "L'atur ha baixat.", context: "Context A", label: { claim_type: "xifra", tone: "assertiu", nuance: "cap", reason: "cap", evidence_quote: "", confidence: 0.9 }, needs_review: false },
+      { id: "b", claim: "Gràcies a la reforma.", context: "Context B", label: { claim_type: "causal", tone: "assertiu", nuance: "veritat_a_mitges", reason: "causalitat_no_provada", evidence_quote: "Context B", confidence: 0.7 }, needs_review: true, review_reason: "matís" },
+    ];
+    await page.getByLabel("Fitxer d'etiquetes").setInputFiles({ name: "etiquetades.jsonl", mimeType: "application/x-ndjson", buffer: Buffer.from(rows.map((r) => JSON.stringify(r)).join("\n")) });
+    await expect(page.getByTestId("label-row")).toHaveCount(1);
+    await page.getByLabel("nuance de b").selectOption("cap");
+    await page.getByRole("button", { name: "Confirma" }).click();
+    await expect(page.getByText("No queda res per revisar")).toBeVisible();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: /Descarrega/ }).click();
+    expect((await download).suggestedFilename()).toBe("etiquetades-revisades.jsonl");
   });
 
   test("mitjans: proposta automàtica amb proves, sempre pendent de revisió humana", async ({ page }) => {

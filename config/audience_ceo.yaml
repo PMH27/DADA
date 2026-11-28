@@ -1,0 +1,26 @@
+# Font «audiència» de la classificació automàtica (ADR 0016): ideologia mitjana de qui s'informa de política amb cada mitjà,
+# segons les microdades acumulades del Baròmetre d'Opinió Política (CEO, presencial). Dades obertes de la Generalitat.
+# Límit: és l'audiència A CATALUNYA; per als mitjans estatals amb poques respostes la confiança és baixa (o no n'hi ha).
+url: https://documents.dadesobertes.gencat.cat/ceo/docs/microdades_anonimitzades_bop_presencial.csv
+human_url: https://analisi.transparenciacatalunya.cat/d/gp4k-sxxn
+years_back: 3          # onades dels darrers anys (l'actual i els dos anteriors)
+min_n: 30              # mínim de respostes per donar un valor
+scale: 1.2             # (mitjana del mitjà − mitjana de la població) × escala → -3..+3 (2,5 punts sobre 10 = extrem)
+columns: {ideol: IDEOL_0_10, nacional: ESP_CAT_0_10, weight: PONDERA, year: ANY,
+          media: [INF_POL_PREMSA_DIARI, INF_POL_TV_CANAL, INF_POL_RADIO_EMISORA]}
+# Etiquetes exactes de l'enquesta per a cada mitjà del catàleg (els que no hi surten no tenen aquesta font)
+outlets:
+  ara: ["Ara"]
+  el-pais: ["El País"]
+  la-vanguardia: ["La Vanguardia (català)", "La Vanguardia (castellà)"]
+  el-periodico: ["El Periódico (català)", "El Periódico (castellà)"]
+  eldiario: ["Eldiario.es"]
+  el-punt-avui: ["El Punt Avui"]
+  vilaweb: ["VilaWeb"]
+  el-nacional: ["ElNacional.cat"]
+  el-mundo: ["El Mundo"]
+  publico: ["Público"]
+  abc: ["ABC"]
+  la-razon: ["La Razón"]
+  3cat: ["TV3", "Canal 3/24", "Catalunya Ràdio"]
+  rtve: ["La 1", "La 2", "RNE"]

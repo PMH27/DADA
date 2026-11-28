@@ -5,6 +5,7 @@ from sqlmodel import Session, func, select
 
 from dada import __version__
 from dada.ai.factory import select_provider
+from dada.ai.local_api import router as local_ai_router
 from dada.api.admin import router as admin_router
 from dada.compliance.api import router as compliance_router
 from dada.core.config import get_settings
@@ -14,6 +15,7 @@ from dada.domain.models import Actor, Article, Outlet, SourceHealth
 from dada.modules.factcheck.api import router as factcheck_router
 from dada.modules.press.analysis_api import router as analysis_router
 from dada.modules.press.api import router as press_router
+from dada.modules.press.auto_classification_api import router as auto_classification_router
 from dada.modules.press.capture import router as capture_router
 from dada.modules.press.ingestion import FAILING_AFTER
 from dada.modules.press.proposals_api import router as proposals_router
@@ -67,9 +69,11 @@ api_router.include_router(admin_router)
 api_router.include_router(press_router)
 api_router.include_router(capture_router)
 api_router.include_router(proposals_router)
+api_router.include_router(auto_classification_router)
 api_router.include_router(analysis_router)
 api_router.include_router(compliance_router)
 api_router.include_router(factcheck_router)
 api_router.include_router(trackrecord_router)
 api_router.include_router(validator_router)
 api_router.include_router(transcription_router)
+api_router.include_router(local_ai_router)

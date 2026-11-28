@@ -259,6 +259,9 @@ class ValidationClaimRef(SQLModel, table=True):
     # Candidates «possible contradicció — pendent de revisió humana»: [{statement_id, topic_overlap, confidence, engine}].
     # No són `Contradiction`: no entren a l'Hemeroteca fins que una persona ho decideix.
     crossref: list = Field(default_factory=list, sa_column=Column(JSON))
+    # Matís de context de la IA local (ADR 0017): {claim_type, tone, nuance, reason, evidence_quote, confidence, applied, model}.
+    # Només pot rebaixar «Verdader» a «Falta context»; el `Verdict` del motor de regles queda intacte (auditable).
+    context_ai: dict | None = Field(default=None, sa_column=Column(JSON))
 
 
 class TranscriptionJob(SQLModel, table=True):
@@ -280,3 +283,53 @@ class TranscriptionJob(SQLModel, table=True):
     checked_at: datetime | None = None  # darrera consulta a Speechmatics
     created_at: datetime = Field(default_factory=utcnow, index=True)
     updated_at: datetime = Field(default_factory=utcnow)
+
+
+class AIJob(SQLModel, table=True):
+    """Feina d'IA per al model LOCAL de l'ordinador de la persona (ADR 0017): matís de context d'afirmacions o enfocament de titulars.
+
+    `payload` porta el prompt versionat, l'esquema i els elements; pot contenir text de tercers → es buida en acabar (o a les 24 h)."""
+
+    id: str = Field(primary_key=True)
+    kind: str  # claim_context | outlet_framing
+    status: str = "queued"  # queued | running | done | failed
+    ref: str | None = Field(default=None, index=True)  # p. ex. «run:12»
+    payload: dict | None = Field(default=None, sa_column=Column(JSON))
+    result: dict | None = Field(default=None, sa_column=Column(JSON))
+    model: str | None = None
+    error: str | None = None
+    attempts: int = 0
+    lease_until: datetime | None = None
+    created_at: datetime = Field(default_factory=utcnow, index=True)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
+class OutletFramingScore(SQLModel, table=True):
+    """Puntuació d'enfocament d'un titular respecte als altres mitjans que cobreixen el mateix tema (IA local, ADR 0016)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    outlet_slug: str = Field(index=True)
+    cluster_id: int | None = None
+    axis: str  # esquerra_dreta | nacional
+    value: int  # -3..+3
+    evidence: str = ""  # fragment literal del titular o l'entradeta que ho justifica
+    model: str = ""
+    created_at: datetime = Field(default_factory=utcnow, index=True)
+
+
+class OutletAutoClassification(SQLModel, table=True):
+    """Classificació AUTOMÀTICA d'un mitjà en un eix (ADR 0016): es publica sola si les fonts coincideixen; si no, es reté i avisa."""
+
+    __table_args__ = (UniqueConstraint("outlet_slug", "axis", name="uq_auto_outlet_axis"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    outlet_slug: str = Field(index=True)
+    axis: str
+    computed_value: int | None = None
+    confidence: str = "sense dades"
+    sources: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    status: str = "sense_dades"  # publicat | retingut | sense_dades
+    alert: str | None = None
+    published_value: int | None = None
+    published_at: datetime | None = None
+    computed_at: datetime = Field(default_factory=utcnow)
