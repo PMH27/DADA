@@ -7,9 +7,9 @@ from sqlmodel import Session, col, func, select
 from dada.core.config import get_settings
 from dada.core.db import get_session
 from dada.core.guards import require_admin
-from dada.domain.models import Article, Outlet, OutletClassificationHistory
+from dada.domain.models import Article, Outlet, OutletClassificationHistory, SourceHealth
 from dada.modules.press.catalog import load_spectrum_axes
-from dada.modules.press.ingestion import get_source, ingest_all
+from dada.modules.press.ingestion import FAILING_AFTER, get_source, ingest_all
 
 router = APIRouter(prefix="/api", tags=["premsa"])
 
@@ -137,3 +137,43 @@ def list_articles(
 def run_ingest(session: Session = Depends(get_session)) -> dict:
     """Llança una ingesta ara (demo: fixtures; live: RSS reals)."""
     return ingest_all(session, get_source())
+
+
+# --- Estat de les fonts (live) -------------------------------------------------------------------
+
+
+class SourceHealthOut(BaseModel):
+    outlet_slug: str
+    outlet_name: str
+    status: str  # pendent | ok | intermitent | caiguda
+    last_attempt_at: datetime | None
+    last_success_at: datetime | None
+    last_error: str | None
+    consecutive_failures: int
+    last_items: int
+
+
+def source_status(health: SourceHealth | None) -> str:
+    if health is None or health.last_attempt_at is None:
+        return "pendent"
+    if health.consecutive_failures == 0:
+        return "ok"
+    return "caiguda" if health.consecutive_failures >= FAILING_AFTER else "intermitent"
+
+
+@router.get("/sources/health", response_model=list[SourceHealthOut])
+def sources_health(session: Session = Depends(get_session)) -> list[SourceHealthOut]:
+    """Estat de la ingesta per mitjà (en demo, les fixtures sempre responen: «ok» després del primer arrencada)."""
+    rows = session.exec(
+        select(Outlet, SourceHealth).join(SourceHealth, SourceHealth.outlet_id == Outlet.id, isouter=True)
+        .where(col(Outlet.active).is_(True)).order_by(Outlet.name)
+    ).all()
+    return [
+        SourceHealthOut(
+            outlet_slug=o.slug, outlet_name=o.name, status=source_status(h),
+            last_attempt_at=h.last_attempt_at if h else None, last_success_at=h.last_success_at if h else None,
+            last_error=h.last_error if h else None, consecutive_failures=h.consecutive_failures if h else 0,
+            last_items=h.last_items if h else 0,
+        )
+        for o, h in rows
+    ]

@@ -39,6 +39,7 @@ export interface Health {
   ai_provider: string;
   ai_effective: string;
   counts: { outlets: number; articles: number; actors: number };
+  sources_failing?: number;
 }
 
 export interface AxisValue {
@@ -577,4 +578,16 @@ export interface ValidatorExamples {
   video: { title: string; value: string }[];
   text: { title: string; text: string } | null;
   transcript: { video_url: string; title: string; text: string } | null;
+}
+
+/** Estat de la ingesta d'un mitjà (`GET /api/sources/health`). Només codis d'error curts. */
+export interface SourceHealth {
+  outlet_slug: string;
+  outlet_name: string;
+  status: "pendent" | "ok" | "intermitent" | "caiguda";
+  last_attempt_at: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
+  consecutive_failures: number;
+  last_items: number;
 }

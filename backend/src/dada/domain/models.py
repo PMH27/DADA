@@ -74,6 +74,17 @@ class Article(SQLModel, table=True):
     is_synthetic: bool = False  # titulars de demostració
 
 
+class SourceHealth(SQLModel, table=True):
+    """Estat de la ingesta de cada mitjà (live): quan ha anat bé i quan ha fallat. Només codis d'error, mai text de tercers."""
+
+    outlet_id: int = Field(foreign_key="outlet.id", primary_key=True)
+    last_attempt_at: datetime | None = None
+    last_success_at: datetime | None = None
+    last_error: str | None = None  # p. ex. «HTTP 403», «ConnectTimeout», «feed sense entrades»
+    consecutive_failures: int = 0
+    last_items: int = 0  # entrades llegides a l'última passada correcta
+
+
 class ArticleFraming(SQLModel, table=True):
     """Resultat del termòmetre de framing d'un titular (determinista; desglossament complet)."""
 

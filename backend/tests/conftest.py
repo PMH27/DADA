@@ -5,6 +5,12 @@ from dada.core import config as config_mod
 from dada.core import db as db_mod
 
 
+@pytest.fixture(autouse=True)
+def _no_real_ingest_on_startup(monkeypatch):
+    """Cap test no ha de llegir feeds reals: en live, l'app faria la primera ingesta en arrencar."""
+    monkeypatch.setenv("INGEST_ON_STARTUP", "false")
+
+
 @pytest.fixture
 def settings_env(tmp_path, monkeypatch):
     """BD SQLite temporal i mode demo; neteja les caches de configuració i motor."""

@@ -23,7 +23,7 @@ from sqlmodel import Session, select
 
 from dada.core.config import Settings, get_settings
 from dada.core.event_bus import event_bus
-from dada.domain.models import Article, Outlet
+from dada.domain.models import Article, Outlet, SourceHealth, utcnow
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +46,19 @@ class RawItem:
 
 class FeedSource(Protocol):
     def fetch(self, outlet: Outlet) -> list[RawItem]: ...
+
+
+# Una font es dona per caiguda a partir d'aquests errors seguits (amb ingesta cada 15 min, ~45 min sense dades)
+FAILING_AFTER = 3
+# Mentre segueixi caiguda, es torna a avisar als logs cada N passades (~6 h)
+REWARN_EVERY = 24
+
+
+def _error_code(exc: Exception) -> str:
+    """Codi curt de l'error, sense URL ni text de la resposta (no es desa res de tercers)."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    return type(exc).__name__
 
 
 # --- Normalització ----------------------------------------------------------------------------
@@ -121,6 +134,7 @@ class LiveRssSource:
         self._settings = settings
         self._cache_dir = settings.cache_dir / "feeds"
         self._cache_dir.mkdir(parents=True, exist_ok=True)
+        self.errors: dict[str, list[str]] = {}  # errors de l'última passada per mitjà (codis curts)
 
     def _discovery(self):
         from dada.modules.press.discovery import (
@@ -163,6 +177,7 @@ class LiveRssSource:
             headers={"User-Agent": self._settings.http_user_agent, "Accept": FEED_ACCEPT},
             follow_redirects=True,
         ) as client:
+            errors: list[str] = []
             for feed in outlet.feeds:
                 if feed.get("tipus") == "portada_html":
                     items.extend(self._discovery().discover(outlet.slug, feed["url"], outlet.language))
@@ -170,11 +185,17 @@ class LiveRssSource:
                 try:
                     content = self._fetch_feed(client, feed["url"])
                 except httpx.HTTPError as exc:
-                    log.warning("RSS %s (%s): %s", outlet.slug, feed["url"], exc)
+                    log.warning("RSS %s (%s): %s", outlet.slug, feed["url"], _error_code(exc))
+                    errors.append(_error_code(exc))
                     continue
-                if content is None:
+                if content is None:  # 304: no hi ha res de nou, però la font respon
                     continue
-                items.extend(parse_feed(content))
+                parsed = parse_feed(content)
+                if not parsed:
+                    errors.append("feed sense entrades")
+                items.extend(parsed)
+        # Si cap feed del mitjà ha respost bé, la passada compta com a error (ho llegeix `ingest_outlet`)
+        self.errors[outlet.slug] = errors if errors and not items and len(errors) == len(outlet.feeds) else []
         return items
 
 
@@ -207,13 +228,37 @@ def get_source(settings: Settings | None = None) -> FeedSource:
 # --- Ingesta ----------------------------------------------------------------------------------
 
 
+def record_health(session: Session, outlet: Outlet, error: str | None, items: int) -> SourceHealth:
+    """Desa el resultat de la passada. Avisa als logs (WARNING) quan una font acumula `FAILING_AFTER` errors seguits."""
+    health = session.get(SourceHealth, outlet.id) or SourceHealth(outlet_id=outlet.id)
+    now = utcnow()
+    health.last_attempt_at = now
+    if error is None:
+        if health.consecutive_failures >= FAILING_AFTER:
+            log.info("Font %s recuperada després de %d errors seguits", outlet.slug, health.consecutive_failures)
+        health.last_success_at, health.last_error = now, None
+        health.consecutive_failures, health.last_items = 0, items
+    else:
+        health.last_error = error[:120]
+        health.consecutive_failures += 1
+        n = health.consecutive_failures
+        if n >= FAILING_AFTER and (n - FAILING_AFTER) % REWARN_EVERY == 0:
+            log.warning("FONT CAIGUDA: %s porta %d passades sense dades (%s)", outlet.slug, n, health.last_error)
+    session.add(health)
+    return health
+
+
 def ingest_outlet(session: Session, outlet: Outlet, source: FeedSource) -> dict[str, int]:
     stats = {"fetched": 0, "new": 0, "duplicates": 0}
     try:
         raw_items = source.fetch(outlet)
-    except Exception:
+    except Exception as exc:
         log.exception("Ingesta fallida per a %s", outlet.slug)
+        record_health(session, outlet, _error_code(exc), 0)
+        session.commit()
         return {**stats, "error": 1}
+    errors = getattr(source, "errors", {}).get(outlet.slug) or []
+    record_health(session, outlet, "; ".join(dict.fromkeys(errors)) or None, len(raw_items))
 
     for raw in raw_items:
         stats["fetched"] += 1
