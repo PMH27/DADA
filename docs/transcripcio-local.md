@@ -80,7 +80,23 @@ de l'ordinador.
 
 DADA no desa la transcripció: només les afirmacions verificables, amb l'etiqueta del parlant.
 
-## 5. Límits i avisos
+## 5. Mode treballador: la web t'encarrega els enllaços (ADR 0015)
+Amb aquest mode no cal obrir l'script cada vegada: enganxes l'enllaç a la web (Validador → Vídeo → «Transcriu l'enllaç amb el meu
+ordinador») i el teu ordinador el fa sol mentre l'script estigui engegat.
+
+1. Copia el valor de `WORKER_TOKEN` de Railway (servei `dada-api` → Variables). No és el token d'administració.
+2. Engega el treballador (deixa la finestra oberta):
+
+```powershell
+$env:DADA_WORKER_TOKEN = "<el valor de WORKER_TOKEN>"
+$env:HF_TOKEN = "hf_..."
+python scripts\transcriu.py --treballador --servidor https://dada-api-production-d32d48d7.up.railway.app
+```
+
+L'ordinador pregunta cada 15 s si hi ha feina, la fa i retorna el resultat; si l'apagues, les feines esperen a la cua. Els fitxers
+d'àudio que pugis a la web no passen per aquí: els transcriu el servidor amb Speechmatics.
+
+## 6. Límits i avisos
 
 - **Diarització:** pyannote s'equivoca sobretot quan les veus es trepitgen o en intervencions molt curtes. Revisa l'assignació.
 - **Descàrrega d'URL:** les condicions d'ús de YouTube i d'altres plataformes poden prohibir descarregar contingut. Fes-ho només per a

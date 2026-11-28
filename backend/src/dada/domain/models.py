@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, Column, UniqueConstraint
+from sqlalchemy import JSON, Column, Text, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -259,3 +259,24 @@ class ValidationClaimRef(SQLModel, table=True):
     # Candidates «possible contradicció — pendent de revisió humana»: [{statement_id, topic_overlap, confidence, engine}].
     # No són `Contradiction`: no entren a l'Hemeroteca fins que una persona ho decideix.
     crossref: list = Field(default_factory=list, sa_column=Column(JSON))
+
+
+class TranscriptionJob(SQLModel, table=True):
+    """Feina de transcripció automàtica (ADR 0015): un fitxer via Speechmatics (servidor) o un enllaç via l'ordinador de la persona.
+
+    L'àudio no es desa mai. El resultat (WebVTT amb parlants) és text de tercers: es buida passades `transcription_result_hours`."""
+
+    id: str = Field(primary_key=True)  # uuid4 hex: no endevinable
+    kind: str  # file | url
+    backend: str  # speechmatics | worker | demo
+    status: str = "queued"  # queued | running | done | failed
+    language: str = "ca"
+    source_url: str | None = None  # només per als enllaços (també per als segons de YouTube)
+    external_id: str | None = None  # id de la feina a Speechmatics
+    result: str | None = Field(default=None, sa_column=Column(Text))
+    error: str | None = None
+    attempts: int = 0
+    lease_until: datetime | None = None  # el treballador té la feina fins aleshores
+    checked_at: datetime | None = None  # darrera consulta a Speechmatics
+    created_at: datetime = Field(default_factory=utcnow, index=True)
+    updated_at: datetime = Field(default_factory=utcnow)

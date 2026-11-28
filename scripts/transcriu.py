@@ -222,9 +222,127 @@ def diarize(audio, device: str, num: int | None, min_n: int | None, max_n: int |
     return [Turn(t.start, t.end, str(spk)) for t, _, spk in annotation.itertracks(yield_label=True)]
 
 
+# --- mode treballador: l'ordinador fa les feines que la web li encarrega (ADR 0015) -------------------------------------
+
+class WorkerAPI:
+    """Client mínim (només biblioteca estàndard) dels endpoints `/api/transcription/worker/*`. L'ordinador sempre inicia la
+    connexió cap al servidor: no cal obrir cap port ni exposar res a Internet."""
+
+    def __init__(self, server: str, token: str, opener=None):
+        import urllib.request
+
+        if not server.lower().startswith(("https://", "http://localhost", "http://127.0.0.1")):
+            raise SystemExit("El servidor ha de ser https:// (o localhost per provar).")
+        self.base = server.rstrip("/") + "/api/transcription/worker"
+        self.token = token
+        self._open = opener or urllib.request.urlopen
+
+    def _post(self, path: str, body: dict | None = None) -> tuple[int, dict | None]:
+        import urllib.error
+        import urllib.request
+
+        data = json.dumps(body or {}).encode()
+        req = urllib.request.Request(self.base + path, data=data, method="POST", headers={
+            "Authorization": f"Bearer {self.token}", "Content-Type": "application/json",
+            "User-Agent": "DADA-treballador/0.1 (transcripcio local)",
+        })
+        try:
+            with self._open(req, timeout=60) as r:
+                raw = r.read()
+                return r.status, (json.loads(raw) if raw else None)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 401:
+                raise SystemExit("El servidor ha rebutjat el token (DADA_WORKER_TOKEN).") from exc
+            return exc.code, None
+
+    def claim(self) -> dict | None:
+        status, body = self._post("/claim")
+        return body if status == 200 and body else None
+
+    def heartbeat(self, job_id: str) -> None:
+        self._post(f"/jobs/{job_id}/heartbeat")
+
+    def result(self, job_id: str, vtt: str) -> int:
+        return self._post(f"/jobs/{job_id}/result", {"vtt": vtt})[0]
+
+    def fail(self, job_id: str, error: str) -> None:
+        self._post(f"/jobs/{job_id}/fail", {"error": error[:300]})
+
+
+def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> tuple[str, dict]:
+    """Tot el procés local per a una font (fitxer o URL): retorna (WebVTT amb parlants, metadades)."""
+    from faster_whisper import decode_audio
+
+    device = args.dispositiu
+    if device == "auto":
+        try:
+            import ctranslate2
+            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
+        except Exception:  # noqa: BLE001
+            device = "cpu"
+    compute = args.precisio or ("int8_float16" if device == "cuda" else "int8")
+    model_name = args.model or default_model(language)
+    with tempfile.TemporaryDirectory(prefix="dada-transcriu-") as tmp:
+        if is_url(source):
+            path, meta = download_audio(source, Path(tmp))
+        else:
+            path = Path(source)
+            if not path.is_file():
+                raise SystemExit(f"No existeix el fitxer: {path}")
+            meta = {"title": path.stem}
+        audio = decode_audio(str(path), sampling_rate=SAMPLE_RATE)
+    segments, detected = transcribe(audio, model_name, language, device, compute)
+    turns = [] if args.sense_parlants else diarize(audio, device, args.parlants, args.min_parlants, args.max_parlants)
+    final = rename_speakers(merge_turns(split_by_speaker(segments, turns)))
+    meta |= {"language": detected, "model": model_name, "diarization": None if args.sense_parlants else DIARIZATION_MODEL}
+    return to_vtt(final), meta
+
+
+def run_worker(api: WorkerAPI, args: argparse.Namespace, *, once: bool = False, sleep=None, work=None) -> int:
+    """Bucle: demana feina, la fa, retorna el resultat. `work` i `sleep` es poden substituir als tests."""
+    import threading
+    import time
+
+    sleep = sleep or time.sleep
+    work = work or (lambda job: transcribe_to_vtt(job["url"], job.get("language", "ca"), args)[0])
+    done = 0
+    print(f"Treballador connectat a {api.base} (Ctrl+C per aturar).", file=sys.stderr)
+    while True:
+        job = api.claim()
+        if job is None:
+            if once:
+                return done
+            sleep(args.interval)
+            continue
+        print(f"Feina {job['id'][:8]}: {job['url']}", file=sys.stderr)
+        stop = threading.Event()
+
+        def beat(job_id: str = job["id"], stop: threading.Event = stop) -> None:
+            while not stop.wait(60):
+                api.heartbeat(job_id)
+
+        threading.Thread(target=beat, daemon=True).start()
+        try:
+            vtt = work(job)
+            status = api.result(job["id"], vtt)
+            print(f"  → enviada (HTTP {status})", file=sys.stderr)
+            done += 1
+        except Exception as exc:  # noqa: BLE001 — qualsevol error es retorna al servidor i el bucle continua
+            api.fail(job["id"], f"{type(exc).__name__}: {exc}")
+            print(f"  → error: {exc}", file=sys.stderr)
+        finally:
+            stop.set()
+        if once:
+            return done
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Transcripció local amb parlants per al validador de DADA.")
-    p.add_argument("font", help="fitxer d'àudio/vídeo o URL (YouTube, X, TikTok…)")
+    p.add_argument("font", nargs="?", help="fitxer d'àudio/vídeo o URL (YouTube, X, TikTok…); no cal amb --treballador")
+    p.add_argument("--treballador", action="store_true",
+                   help="fes les feines que encarrega la web (cal --servidor i la variable DADA_WORKER_TOKEN)")
+    p.add_argument("--servidor", help="adreça de l'API de DADA, p. ex. https://dada-api-production-d32d48d7.up.railway.app")
+    p.add_argument("--interval", type=float, default=15.0, help="segons entre consultes quan no hi ha feina")
     p.add_argument("--idioma", default="ca", help="ca (per defecte), es, auto o un codi de Whisper")
     p.add_argument("--model", help="model de faster-whisper (per defecte: AINA per al català, large-v3 per a la resta)")
     p.add_argument("--parlants", type=int, help="nombre exacte de parlants, si se sap (millora la diarització)")
@@ -241,6 +359,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    if args.treballador:
+        token = os.environ.get("DADA_WORKER_TOKEN", "")
+        if not args.servidor or len(token) < 24:
+            raise SystemExit("Mode treballador: cal --servidor i la variable DADA_WORKER_TOKEN (≥ 24 caràcters).")
+        return run_worker(WorkerAPI(args.servidor, token), args)
+    if not args.font:
+        raise SystemExit("Indica un fitxer o una URL (o usa --treballador).")
     from faster_whisper import decode_audio
 
     device = args.dispositiu

@@ -25,3 +25,11 @@ Eina local que ingereix titulars públics, verifica afirmacions amb fonts oficia
 ## 4. Conclusió
 Risc residual **baix** amb la configuració per defecte (tot local, `rules`). Amb proveïdors remots o contingut de tercers (F2/F3) cal revisar contractes de
 encarregat, bases jurídiques i, si escau, ampliar aquesta avaluació.
+
+## Addenda (2026-11-29): transcripció automàtica (ADR 0015)
+| Risc | Mesura |
+|---|---|
+| L'àudio conté veus de persones sense rellevància pública (públic, entrevistats anònims) | Ús previst: debats i declaracions públiques; avís a la UI; no es desa l'àudio; text 24 h |
+| Transferència a un encarregat (Speechmatics) | Regió EU1, Regne Unit amb decisió d'adequació, DPA del proveïdor, esborrat de la feina en acabar |
+| Algú aliè fa servir el servidor per transcriure (cost, abús) | En remot, token d'administració per crear i consultar feines; límit de peticions; mida màxima de pujada |
+| Robatori del token del treballador | Token separat de l'admin (no dona permisos d'administració); només pot agafar feines d'enllaç i retornar-ne el text |

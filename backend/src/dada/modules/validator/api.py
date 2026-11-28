@@ -77,7 +77,7 @@ class TranscriptIn(_In):
     title: str = Field("", max_length=300)
     channel: str | None = Field(None, max_length=120)
     speaker_slug: str | None = Field(None, max_length=80)
-    origin: Literal["pasted", "uploaded"] = "pasted"
+    origin: Literal["pasted", "uploaded", "transcribed"] = "pasted"
     # Parlants de la transcripció → actor de l'Hemeroteca (slug) o null per deixar-lo sense assignar
     speakers: dict[str, str | None] | None = Field(None, max_length=MAX_SPEAKERS)
 

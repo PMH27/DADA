@@ -189,4 +189,8 @@ Cada bloc acaba amb tests en verd i un commit.
 - **Proposta automàtica de mitjans (ADR 0014):** `modules/press/proposals.py` + `config/classification_signals.yaml` (Wikidata P1387/P1142/P127
   amb QID verificats al camp `wikidata` del YAML + lèxic marcat als titulars). Només lectura (`/api/outlet-proposals`, exportació md/csv),
   mai escriu el YAML ni l'estat, etiqueta «proposta automàtica — pendent de revisió humana». E2E local: `E2E_EXECUTABLE=/camí/chromium`.
+- **Transcripció automàtica des de la web (ADR 0015):** fitxer → `POST /api/transcription/jobs/file` (cos binari, sense multipart)
+  → Speechmatics EU1 (`SPEECHMATICS_API_KEY`), WebVTT amb `<v Parlant N>`, feina esborrada a Speechmatics; enllaç → cua per a l'ordinador
+  (`scripts/transcriu.py --treballador`, `WORKER_TOKEN` ≠ admin, termini 30 min, 3 intents). En remot, admin per crear/consultar.
+  Àudio mai desat; text 24 h. Taula `transcriptionjob` (migració 0007). UI: «Transcripció automàtica» a Vídeo (origen `transcribed`).
 - **Pendent:** rotació del token sense redesplegar. RGPD en remot: registre d'activitats i DPIA per la persona responsable. Seguiment del pla: full «DADA · Pla de treball i seguiment» (artifact Sheets).

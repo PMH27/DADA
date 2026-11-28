@@ -173,4 +173,25 @@ test.describe("Validador de notícies i vídeos (mode demo)", () => {
     await expect(claims.nth(1)).toContainText("Marta Vidal (demo)");
     await expect(page.getByTestId("validator-speakers")).toContainText("SPEAKER_00");
   });
+
+  test("transcripció automàtica: un fitxer d'àudio omple la transcripció amb parlants i es pot verificar", async ({ page }) => {
+    await page.getByRole("tab", { name: "Vídeo" }).click();
+    const box = page.getByTestId("auto-transcribe");
+    await expect(box).toBeVisible();
+    await box.getByLabel("Fitxer d'àudio o vídeo per transcriure").setInputFiles({ name: "debat.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("ID3-demo") });
+    await expect(page.getByTestId("transcription-status")).toContainText("2 parlants");
+    await expect(page.getByTestId("transcription-status")).toContainText("Mode demo");
+    await expect(page.getByLabel("Transcripció (enganxada o pujada)")).toHaveValue(/<v Parlant 1>/);
+    await expect(page.getByRole("group", { name: "Parlants (2)" })).toBeVisible();
+    await page.getByRole("button", { name: "Analitza" }).click();
+    await expect(page.getByTestId("validator-claim")).toHaveCount(2);
+    await expect(page.getByTestId("validator-claim").first()).toContainText("Parlant 2");
+  });
+
+  test("transcripció d'un enllaç: queda a la cua fins que l'ordinador la fa", async ({ page }) => {
+    await page.getByRole("tab", { name: "Vídeo" }).click();
+    await page.getByLabel("Enllaç del vídeo (YouTube)").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Transcriu l'enllaç amb el meu ordinador" }).click();
+    await expect(page.getByTestId("transcription-status")).toContainText("esperant el teu ordinador");
+  });
 });

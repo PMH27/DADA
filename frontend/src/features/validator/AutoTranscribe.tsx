@@ -1,0 +1,114 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+import type { Capabilities, TranscriptionJob } from "../../shared/api/client";
+import { formatRelative } from "../../shared/format";
+import { getTranscriptionJob, requestUrlTranscription, uploadForTranscription } from "./validatorApi";
+
+const LANGS = [
+  { id: "ca", label: "Català" },
+  { id: "es", label: "Castellà" },
+  { id: "auto", label: "Detecta-la" },
+];
+
+/** Transcripció automàtica (ADR 0015): fitxer → Speechmatics (servidor, UE) · enllaç → l'ordinador de la persona.
+ *  Quan acaba, el WebVTT amb parlants passa al quadre de transcripció i s'assignen els parlants com sempre. */
+export function AutoTranscribe({
+  caps, videoUrl, onTranscript,
+}: {
+  caps?: Capabilities["transcription"];
+  videoUrl: string;
+  onTranscript: (vtt: string) => void;
+}) {
+  const [language, setLanguage] = useState("ca");
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [delivered, setDelivered] = useState<string | null>(null);
+
+  const job = useQuery({
+    queryKey: ["transcription-job", jobId],
+    queryFn: () => getTranscriptionJob(jobId!),
+    enabled: !!jobId,
+    retry: false,
+    refetchInterval: (q) => (q.state.data && ["done", "failed"].includes(q.state.data.status) ? false : 4000),
+  });
+  const data: TranscriptionJob | undefined = job.data;
+
+  useEffect(() => {
+    if (data?.status === "done" && data.transcript && delivered !== data.id) {
+      setDelivered(data.id);
+      onTranscript(data.transcript);
+    }
+  }, [data, delivered, onTranscript]);
+
+  if (!caps || (!caps.file && !caps.url)) return null;
+
+  async function start(run: () => Promise<TranscriptionJob>) {
+    setError(null);
+    setBusy(true);
+    try {
+      setJobId((await run()).id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onFile(file: File | undefined) {
+    if (!file) return;
+    if (caps && file.size > caps.max_upload_bytes) return setError("El fitxer és massa gran.");
+    void start(() => uploadForTranscription(file, language));
+  }
+
+  const validUrl = /^https?:\/\/\S+$/i.test(videoUrl.trim());
+  const pending = data && (data.status === "queued" || data.status === "running");
+
+  return (
+    <fieldset className="rounded-[12px] border border-sky-200 bg-sky-50/60 p-3" data-testid="auto-transcribe">
+      <legend className="px-1 text-sm font-semibold">Transcripció automàtica</legend>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <label className="flex items-center gap-1">
+          <span className="text-xs text-slate-600">Llengua</span>
+          <select aria-label="Llengua de l'àudio" className="rounded border border-slate-300 bg-white px-2 py-1 text-sm" value={language} onChange={(e) => setLanguage(e.target.value)}>
+            {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
+        </label>
+        {caps.file && (
+          <label className={`cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 font-semibold ${busy || pending ? "pointer-events-none opacity-50" : ""}`}>
+            Transcriu un fitxer d'àudio o vídeo…
+            <input type="file" accept="audio/*,video/*" className="sr-only" aria-label="Fitxer d'àudio o vídeo per transcriure"
+              onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+        )}
+        {caps.url && (
+          <button type="button" disabled={!validUrl || busy || !!pending}
+            className="rounded border border-slate-300 bg-white px-3 py-1.5 font-semibold disabled:opacity-50"
+            onClick={() => void start(() => requestUrlTranscription(videoUrl.trim(), language))}>
+            Transcriu l'enllaç amb el meu ordinador
+          </button>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        {caps.file && <>Els fitxers es transcriuen al servidor amb Speechmatics (regió UE), amb parlants; DADA no desa l'àudio. </>}
+        {caps.url && <>Els enllaços (YouTube…) els transcriu el teu ordinador, perquè YouTube bloqueja els servidors{" "}
+          ({caps.worker_seen_at ? <>connectat {formatRelative(caps.worker_seen_at)}</> : "ara no està connectat: engega «scripts/transcriu.py --treballador»"}).</>}
+      </p>
+      {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+      {data && (
+        <p className="mt-2 text-xs" role="status" data-testid="transcription-status">
+          {data.status === "queued" && "A la cua: esperant el teu ordinador…"}
+          {data.status === "running" && (data.backend === "worker" ? "El teu ordinador hi està treballant…" : "Transcrivint…")}
+          {data.status === "failed" && <span className="text-red-700">No s'ha pogut transcriure: {data.error}</span>}
+          {data.status === "done" && (
+            <span className="text-emerald-800">
+              Fet: {data.cues} línies i {data.speakers} {data.speakers === 1 ? "parlant" : "parlants"}. La transcripció és a sota: revisa-la i assigna els parlants.
+              {data.simulated && " (Mode demo: transcripció simulada, no s'ha enviat cap àudio.)"}
+            </span>
+          )}
+        </p>
+      )}
+    </fieldset>
+  );
+}

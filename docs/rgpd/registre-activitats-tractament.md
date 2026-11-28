@@ -39,3 +39,14 @@ registres d'accés desactivats; `secure_delete` i checkpoint del WAL després de
 - **Proveïdors remots:** amb `openai_compatible`/`anthropic` el text de tercers sortiria de la màquina; el validador usa `rules` tret que `VALIDATOR_ALLOW_REMOTE_LLM=true` (decisió explícita del responsable).
 - **Destinataris / transferències:** cap per defecte. Els enllaços de temps obren YouTube en una pestanya nova a petició de la persona; DADA no carrega cap embed ni script de YouTube.
 - **Drets:** una persona que trobi una afirmació seva a un informe pot demanar-ne l'esborrat (el termini de 30 d l'elimina igualment); les candidates de contradicció no són dades de l'Hemeroteca fins que una persona les afegeix.
+
+## Addenda (2026-11-29): transcripció automàtica (ADR 0015) — PENDENT DE REVISAR PER LA PERSONA RESPONSABLE
+- **Nou encarregat del tractament:** Speechmatics (Cantab Research Ltd, Regne Unit; país amb decisió d'adequació de la UE), processament a
+  la regió **EU1**. Rep l'àudio o vídeo que la persona puja (normalment debats i declaracions públiques de persones amb rellevància pública).
+  Cal acceptar-ne les condicions i l'acord d'encarregat (DPA) en crear el compte.
+- **Minimització:** DADA no desa l'àudio (fitxer temporal esborrat en enviar-lo); la feina s'esborra a Speechmatics en acabar
+  (`DELETE /v2/jobs/{id}`; si falla, Speechmatics l'esborra als 7 dies). El text de la transcripció es guarda **24 h** i després es buida;
+  la feina, 7 dies. Només es desa el que és verificable (com a la resta del validador).
+- **Ordinador de la persona (treballador):** els enllaços (YouTube…) els baixa i transcriu l'ordinador de la persona responsable; el servidor
+  només hi envia l'enllaç i en rep el WebVTT. Token propi (`WORKER_TOKEN`), diferent del d'administració.
+- **Accés:** en remot, crear i consultar feines exigeix el token d'administració.

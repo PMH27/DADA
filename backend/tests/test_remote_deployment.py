@@ -195,6 +195,7 @@ def test_en_demo_remot_les_url_d_exemple_funcionen_sense_token(remote):
     r = remote.post("/api/validator/url", json={"url": "https://demo.dada.local/economia/atur-baixa"}, headers=_client_headers())
     assert r.status_code == 200 and r.json()["access"] == "ok" and r.json()["access_key"]
     caps = remote.get("/api/system/capabilities").json()
+    assert caps.pop("transcription")["file"] is True  # demo: transcripció simulada (sense cap petició de sortida)
     assert caps == {"deployment": "remote", "mode": "demo", "url_fetch": "on", "admin_configured": True, "admin": False}
     assert remote.get("/api/system/capabilities", headers=ADMIN).json()["admin"] is True
 
