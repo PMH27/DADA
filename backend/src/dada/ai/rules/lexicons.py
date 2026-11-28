@@ -77,6 +77,20 @@ METRIC_KEYWORDS: dict[str, tuple[str, ...]] = {
     "lloguer": ("lloguer", "alquiler"),
     "deficit": ("deficit",),
     "pressupost": ("pressupost", "presupuesto"),
+    # Mètriques que els polítics citen sovint. Si no tenen sèrie al catàleg, el veredicte és «No verificable»; sense aquestes
+    # claus, una altra mètrica de la frase (p. ex. «inflació» a «la renda ha pujat per sobre de la inflació») ocupava el seu lloc.
+    "renda": ("renda", "renta", "poder adquisitiu", "poder adquisitivo", "ingressos de les llars", "ingresos de los hogares"),
+    "habitatge": ("preu de l habitatge", "preus de l habitatge", "precio de la vivienda", "precios de la vivienda", "habitatge", "vivienda"),
+    "immigracio": ("immigracio", "inmigracion", "immigrants", "inmigrantes", "estrangers", "extranjeros", "nascuts a l estranger",
+                   "nacidos en el extranjero"),
+    "pensions": ("pensio", "pension", "pensions", "pensiones"),
+}
+
+# Mesos (normalitzats: sense accents) per als períodes mensuals («octubre de 2026» → 2026-10)
+MONTHS: dict[str, int] = {
+    "gener": 1, "enero": 1, "febrer": 2, "febrero": 2, "marc": 3, "marzo": 3, "abril": 4, "maig": 5, "mayo": 5,
+    "juny": 6, "junio": 6, "juliol": 7, "julio": 7, "agost": 8, "agosto": 8, "setembre": 9, "septiembre": 9,
+    "octubre": 10, "novembre": 11, "noviembre": 11, "desembre": 12, "diciembre": 12,
 }
 
 TERRITORIES: dict[str, tuple[str, ...]] = {

@@ -122,3 +122,17 @@ def test_matcher_explains_why_nothing_matches():
     assert "per a Barcelona" in match_indicator(Slots(metric="atur", territory="Barcelona"), cat).reason
     assert match_indicator(Slots(metric="salari"), cat).indicator is None
     assert "identificar" in match_indicator(Slots(), cat).reason
+
+
+def test_uncatalogued_metric_is_unverifiable_not_misleading(settings_env):
+    """Una xifra d'una mètrica sense sèrie oficial al catàleg és «No verificable», mai un veredicte contra una altra sèrie."""
+    from sqlmodel import Session
+
+    from dada.core.db import get_engine, run_migrations
+    from dada.pipeline.service import verify_text
+
+    run_migrations()
+    with Session(get_engine()) as s:
+        report = verify_text(s, "La renta real de los hogares ha subido un 10 % por encima de la inflación en ocho años.")
+    verdicts = [c.verdict.label for c in report.claims if c.verdict]
+    assert verdicts == ["No verificable"]

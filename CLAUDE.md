@@ -10,7 +10,7 @@ Idioma del projecte: **català** (codi, noms de variables i commits en anglès; 
 
 ## Regles d'or (no es negocien)
 
-1. **Pipeline unificat de `TextSegment`.** Tota entrada (titular RSS a F1, article d'URL o transcripció de YouTube a F2, fragment d'àudio a F3) es converteix en un `TextSegment` i passa pel mateix flux: detectar afirmacions verificables → extreure camps estructurats → relacionar amb font oficial → verificar → veredicte. Les fases noves només afegeixen *fonts de segments* i *vistes*; mai no es toca el nucli (`pipeline/`).
+1. **Pipeline unificat de `TextSegment`.** Tota entrada (titular RSS a F1, article d'URL o transcripció de YouTube a F2, fragment d'àudio a F3) es converteix en un `TextSegment` i passa pel mateix flux: detectar afirmacions verificables → extreure camps estructurats → relacionar amb font oficial → verificar → veredicte. Les fases noves només afegeixen *fonts de segments* i *vistes*; mai no es toca el nucli (`pipeline/`). *(Decisió de l'usuari, 2026-11-28: corregir errors del nucli sí que es pot, sempre amb test de regressió; el que no es fa és adaptar-lo a una fase concreta.)*
 2. **Anti-al·lucinació.** La IA només *classifica* i *extreu camps estructurats* (mètrica, territori, període, valor, unitat). Les xifres oficials surten **sempre** dels connectors públics. El veredicte el calcula un **motor determinista de regles** (`verdict_engine`) amb toleràncies a `config/verdict_rules.yaml`. Mai no s'accepta una xifra generada per un LLM com a dada oficial.
 3. **Veredictes:** `Verdader`, `Enganyós`, `Falta context`, `Dada imprecisa`, `No verificable`. Tot veredicte porta cita, URL oficial, valor oficial i data de consulta.
 4. **Contradiccions (Hemeroteca):** sempre «possible contradicció — pendent de revisió humana». Mai s'afirmen automàticament.
@@ -116,6 +116,7 @@ Cada bloc acaba amb tests en verd i un commit.
 
 ## Decisions i límits del Bloc 3 (Fase 1 tancada)
 
+- **Nucli corregit (2026-11-28, amb declaracions reals):** període mensual («octubre de 2026» → `2026-10`); les dates de referència («des de febrer de 2023», «respecte al 2025») no són el període; mètriques sense sèrie (renda, habitatge, immigració, pensions) es detecten perquè no ocupi el seu lloc una altra mètrica posterior de la frase → «No verificable».
 - **Verificador:** `pipeline/service.py::verify_text`. Normes (BOE/DOGC) i sèries numèriques tenen jutges separats a `verdict_engine`. Una xifra certa sense
   període, o amb territori ambigu, és «Falta context». La mètrica d'una frase és la que apareix PRIMER (el «PIB» de «% del PIB» és el denominador).
 - **Connectors:** endpoints verificats amb peticions reals el 2026-11-26 (`docs/adr/0006`). Idescat indicadors (503) i votacions del Congrés (només imatges) NO
