@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { api, type ActorSummary, type Capabilities, type ValidationReport, type ValidatorExamples } from "../../shared/api/client";
 import { ReportView } from "./ReportView";
+import { SpeakerAssignment, toSpeakerMap } from "./SpeakerAssignment";
 import { getRun, MAX_FILE_CHARS, postValidation, type ValidatorRequest } from "./validatorApi";
 
 type Tab = "url" | "video" | "text";
@@ -27,6 +28,7 @@ export function ValidatorPage() {
   const [text, setText] = useState("");
   const [textUrl, setTextUrl] = useState("");
   const [speaker, setSpeaker] = useState("");
+  const [speakerMap, setSpeakerMap] = useState<Record<string, string>>({});
   const [fileError, setFileError] = useState<string | null>(null);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ url: null, video: null, text: null });
 
@@ -74,7 +76,7 @@ export function ValidatorPage() {
     else if (tab === "video" && hasTranscript)
       analyse.mutate({
         kind: "transcript", transcript, video_url: videoUrl.trim() || null, title: videoTitle.trim(), channel: channel.trim() || null,
-        speaker_slug: speakerSlug, origin,
+        speaker_slug: speakerSlug, origin, speakers: toSpeakerMap(speakerMap),
       });
     else if (tab === "video") analyse.mutate({ kind: "url", url: videoUrl.trim(), speaker_slug: speakerSlug });
     else analyse.mutate({ kind: "text", title: textTitle.trim(), text, url: textUrl.trim() || null, speaker_slug: speakerSlug });
@@ -159,17 +161,20 @@ export function ValidatorPage() {
                 />
                 <p className="mt-1 text-xs text-slate-500">
                   DADA no baixa subtítols de YouTube. A YouTube, obre «Mostra la transcripció», copia-la i enganxa-la aquí amb les marques de
-                  temps, o puja un fitxer <code>.vtt</code>/<code>.srt</code>. Si deixes la transcripció buida, només s'analitzen els vídeos d'exemple de la demo.
+                  temps, o puja un fitxer <code>.vtt</code>/<code>.srt</code>/<code>.json</code> (amb parlants, el de <code>scripts/transcriu.py</code>). Si deixes la transcripció buida, només s'analitzen els vídeos d'exemple de la demo.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <label className="cursor-pointer rounded border border-slate-300 px-3 py-1.5 text-sm font-semibold">
                   Puja un fitxer…
-                  <input type="file" accept=".vtt,.srt,.txt,text/vtt,text/plain" className="sr-only" aria-label="Fitxer de transcripció" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+                  <input type="file" accept=".vtt,.srt,.txt,.json,text/vtt,text/plain,application/json" className="sr-only" aria-label="Fitxer de transcripció" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
                 </label>
                 {transcript && <button type="button" className="text-xs text-slate-500 underline" onClick={() => { setTranscript(""); setOrigin("pasted"); }}>Esborra la transcripció</button>}
                 {fileError && <span role="alert" className="text-xs text-red-700">{fileError}</span>}
               </div>
+              {hasTranscript && (
+                <SpeakerAssignment transcript={transcript} actors={actors.data ?? []} value={speakerMap} onChange={setSpeakerMap} />
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="v-vtitle" className="mb-1 block text-xs font-semibold">Títol (opcional)</label>
@@ -226,7 +231,9 @@ export function ValidatorPage() {
           )}
 
           <div className="border-t border-slate-100 pt-3">
-            <label htmlFor="v-speaker" className="mb-1 block text-sm font-semibold">Orador (opcional)</label>
+            <label htmlFor="v-speaker" className="mb-1 block text-sm font-semibold">
+              Orador (opcional){tab === "video" && Object.keys(speakerMap).length > 0 && <span className="font-normal text-slate-500"> · només per a les línies sense parlant</span>}
+            </label>
             <select id="v-speaker" className="rounded border border-slate-300 bg-white px-2 py-2 text-sm" value={speaker} onChange={(e) => setSpeaker(e.target.value)}>
               <option value="">Detecta'l del text (heurística)</option>
               {actors.data?.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}

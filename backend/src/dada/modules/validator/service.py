@@ -26,6 +26,7 @@ from dada.ai.factory import select_provider
 from dada.ai.rules.provider import RulesProvider
 from dada.connectors.official.registry import OfficialGateway
 from dada.core.config import Settings, get_settings
+from dada.core.text import normalize
 from dada.domain.enums import SegmentSource
 from dada.domain.models import (
     Actor,
@@ -42,7 +43,13 @@ from dada.modules.validator import crossref as xref
 from dada.modules.validator.attribution import ActorRef, attribute_actor, strip_attribution
 from dada.modules.validator.safe_fetch import AccessOutcome, get_fetcher
 from dada.modules.validator.summary import summarize
-from dada.modules.validator.transcript import TimedSegment, format_timestamp, group_cues, parse_transcript
+from dada.modules.validator.transcript import (
+    TimedSegment,
+    format_timestamp,
+    group_cues,
+    parse_transcript,
+    speakers_in,
+)
 from dada.modules.validator.url_extractor import ExtractedArticle, article_from_text, extract_article
 from dada.modules.validator.youtube import (
     TranscriptUnavailable,
@@ -76,6 +83,16 @@ class SpeakerOut(BaseModel):
     how: str  # indicat | atribuida
 
 
+class SpeakerSummaryOut(BaseModel):
+    """Un parlant de la transcripció i a qui s'ha assignat."""
+
+    label: str
+    actor_slug: str | None
+    actor_name: str | None
+    how: str | None  # assignat | etiqueta | None (sense assignar)
+    claims: int
+
+
 class CrossrefOut(BaseModel):
     label: str
     statement_id: int
@@ -105,6 +122,7 @@ class ClaimOut(BaseModel):
     timestamp: str
     watch_url: str | None
     speaker: SpeakerOut | None
+    speaker_label: str | None = None
     verdict: VerdictOut | None
     crossref: list[CrossrefOut]
 
@@ -128,6 +146,7 @@ class TranscriptLine(BaseModel):
     timestamp: str
     text: str
     watch_url: str | None
+    speaker: str | None = None
 
 
 class ValidationReportOut(BaseModel):
@@ -151,6 +170,7 @@ class ValidationReportOut(BaseModel):
     summary: SummaryOut
     counts: dict
     claims: list[ClaimOut]
+    speakers: list[SpeakerSummaryOut] = []  # parlants de la transcripció (buit si no n'hi ha)
     transcript: list[TranscriptLine] | None = None  # només a la resposta de creació (no es desa)
     access_key: str | None = None  # només en desplegament remot: clau (`?k=`) per tornar a obrir l'informe (ADR 0011)
     labels: list[str]
@@ -233,6 +253,10 @@ class _Unit:
     start_s: float | None = None
     segment: TimedSegment | None = None  # per datar cada afirmació dins el tros de vídeo
 
+    @property
+    def speaker_label(self) -> str | None:
+        return self.segment.speaker if self.segment else None
+
 
 @dataclass
 class _Kept:
@@ -241,6 +265,7 @@ class _Kept:
     actor: Actor | None = None
     how: str | None = None
     crossref: list[xref.CrossrefCandidate] = field(default_factory=list)
+    speaker_label: str | None = None
 
 
 def _bare_host(url: str) -> str:
@@ -277,6 +302,36 @@ def _choose_provider(settings: Settings) -> tuple[AIProvider, str | None]:
             "S'ha usat el motor de regles (activa VALIDATOR_ALLOW_REMOTE_LLM=true sota la teva responsabilitat per canviar-ho)."
         )
     return sel.provider, sel.warning
+
+
+def suggest_actor(label: str, actors: list[Actor]) -> Actor | None:
+    """Actor de l'Hemeroteca que correspon a l'etiqueta d'un parlant («Pedro Sánchez», «SÁNCHEZ»), si n'hi ha un de sol."""
+    lab = normalize(label)
+    if not lab or lab.startswith(("speaker", "parlant", "spk", "orador", "locutor", "intervinent")):
+        return None
+    exact = [a for a in actors if normalize(a.name) == lab]
+    if exact:
+        return exact[0]
+    words = lab.split()
+    matches = [a for a in actors if all(w in normalize(a.name).split() for w in words)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def resolve_speakers(
+    session: Session, labels: list[str], mapping: dict[str, str | None] | None
+) -> dict[str, tuple[Actor | None, str | None]]:
+    """Etiqueta → (actor, com). La persona mana (`assignat`, o res si l'ha deixat buit); si no l'ha triat, el nom de l'etiqueta (`etiqueta`)."""
+    mapping = mapping or {}
+    actors = list(session.exec(select(Actor)).all())
+    out: dict[str, tuple[Actor | None, str | None]] = {}
+    for label in labels:
+        if label in mapping:
+            slug = mapping[label]
+            out[label] = (_resolve_speaker(session, slug), "assignat") if slug else (None, None)
+        else:
+            actor = suggest_actor(label, actors)
+            out[label] = (actor, "etiqueta" if actor else None)
+    return out
 
 
 def _resolve_speaker(session: Session, slug: str | None) -> Actor | None:
@@ -319,10 +374,13 @@ def _empty_report(src: _Source, settings: Settings, note: str | None = None) -> 
 def _run_pipeline(
     session: Session, units: list[_Unit], src: _Source, *, speaker_slug: str | None, settings: Settings,
     summary_items: list[tuple[str, float | None]], transcript: list[TranscriptLine] | None,
+    speaker_map: dict[str, str | None] | None = None,
 ) -> ValidationReportOut:
     if not [u for u in units if u.text.strip()]:
         raise ValidatorError("No hi ha text per analitzar.")
     explicit = _resolve_speaker(session, speaker_slug)
+    labels = list(dict.fromkeys(u.speaker_label for u in units if u.speaker_label))
+    by_label = resolve_speakers(session, labels, speaker_map)
     provider, provider_note = _choose_provider(settings)
     audited = AuditedProvider(provider, session)
     gateway = OfficialGateway(settings)
@@ -352,13 +410,16 @@ def _run_pipeline(
                 if len(cr.text) > MAX_CLAIM_CHARS or len(kept) >= MAX_KEPT_CLAIMS:
                     counts["discarded"] = counts.get("discarded", 0) + 1  # frase massa llarga (puntuació absent) o massa afirmacions: cap cita extensa
                     continue
-                actor, how = explicit, ("indicat" if explicit else None)
-                if actor is None:
-                    ref = attribute_actor(cr.text, refs)
-                    actor, how = (by_id[ref.id], "atribuida") if ref else (None, None)
+                if unit.speaker_label:  # transcripció amb parlants: qui parla ho diu la transcripció (i la persona l'assigna)
+                    actor, how = by_label[unit.speaker_label]
+                else:
+                    actor, how = explicit, ("indicat" if explicit else None)
+                    if actor is None:
+                        ref = attribute_actor(cr.text, refs)
+                        actor, how = (by_id[ref.id], "atribuida") if ref else (None, None)
                 cands = xref.crossref_claim(session, audited, actor, strip_attribution(cr.text, actor.name)) if actor else []
                 at = unit.segment.start_at(cr.text) if unit.segment else unit.start_s
-                kept[cr.claim_id] = _Kept(cr, at, actor, how, cands)
+                kept[cr.claim_id] = _Kept(cr, at, actor, how, cands, unit.speaker_label)
             _scrub(session, tracker, set(kept))  # el cos d'aquest tros ja no és a la BD
         counts["claims_total"] = sum(counts.get(k, 0) for k in ("opinion", "factual", "unknown"))
         counts["check_worthy"] = len(kept)
@@ -388,7 +449,7 @@ def _run_pipeline(
             session.add(
                 ValidationClaimRef(
                     run_id=run.id, claim_id=cid, start_s=k.start_s, speaker_slug=k.actor.slug if k.actor else None,
-                    speaker_how=k.how, engine=k.report.engine,
+                    speaker_how=k.how, speaker_label=k.speaker_label, engine=k.report.engine,
                     ai_assisted=k.report.engine == "llm" or bool(k.report.verdict and k.report.verdict.ai_assisted),
                     classification_confidence=k.report.classification_confidence,
                     crossref=[
@@ -413,7 +474,7 @@ def _lines(segments: list[TimedSegment], video_id: str | None) -> list[Transcrip
     return [
         TranscriptLine(
             start_s=start, timestamp=format_timestamp(start), text=text,
-            watch_url=watch_url(video_id, start) if video_id else None,
+            watch_url=watch_url(video_id, start) if video_id else None, speaker=seg.speaker,
         )
         for seg in segments
         for start, text in seg.cue_lines()
@@ -471,8 +532,10 @@ def validate_article_text(
 def validate_transcript(
     session: Session, raw: str, *, video_url: str | None = None, title: str = "", channel: str | None = None,
     speaker_slug: str | None = None, origin: str = "pasted", settings: Settings | None = None,
+    speakers: dict[str, str | None] | None = None,
 ) -> ValidationReportOut:
-    """Transcripció enganxada o pujada (.vtt/.srt/text amb marques de temps). `video_url` només serveix per als enllaços de temps."""
+    """Transcripció enganxada o pujada (.vtt/.srt/text amb marques de temps, JSON de WhisperX). `video_url` només serveix per als
+    enllaços de temps. `speakers`: etiqueta del parlant → slug de l'actor (o None per deixar-lo sense assignar)."""
     settings = settings or get_settings()
     if len(raw or "") > settings.validator_max_input_chars:
         raise ValidatorError("La transcripció és massa llarga.")
@@ -482,7 +545,22 @@ def validate_transcript(
     video_id = parse_video_id(video_url) if video_url else None
     if video_url and video_id is None:
         raise ValidatorError("L'enllaç del vídeo no és d'un domini de YouTube reconegut.")
-    return _transcript_report(session, group_cues(cues), video_id, title, channel, origin, speaker_slug, settings)
+    return _transcript_report(session, group_cues(cues), video_id, title, channel, origin, speaker_slug, settings, speakers)
+
+
+def detect_speakers(session: Session, raw: str, settings: Settings | None = None) -> dict:
+    """Previsualització (no desa res): format detectat, parlants i l'actor suggerit per a cadascun."""
+    settings = settings or get_settings()
+    if len(raw or "") > settings.validator_max_input_chars:
+        raise ValidatorError("La transcripció és massa llarga.")
+    cues, fmt = parse_transcript(raw or "")
+    actors = list(session.exec(select(Actor)).all())
+    out = []
+    for label, n in speakers_in(cues):
+        actor = suggest_actor(label, actors)
+        out.append({"label": label, "cues": n, "suggested_actor_slug": actor.slug if actor else None,
+                    "suggested_actor_name": actor.name if actor else None})
+    return {"format": fmt, "cues": len(cues), "speakers": out}
 
 
 def validate_video_url(
@@ -504,7 +582,7 @@ def validate_video_url(
 
 def _transcript_report(
     session: Session, segments: list[TimedSegment], video_id: str | None, title: str, channel: str | None, origin: str,
-    speaker_slug: str | None, settings: Settings,
+    speaker_slug: str | None, settings: Settings, speaker_map: dict[str, str | None] | None = None,
 ) -> ValidationReportOut:
     src = _Source(
         SegmentSource.VIDEO_TRANSCRIPT, origin, watch_url(video_id) if video_id else None, title=title, author=channel,
@@ -514,7 +592,7 @@ def _transcript_report(
     items = [(s.text, s.start_s) for s in segments]
     return _run_pipeline(
         session, units, src, speaker_slug=speaker_slug, settings=settings, summary_items=items,
-        transcript=_lines(segments, video_id),
+        transcript=_lines(segments, video_id), speaker_map=speaker_map,
     )
 
 
@@ -555,6 +633,7 @@ def build_report(
                 indicator_id=((verdict.details or {}).get("indicator") if verdict else None), start_s=ref.start_s,
                 timestamp=format_timestamp(ref.start_s), watch_url=watch_url(run.video_id, ref.start_s) if run.video_id else None,
                 speaker=SpeakerOut(slug=actor.slug, name=actor.name, how=ref.speaker_how or "atribuida") if actor else None,
+                speaker_label=ref.speaker_label,
                 verdict=_verdict_out(verdict, ref.ai_assisted) if verdict else None,
                 crossref=[d for c in (ref.crossref or []) if (d := xref.describe_candidate(session, c))],
             )
@@ -573,10 +652,19 @@ def build_report(
     labels += ["Resum extractiu TextRank (sense IA generativa)", "Text de tercers no desat"]
     if any(c.crossref for c in claims):
         labels.append("Possibles contradiccions: candidates heurístiques, pendents de revisió humana")
+    speakers: dict[str, SpeakerSummaryOut] = {}
+    for c in claims:
+        if not c.speaker_label:
+            continue
+        row = speakers.setdefault(c.speaker_label, SpeakerSummaryOut(
+            label=c.speaker_label, actor_slug=c.speaker.slug if c.speaker else None,
+            actor_name=c.speaker.name if c.speaker else None, how=c.speaker.how if c.speaker else None, claims=0,
+        ))
+        row.claims += 1
     return ValidationReportOut(
         run_id=run.id, source_type=run.source_type, origin=run.origin, access=run.access, access_note=run.access_note,
         limited=run.limited, title=run.title, author=run.author, outlet_slug=run.outlet_slug, outlet_name=run.outlet_name,
         source_url=run.source_url, video_id=run.video_id, published_at=run.published_at, language=run.language,
         provider=run.provider, provider_note=provider_note, ai_assisted=run.ai_assisted, summary=SummaryOut(sentences=sentences),
-        counts=run.counts or {}, claims=claims, transcript=transcript, labels=labels,
+        counts=run.counts or {}, claims=claims, speakers=list(speakers.values()), transcript=transcript, labels=labels,
     )

@@ -525,8 +525,25 @@ export interface ValidatorClaim {
   timestamp: string;
   watch_url: string | null;
   speaker: ValidatorSpeaker | null;
+  /** Etiqueta del parlant a la transcripció (SPEAKER_00, «Pedro Sánchez»…), si n'hi ha. */
+  speaker_label?: string | null;
   verdict: Verdict | null;
   crossref: ValidatorCrossref[];
+}
+
+export interface ValidatorSpeakerSummary {
+  label: string;
+  actor_slug: string | null;
+  actor_name: string | null;
+  how: "assignat" | "etiqueta" | null;
+  claims: number;
+}
+
+/** Previsualització dels parlants d'una transcripció (`POST /api/validator/transcript/speakers`, no desa res). */
+export interface DetectedSpeakers {
+  format: "json" | "vtt_srt" | "timestamped" | "plain";
+  cues: number;
+  speakers: { label: string; cues: number; suggested_actor_slug: string | null; suggested_actor_name: string | null }[];
 }
 
 export interface ValidatorSummarySentence {
@@ -542,6 +559,7 @@ export interface ValidatorTranscriptLine {
   timestamp: string;
   text: string;
   watch_url: string | null;
+  speaker?: string | null;
 }
 
 export interface ValidationReport {
@@ -565,6 +583,7 @@ export interface ValidationReport {
   summary: { method: string; label: string; sentences: ValidatorSummarySentence[] };
   counts: Record<string, number>;
   claims: ValidatorClaim[];
+  speakers?: ValidatorSpeakerSummary[];
   transcript: ValidatorTranscriptLine[] | null;
   /** Només en remot: clau (`?k=`) per tornar a obrir l'informe. */
   access_key?: string | null;

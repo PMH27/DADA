@@ -251,7 +251,8 @@ class ValidationClaimRef(SQLModel, table=True):
     claim_id: int = Field(foreign_key="claim.id", index=True, unique=True)
     start_s: float | None = None
     speaker_slug: str | None = None
-    speaker_how: str | None = None  # indicat (per la persona) | atribuida (detectada al text, heurística)
+    speaker_how: str | None = None  # indicat | atribuida (heurística) | assignat (parlant → actor) | etiqueta (nom del parlant)
+    speaker_label: str | None = None  # etiqueta del parlant a la transcripció (SPEAKER_00, «Pedro Sánchez»…), ≤ 60 caràcters
     engine: str = "rules"
     ai_assisted: bool = False
     classification_confidence: float = 0.0

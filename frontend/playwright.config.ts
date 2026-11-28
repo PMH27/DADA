@@ -12,6 +12,7 @@ const WEB_PORT = 5180;
  * Usa el navegador ja instal·lat (Edge o Chrome via `channel`): no descarrega cap binari.
  *   npm run e2e                       # Edge (per defecte)
  *   E2E_CHANNEL=chrome npm run e2e
+ *   E2E_EXECUTABLE=/camí/al/chromium npm run e2e   # un binari concret (p. ex. contenidors amb Chromium preinstal·lat)
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -22,7 +23,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
-    channel: process.env.E2E_CHANNEL ?? "msedge",
+    ...(process.env.E2E_EXECUTABLE
+      ? { launchOptions: { executablePath: process.env.E2E_EXECUTABLE } }
+      : { channel: process.env.E2E_CHANNEL ?? "msedge" }),
     trace: "retain-on-failure",
     viewport: { width: 1280, height: 900 },
   },
