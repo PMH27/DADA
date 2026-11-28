@@ -38,6 +38,19 @@ _QUOTE_RE = re.compile(r"«([^»]{3,})»|“([^”]{3,})”|\"([^\"]{3,})\"")
 _ARTICLE_RE = re.compile(r"^(?:El|La|Els|Les|Los|Las|L')\s*", re.IGNORECASE)
 _NUM_RE = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)(?:\s?(%|per cent|por ciento|€|euros?|milions?|millones|milers|miles))?", re.I)
 _YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
+_MONTH_YEAR_RE = re.compile(r"\b([A-Za-zÀ-ú]+)\s+(?:de\s+|del\s+|d['’]\s*)?(19\d{2}|20\d{2})\b")
+# Una data precedida d'aquestes expressions és de referència («la més alta des de febrer de 2023»), no el període de l'afirmació
+_REFERENCE_BEFORE = re.compile(
+    r"(?:\bdes\s+de(?:l)?|\bdesde(?:\s+el)?|\ba\s+partir\s+de(?:l)?|\babans\s+de(?:l)?|\bantes\s+de(?:l)?|\bfins\s+a(?:l)?"
+    r"|\bhasta(?:\s+el)?|\brespecte\s+a(?:l)?|\brespecto\s+a(?:l)?|\bcomparat\s+amb(?:\s+el)?|\bcomparado\s+con(?:\s+el)?"
+    r"|\ben\s+comparaci[oó]n?\s+(?:amb|con)(?:\s+el)?|\bque\s+(?:en|el|al|a)|\bfrente\s+a(?:l)?|\bdavant\s+(?:de(?:l)?|el))"
+    r"\s+(?:(?:el|la|l['’])\s*)?(?:[A-Za-zÀ-ú]+\s+(?:de\s+|del\s+|d['’]\s*)?)?$",
+    re.IGNORECASE,
+)
+
+
+def _is_reference(text: str, start: int) -> bool:
+    return bool(_REFERENCE_BEFORE.search(text[max(0, start - 48):start]))
 _QUARTER_RE = re.compile(r"\b(primer|segon|tercer|quart|1r|2n|3r|4t|1er|2do|3er|4to|primero|segundo|cuarto)\s+trimestre\b|\bt([1-4])\b", re.I)
 _QUARTER_MAP = {"primer": 1, "1r": 1, "1er": 1, "primero": 1, "segon": 2, "2n": 2, "2do": 2, "segundo": 2,
                 "tercer": 3, "3r": 3, "3er": 3, "quart": 4, "4t": 4, "4to": 4, "cuarto": 4}
@@ -50,6 +63,14 @@ _COMPARATORS = (
     ("about", r"\b(?:uns|unes|aproximadament|aproximadamente|casi|quasi|alrededor de|cerca de|prop de)\b"),
     ("down", r"\b(?:baix\w*|cau\b|caigut\w*|cae\b|caido|disminu\w*|descend\w*|descens|redu\w*|baj\w*)"),
     ("up", r"\b(?:puj\w*|augment\w*|creix\w*|crescut|crece\w*|crecido|sube\b|suben|subido|subir|subi[óo]\b|subieron|creci[óo]\b|crecieron|aument\w*)"),
+)
+
+
+# «creix UN 2,3 %», «puja UNA mitjana de…»: la xifra ÉS la variació (no diu que la taxa pugi o baixi respecte a l'anterior).
+# «ha baixat AL 4,1 %» sí que parla de la tendència de la taxa i es continua comprovant.
+_MAGNITUDE_RE = re.compile(
+    r"\b(?:puj\w*|augment\w*|creix\w*|crescut|crece\w*|crecido|creci[oó]|sube\w*|subido|subi[oó]|aument\w*|baix\w*|cau|caigut|cae|caido|"
+    r"disminu\w*|redu\w*|baj\w*)\s+(?:un|una)\s+(?:\w+\s+)?\d"
 )
 
 
@@ -178,14 +199,22 @@ class RulesProvider(AIProvider):
             if any(re.search(rf"\b{re.escape(n)}\b", norm) for n in names):
                 slots.territory = canon
                 break
-        years = [m.group(1) for m in _YEAR_RE.finditer(claim)]
+        # Període: només les dates que no són de referència («des de 2023», «respecte al 2024»…)
+        years = [m.group(1) for m in _YEAR_RE.finditer(claim) if not _is_reference(claim, m.start())]
         year = years[0] if years else None
-        q = _QUARTER_RE.search(claim)
+        q = next((m for m in _QUARTER_RE.finditer(claim) if not _is_reference(claim, m.start())), None)
         quarter = None
         if q:
             quarter = int(q.group(2)) if q.group(2) else _QUARTER_MAP.get(q.group(1).lower())
+        month = next(
+            ((int(m.group(2)), lx.MONTHS[normalize(m.group(1))]) for m in _MONTH_YEAR_RE.finditer(claim)
+             if normalize(m.group(1)) in lx.MONTHS and not _is_reference(claim, m.start())),
+            None,
+        )
         if year and quarter:
             slots.period = f"{year}T{quarter}"
+        elif month:
+            slots.period = f"{month[0]}-{month[1]:02d}"
         elif year:
             slots.period = year
         elif quarter:
@@ -202,6 +231,8 @@ class RulesProvider(AIProvider):
             if re.search(pat, norm):
                 slots.comparator = name
                 break
+        if slots.comparator in ("up", "down") and _MAGNITUDE_RE.search(norm):
+            slots.comparator = None  # la xifra és la mateixa variació: es compara el valor, no la tendència
         return slots
 
     # ------------------------------------------------------------------ framing

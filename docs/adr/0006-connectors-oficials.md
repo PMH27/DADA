@@ -34,3 +34,17 @@ Una prova amb dades reals va mostrar veredictes comparats amb dades antigues: `E
 
 Lliçó: l'INE no avisa quan congela una sèrie. Cal un control periòdic de «frescor» (última dada vs. freqüència) que marqui un
 indicador com a desactualitzat abans que generi veredictes enganyosos.
+
+## Ampliació 2026-11-28 — indicadors que surten als debats
+Verificats amb peticions reals (`SERIES_TABLA` + `DATOS_SERIE`):
+
+| Indicador | Sèrie | Taula | Última dada |
+|---|---|---|---|
+| PIB, variació anual en volum (corregit), Espanya | `CNTR6654` | 67822 | 2026T3 = 2,66 % |
+| Preu d'habitatge (IPV), variació anual, Espanya | `IPV1376` | 80270 | 2026T2 = 12,2 % |
+| Preu d'habitatge (IPV), variació anual, Catalunya | `IPV1379` | 80270 | 2026T2 = 10,1 % |
+| IPC anual, Catalunya | `IPC294107` | 76136 | 2026-10 = 4,8 % |
+
+Sense localitzar de manera fiable (queden «No verificable»): població estrangera (taula 77019, >235.000 sèries), renda (ECV), pensions i
+afiliació (Seguretat Social, fora de l'INE), lloguer (IPVA és anual i experimental). Per a sèries que ja són variacions, «creix **un** X %»
+es compara com a valor (no com a tendència); «ha baixat **al** X %» continua comprovant la tendència.

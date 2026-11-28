@@ -95,3 +95,43 @@ def test_stance_contradiction_needs_review(p):
     )
     assert r.relation == "contradictory" and r.needs_review
     assert p.stance("Plou molt avui a la ciutat", "Els topalls als lloguers són contraproduents").relation == "unrelated"
+
+
+def test_periods_months_and_reference_dates():
+    """Errors trobats amb declaracions reals (28-11-2026): el mes és el període; les dates de referència no ho són."""
+    from dada.ai.rules.provider import RulesProvider
+
+    p = RulesProvider()
+    cases = {
+        "La inflación en octubre de 2026 fue del 4,9 %.": ("ipc", "2026-10", 4.9),
+        "L'IPC de març de 2026 va ser del 3,4 %.": ("ipc", "2026-03", 3.4),
+        "La inflación está en el 4,9 %, la más alta desde febrero de 2023.": ("ipc", None, 4.9),
+        "L'atur va ser del 10,18 % el tercer trimestre de 2026, respecte al 2025.": ("atur", "2026T3", 10.18),
+        "El paro bajó al 9,9 % en 2025 frente a 2024.": ("atur", "2025", 9.9),
+        "Segons l'INE, l'atur a Espanya és del 10,9% el tercer trimestre del 2026.": ("atur", "2026T3", 10.9),
+    }
+    for text, (metric, period, value) in cases.items():
+        s = p.extract_slots(text)
+        assert (s.metric, s.period, s.value) == (metric, period, value), text
+
+
+def test_uncatalogued_metric_wins_over_a_later_one():
+    """«La renda… per sobre de la inflació»: la mètrica és la renda (primera), no l'IPC."""
+    from dada.ai.rules.provider import RulesProvider
+
+    p = RulesProvider()
+    assert p.extract_slots("La renta real de los hogares ha subido un 10 % por encima de la inflación.").metric == "renda"
+    assert p.extract_slots("El precio de la vivienda ha subido un 12 % en un año.").metric == "habitatge"
+    assert p.extract_slots("Hay 7 millones de inmigrantes en España.").metric == "immigracio"
+    assert p.extract_slots("Las pensiones han subido un 2,8 %.").metric == "pensions"
+
+
+def test_change_magnitude_is_a_value_not_a_trend():
+    """«creix UN 2,3 %» és la variació (valor); «ha baixat AL 4,1 %» és tendència + valor."""
+    from dada.ai.rules.provider import RulesProvider
+
+    p = RulesProvider()
+    assert p.extract_slots("La economía crece un 2,3 % en el tercer trimestre.").comparator is None
+    assert p.extract_slots("El preu de l'habitatge puja un 10 % a Catalunya.").comparator is None
+    assert p.extract_slots("La inflación ha bajado al 4,1 %.").comparator == "down"
+    assert p.extract_slots("L'atur ha pujat fins al 11 %.").comparator == "up"
