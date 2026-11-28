@@ -13,7 +13,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY backend/requirements.lock.txt backend/requirements.lock.txt
-RUN pip install --only-binary=:all: -r backend/requirements.lock.txt
+# Les eines de test i lint (pytest, ruff, respx i les seves dependències) són al lock però no a la imatge: menys mida i superfície.
+RUN grep -viE '^(pytest|pytest-asyncio|respx|ruff|iniconfig|pluggy|pygments|colorama)==' backend/requirements.lock.txt > /tmp/runtime.txt \
+    && pip install --only-binary=:all: -r /tmp/runtime.txt && pip check && rm /tmp/runtime.txt
 
 COPY backend/alembic.ini backend/alembic.ini
 COPY backend/alembic backend/alembic
