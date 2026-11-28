@@ -16,8 +16,9 @@ set -- python -m uvicorn dada.main:app \
 
 if [ "$(id -u)" = "0" ]; then
     # Els volums de Railway es munten com a root. Si podem deixar-los a l'usuari `dada`, baixem privilegis; si no, seguim com a root (avís).
+    # UID/GID reals de l'usuari `dada` (el grup de sistema que crea `useradd --user-group` no té GID 10001).
     if chown -R dada:dada "$DATA_DIR" 2>/dev/null && command -v setpriv >/dev/null 2>&1; then
-        exec setpriv --reuid=10001 --regid=10001 --clear-groups "$@"
+        exec setpriv --reuid="$(id -u dada)" --regid="$(id -g dada)" --clear-groups "$@"
     fi
     echo "AVÍS: no s'ha pogut baixar privilegis; l'app corre com a root." >&2
 fi

@@ -98,62 +98,76 @@ def cluster_articles(session: Session, now: datetime | None = None, cfg: Cluster
     term_sets = [{t for t in d.split() if not t.startswith("#")} for d in docs]
     cluster_terms: dict[int, set[str]] = defaultdict(set)
 
-    sums: dict[int, sparse.csr_matrix] = {}
+    # Una sola multiplicació dispersa per article nou: com que les files de `x` tenen norma L2 = 1,
+    # x_i·centroide_c = (Σ_{k∈c} x_i·x_k) / ‖Σ_{k∈c} x_k‖, i ‖·‖² s'actualitza en afegir un membre
+    # (‖s + x_i‖² = ‖s‖² + 2·x_i·s + x_i·x_i). Abans es feia una multiplicació per clúster i article (O(n·clústers)).
     members: dict[int, list[int]] = defaultdict(list)
     todo: list[int] = []
     for i, a in enumerate(arts):
         if a.cluster_id is not None:
             members[a.cluster_id].append(i)
-            sums[a.cluster_id] = sums[a.cluster_id] + x[i] if a.cluster_id in sums else x[i]
         else:
             todo.append(i)
-    cents = {cid: l2_normalize(s) for cid, s in sums.items()}
-    for cid, idxs in members.items():
+    order: list[int] = list(members)  # índex intern k -> id del clúster (ordre estable)
+    kpos: dict[int, int] = {cid: k for k, cid in enumerate(order)}
+    row_k = np.full(len(arts), -1, dtype=np.int64)  # clúster intern de cada fila ja assignada
+    norm2: list[float] = []
+    for cid in order:
+        idxs = members[cid]
+        row_k[idxs] = kpos[cid]
+        s = x[idxs].sum(axis=0)
+        norm2.append(float(np.multiply(s, s).sum()))
         for k in idxs:
             cluster_terms[cid] |= term_sets[k]
-    # Files ja assignades i el seu clúster (per a la similitud amb el membre més proper)
-    row_cluster: dict[int, int] = {i: cid for cid, idxs in members.items() for i in idxs}
 
     touched: set[int] = set()
     for i in todo:  # ja ordenats cronològicament
-        best_id, best_sim = None, 0.0
-        if row_cluster:
-            rows = np.fromiter(row_cluster.keys(), dtype=int)
-            sims = (x[i] @ x[rows].T).toarray().ravel()
-            per_cluster: dict[int, float] = {}
-            for r, sim in zip(rows, sims, strict=True):
-                cid = row_cluster[int(r)]
-                if sim > per_cluster.get(cid, 0.0):
-                    per_cluster[cid] = float(sim)
+        sims = (x[i] @ x.T).toarray().ravel()
+        n_k = len(order)
+        best_id, best_sim, best_dot = None, 0.0, 0.0
+        if n_k:
+            rows = np.flatnonzero(row_k >= 0)
+            ks, sv = row_k[rows], sims[rows]
+            nearest = np.zeros(n_k)
+            np.maximum.at(nearest, ks, sv)  # similitud amb el membre més proper
+            dots = np.bincount(ks, weights=sv, minlength=n_k)
+            norms = np.sqrt(np.asarray(norm2))
+            cent = np.divide(dots, norms, out=np.zeros(n_k), where=norms > 0)
             # Enllaç al membre més proper, però el centroide dona suport a temes amb vocabulari divers
-            for cid, sim in per_cluster.items():
-                sim = max(sim, float((x[i] @ cents[cid].T).toarray()[0, 0]))
+            for k in np.flatnonzero(nearest > 0):
+                cid = order[k]
                 # Evita fusions per un sol terme comú: calen `min_shared_terms` arrels compartides
                 if len(term_sets[i] & cluster_terms[cid]) < cfg.min_shared_terms:
                     continue
+                sim = max(float(nearest[k]), float(cent[k]))
                 if sim > best_sim:
-                    best_id, best_sim = cid, sim
+                    best_id, best_sim, best_dot = cid, sim, float(dots[k])
         if best_id is not None and best_sim >= cfg.similarity_threshold:
             cid = best_id
+            k = kpos[cid]
+            norm2[k] += 2 * best_dot + float(sims[i])
         else:
             cluster = Cluster(label="", created_at=utcnow(), updated_at=utcnow())
             session.add(cluster)
             session.flush()
             cid = cluster.id
+            k = len(order)
+            order.append(cid)
+            kpos[cid] = k
+            norm2.append(float(sims[i]))
             stats["new_clusters"] += 1
         arts[i].cluster_id = cid
         session.add(arts[i])
         members[cid].append(i)
-        row_cluster[i] = cid
+        row_k[i] = k
         cluster_terms[cid] |= term_sets[i]
-        sums[cid] = sums[cid] + x[i] if cid in sums else x[i]
-        cents[cid] = l2_normalize(sums[cid])
         touched.add(cid)
         stats["assigned"] += 1
 
     for cid in touched:
         idxs = members[cid]
-        label = make_label(cents[cid], features, n_word, [arts[k] for k in idxs], cfg.label_terms)
+        centroid = l2_normalize(sparse.csr_matrix(x[idxs].sum(axis=0)))
+        label = make_label(centroid, features, n_word, [arts[k] for k in idxs], cfg.label_terms)
         cluster = session.get(Cluster, cid)
         cluster.label, cluster.updated_at = label, utcnow()
         session.add(cluster)
