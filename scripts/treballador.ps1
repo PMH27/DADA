@@ -1,4 +1,4 @@
-# Connecta el teu ordinador a DADA perquè transcrigui els enllaços que enganxes a la web (Validador → Vídeo).
+﻿# Connecta el teu ordinador a DADA perquè transcrigui els enllaços que enganxes a la web (Validador → Vídeo).
 # Deixa aquesta finestra oberta: cada 15 s pregunta si hi ha feina. Ctrl+C per aturar-lo.
 # Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Servidor https://...]
 param([string]$Servidor = "https://dada-api-production-d32d48d7.up.railway.app")
@@ -12,8 +12,20 @@ function Read-Secret([string]$prompt) {
     return [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
 }
 # Els tokens només viuen en aquesta finestra (no es desen enlloc).
-if (-not $env:DADA_WORKER_TOKEN) { $env:DADA_WORKER_TOKEN = Read-Secret "WORKER_TOKEN (Railway > dada-api > Variables)" }
-if (-not $env:HF_TOKEN) { $env:HF_TOKEN = Read-Secret "Token de lectura de Hugging Face (per separar parlants; Enter per no separar-los)" }
+# Atenció: en aquesta finestra Ctrl+V NO enganxa (escriu un sol caràcter invisible); cal el BOTÓ DRET del ratolí.
+Write-Host "Per enganxar els tokens, fes servir el BOTÓ DRET del ratolí (Ctrl+V no funciona en aquesta finestra)."
+while (-not $env:DADA_WORKER_TOKEN -or $env:DADA_WORKER_TOKEN.Trim().Length -lt 24) {
+    $t = (Read-Secret "WORKER_TOKEN (Railway > dada-api > Variables)").Trim()
+    if ($t.Length -ge 24) { $env:DADA_WORKER_TOKEN = $t }
+    else { Write-Host "  Només s'han rebut $($t.Length) caràcters (en calen uns 43). Torna-ho a provar amb el botó dret del ratolí." -ForegroundColor Yellow }
+}
+if (-not $env:HF_TOKEN) {
+    while ($true) {
+        $h = (Read-Secret "Token de Hugging Face, comença per hf_ (Enter per no separar parlants)").Trim()
+        if (-not $h -or ($h.StartsWith("hf_") -and $h.Length -ge 20)) { $env:HF_TOKEN = $h; break }
+        Write-Host "  Aquest token no sembla complet ($($h.Length) caràcters). Enganxa'l amb el botó dret, o prem Enter per saltar-ho." -ForegroundColor Yellow
+    }
+}
 $extra = @()
 if (-not $env:HF_TOKEN) { $extra += "--sense-parlants"; Write-Host "Sense token de Hugging Face: transcriuré sense separar parlants." }
 

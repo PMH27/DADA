@@ -1,4 +1,4 @@
-# Instal·la (UN SOL COP) el que necessita el teu ordinador per transcriure les feines de la web (ADR 0013/0015).
+﻿# Instal·la (UN SOL COP) el que necessita el teu ordinador per transcriure les feines de la web (ADR 0013/0015).
 # Ús, des de la carpeta del repositori:   powershell -ExecutionPolicy Bypass -File scripts\treballador-instal.ps1
 # Regla d'or 6: revisa scripts\requirements-transcriu.txt (versions exactes) abans d'acceptar la instal·lació.
 $ErrorActionPreference = "Stop"
@@ -21,7 +21,7 @@ if (-not (Test-Path $venv)) { & py -3.14 -m venv $venv }
 $pip = Join-Path $venv "Scripts\pip.exe"
 
 Write-Host "== 4/4 Paquets (unes quantes GB: PyTorch, faster-whisper, pyannote, yt-dlp)"
-Get-Content (Join-Path $root "scripts\requirements-transcriu.txt") | Where-Object { $_ -match "==" } | ForEach-Object { "   $_" }
+Get-Content -Encoding UTF8 (Join-Path $root "scripts\requirements-transcriu.txt") | Where-Object { $_ -match "==" } | ForEach-Object { "   $_" }
 $ok = Read-Host "Vols instal·lar exactament aquestes versions? (s/n)"
 if ($ok -ne "s") { Write-Host "No s'ha instal·lat res."; exit 1 }
 & $pip install --upgrade pip
