@@ -207,6 +207,7 @@ class Snapshot:
             for axis, band_id in b.items():
                 if band_id:
                     self.band_totals[axis][band_id].add(oid)
+        self._coverage: dict[int, list[AxisCoverage]] = {}  # summary() i blindspots_for() la necessiten totes dues
 
     # -- temes
     def topic_ids(self, min_outlets: int | None = None) -> list[int]:
@@ -215,6 +216,8 @@ class Snapshot:
         return sorted(ids, key=lambda cid: (-len({a.outlet_id for a in self.by_cluster[cid]}), -cid))
 
     def coverage(self, cid: int) -> list[AxisCoverage]:
+        if cid in self._coverage:
+            return self._coverage[cid]
         covering_ids = {a.outlet_id for a in self.by_cluster[cid]}
         result = []
         for axis, bands in self.cfg_b.bands.items():
@@ -231,6 +234,7 @@ class Snapshot:
                     )
                 )
             result.append(AxisCoverage(axis=axis, bands=out_bands))
+        self._coverage[cid] = result
         return result
 
     def blindspots_for(self, cid: int) -> list[tuple[str, CoverageBand, CoverageBand]]:

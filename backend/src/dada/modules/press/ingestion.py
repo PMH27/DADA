@@ -236,13 +236,10 @@ def existing_article_id(session: Session, outlet_id: int, url: str, title: str) 
 
 def store_item(session: Session, outlet: Outlet, raw: RawItem) -> Article | None:
     """Desa només metadades públiques (titular, entradeta, URL, data). None si ja existia (mateixa URL o titular)."""
+    if existing_article_id(session, outlet.id, raw.url, raw.title) is not None:
+        return None
     url = canonicalize_url(raw.url)
     thash = title_hash(raw.title)
-    exists = session.exec(
-        select(Article.id).where((Article.url == url) | ((Article.outlet_id == outlet.id) & (Article.title_hash == thash)))
-    ).first()
-    if exists:
-        return None
     article = Article(
         outlet_id=outlet.id, url=url, title=clean_text(raw.title), summary=clean_text(raw.summary, SUMMARY_MAX_CHARS),
         language=outlet.language, published_at=raw.published_at, title_hash=thash, is_synthetic=raw.synthetic,

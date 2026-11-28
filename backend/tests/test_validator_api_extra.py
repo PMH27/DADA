@@ -181,14 +181,14 @@ def test_markdown_collapses_newlines_of_third_party_text_in_claims_and_crossrefs
     assert heading_lines[0].startswith("# Informe del validador") and all(
         ln.startswith(("# Informe", "## Resum", "## Afirmacions", "### 1.")) for ln in heading_lines
     ), heading_lines
-    assert "«Línia 1 \# Capçalera injectada - llista»" in md and "l'actor" in md   # una sola línia i `#` escapat
-    assert "va dir \# Falsa capçalera" in md
+    assert "«Línia 1 \\# Capçalera injectada - llista»" in md and "l'actor" in md   # una sola línia i `#` escapat
+    assert "va dir \\# Falsa capçalera" in md
 
 
 def test_markdown_channel_with_newline_cannot_inject_headings():
     md = export_markdown(make_report([], author="Canal\n# Injectat", outlet_name="YouTube"))
     assert not [ln for ln in md.splitlines() if ln.lstrip().startswith("#") and "Injectat" in ln]
-    assert "Canal \# Injectat" in md
+    assert "Canal \\# Injectat" in md
 
 
 def test_markdown_escapes_links_html_and_rejects_non_http_urls():

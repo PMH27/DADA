@@ -15,7 +15,7 @@ comprovació de l'anterior és correcta. **Cap pas d'aquí instal·la paquets no
 1. **New Project → Deploy from GitHub repo.** Railway detecta el `Dockerfile` de l'arrel. *Root Directory*: l'arrel del repo (no `backend/`).
 2. **Volum:** Service → *Volumes* → afegeix-ne un amb *mount path* `/data`. (Sense volum, la BD i el cau es perden a cada desplegament.) Un sol volum implica **una sola rèplica** i una breu interrupció a cada redesplegament.
 3. **Domini públic:** Settings → Networking → *Generate Domain* (p. ex. `dada-api-production.up.railway.app`).
-4. **Healthcheck:** Settings → *Healthcheck Path* = `/api/health`. (Railway el fa amb l'amfitrió `healthcheck.railway.app`; l'app l'accepta sempre. Si el healthcheck falla amb 400, comprova-ho: és un detall de la plataforma que no he pogut verificar.)
+4. **Healthcheck:** Settings → *Healthcheck Path* = `/api/health`. (Railway el fa amb l'amfitrió `healthcheck.railway.app`; l'app l'accepta sempre. Verificat a Railway el 2026-11-28.) Si el domini generat apunta a un port concret (p. ex. 8000), posa també la variable `PORT` amb aquest valor.
 5. **Variables** (Service → Variables). *Fase A:*
 
    | Variable | Valor |
@@ -23,7 +23,7 @@ comprovació de l'anterior és correcta. **Cap pas d'aquí instal·la paquets no
    | `ADMIN_TOKEN` | el secret generat |
    | `APP_SECRET` | l'altre secret generat |
    | `ALLOWED_HOSTS` | el domini de l'API, sense `https://` (p. ex. `dada-api-production.up.railway.app`) |
-   | `CORS_ORIGINS` | `https://dada-opal.vercel.app` (https, **sense** `/` final; separa'n diversos amb comes) |
+   | `CORS_ORIGINS` | `https://dada-web-eta.vercel.app` (https, **sense** `/` final; separa'n diversos amb comes) |
 
    La imatge ja porta `DADA_DEPLOYMENT=remote`, `DADA_MODE=demo`, `AI_PROVIDER=rules`, `DATABASE_URL=sqlite:////data/dada.db` i `CACHE_DIR=/data/cache`. Railway injecta `PORT`.
    **Si falta algun dels quatre de la taula, l'app no arrenca** i als *Deploy Logs* surt `DADA_DEPLOYMENT=remote necessita: …`.
@@ -33,8 +33,9 @@ comprovació de l'anterior és correcta. **Cap pas d'aquí instal·la paquets no
 
 ## 2. Vercel (frontend)
 1. Project → Settings → Environment Variables: `VITE_API_URL` = `https://<domini de Railway>` (https, sense `/` final). És de *build*: **cal redesplegar** després de canviar-la.
+   El mateix domini ha de ser a `connect-src` de la CSP de `frontend/vercel.json`; si no, el navegador bloqueja les crides a l'API.
 2. *Root Directory*: `frontend`. Vercel detecta Vite; `frontend/vercel.json` afegeix el fallback SPA (les rutes com `/validador` no donen 404) i capçaleres bàsiques.
-3. Obre `https://dada-opal.vercel.app`: la capçalera ha de dir **DEMO** i mostrar els mitjans i titulars. Si diu «No es pot connectar amb el backend», revisa `VITE_API_URL` i `CORS_ORIGINS` (és l'error més comú: una barra final o `http://`).
+3. Obre `https://dada-web-eta.vercel.app`: la capçalera ha de dir **DEMO** i mostrar els mitjans i titulars. Si diu «No es pot connectar amb el backend», revisa `VITE_API_URL` i `CORS_ORIGINS` (és l'error més comú: una barra final o `http://`).
 4. Domini propi o *preview deployments*: afegeix-los a `CORS_ORIGINS` (comes). Els previews de Vercel tenen un domini diferent a cada desplegament; no s'admeten amb comodins a propòsit.
 
 ### Prova de la fase A
