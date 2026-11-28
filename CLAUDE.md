@@ -169,4 +169,8 @@ Cada bloc acaba amb tests en verd i un commit.
   POST del validador, `Origin` aliè → 403, admin sense token → 401, informe sense `k` → 404, `/docs` → 404.
 - **Clustering (2026-11-28):** una sola multiplicació dispersa per article nou; la similitud amb el centroide surt dels productes amb els membres i de la norma incremental
   (mateixa partició que abans; 1.500 articles: 56–85 s → 4–11 s).
-- **Pendent:** CSP al frontend, rotació del token sense redesplegar. RGPD en remot: registre d'activitats i DPIA per la persona responsable.
+- **CI (`.github/workflows/ci.yml`, 2026-11-28):** backend (ruff + pytest), frontend (`npm run check`), E2E en demo amb el Chrome del runner (`E2E_CHANNEL=chrome`)
+  i build + arrencada de la imatge Docker. Accions oficials fixades per SHA. Per bloquejar desplegaments trencats cal activar la protecció de `main` a GitHub (CI obligatòria).
+- **CSP (`frontend/vercel.json`):** `script-src`/`style-src 'self'` (sense `unsafe-inline`), `connect-src 'self'` + el domini de Railway, `frame-ancestors 'none'`. **Si canvia el domini
+  de l'API, s'ha de canviar també aquí** (a més de `VITE_API_URL`); `src/app/vercelConfig.test.ts` la vigila. Provada amb el build de producció a totes les pantalles: cap violació.
+- **Pendent:** rotació del token sense redesplegar. RGPD en remot: registre d'activitats i DPIA per la persona responsable. Seguiment del pla: full «DADA · Pla de treball i seguiment» (artifact Sheets).

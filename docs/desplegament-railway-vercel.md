@@ -33,6 +33,7 @@ comprovació de l'anterior és correcta. **Cap pas d'aquí instal·la paquets no
 
 ## 2. Vercel (frontend)
 1. Project → Settings → Environment Variables: `VITE_API_URL` = `https://<domini de Railway>` (https, sense `/` final). És de *build*: **cal redesplegar** després de canviar-la.
+   El mateix domini ha de ser a `connect-src` de la CSP de `frontend/vercel.json`; si no, el navegador bloqueja les crides a l'API.
 2. *Root Directory*: `frontend`. Vercel detecta Vite; `frontend/vercel.json` afegeix el fallback SPA (les rutes com `/validador` no donen 404) i capçaleres bàsiques.
 3. Obre `https://dada-web-eta.vercel.app`: la capçalera ha de dir **DEMO** i mostrar els mitjans i titulars. Si diu «No es pot connectar amb el backend», revisa `VITE_API_URL` i `CORS_ORIGINS` (és l'error més comú: una barra final o `http://`).
 4. Domini propi o *preview deployments*: afegeix-los a `CORS_ORIGINS` (comes). Els previews de Vercel tenen un domini diferent a cada desplegament; no s'admeten amb comodins a propòsit.
