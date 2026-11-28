@@ -232,3 +232,25 @@ def test_decode_audio_file_uses_pyav_without_metadata_errors(tr, monkeypatch, tm
     assert calls["open"] == {"mode": "r"}  # cap `metadata_errors`
     assert calls["resampler"] == ("s16", "mono", 16000)
     assert audio.dtype == np.float32 and audio.tolist() == [0.0, 32767 / 32768, -1.0, 0.5, -0.5]
+
+
+def test_gpu_library_error_falls_back_to_cpu(tr, monkeypatch):
+    calls = []
+
+    def once(audio, model, language, device, compute):
+        calls.append((device, compute))
+        if device == "cuda":
+            raise RuntimeError("Library cublas64_12.dll is not found or cannot be loaded")
+        return ["seg"], "ca"
+
+    monkeypatch.setattr(tr, "_transcribe_once", once)
+    assert tr.transcribe(None, "m", "ca", "cuda", "int8_float16") == (["seg"], "ca")
+    assert calls == [("cuda", "int8_float16"), ("cpu", "int8")]
+    assert tr.is_gpu_library_error(RuntimeError("Could not load library cudnn_ops64_9.dll"))
+
+    def broken(*a):
+        raise ValueError("fitxer d'àudio malmès")
+
+    monkeypatch.setattr(tr, "_transcribe_once", broken)
+    with pytest.raises(ValueError):  # els altres errors no s'amaguen
+        tr.transcribe(None, "m", "ca", "cuda", "int8_float16")
