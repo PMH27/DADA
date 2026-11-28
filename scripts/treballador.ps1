@@ -1,7 +1,10 @@
 ﻿# Connecta el teu ordinador a DADA perquè transcrigui els enllaços que enganxes a la web (Validador → Vídeo).
 # Deixa aquesta finestra oberta: cada 15 s pregunta si hi ha feina. Ctrl+C per aturar-lo.
-# Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Servidor https://...]
-param([string]$Servidor = "https://dada-api-production-d32d48d7.up.railway.app")
+# Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Servidor https://...] [-Dispositiu cpu]
+param(
+    [string]$Servidor = "https://dada-api-production-d32d48d7.up.railway.app",
+    [ValidateSet("auto", "cpu", "cuda")][string]$Dispositiu = "auto"  # -Dispositiu cpu per no intentar la GPU
+)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv-transcriu\Scripts\python.exe"
@@ -37,4 +40,4 @@ if (Get-Command ollama -ErrorAction SilentlyContinue) {
     Write-Host "IA local desactivada: instal·la Ollama (ollama.com) si vols el matís de context. Vegeu docs\ia-local.md"
 }
 Write-Host "Connectant amb $Servidor ... (la primera feina baixa els models: pot trigar uns minuts)"
-& $python (Join-Path $root "scripts\transcriu.py") --treballador --servidor $Servidor @extra
+& $python (Join-Path $root "scripts\transcriu.py") --treballador --servidor $Servidor --dispositiu $Dispositiu @extra

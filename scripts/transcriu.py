@@ -210,9 +210,31 @@ def download_audio(url: str, folder: Path) -> tuple[Path, dict]:
     return path, meta
 
 
+GPU_LIBRARY_HINTS = ("cublas", "cudnn", "cudart", "cuda driver", "cuda failed", "no cuda", "cuda error")
+
+
+def is_gpu_library_error(exc: BaseException) -> bool:
+    """Error de les llibreries de NVIDIA (p. ex. «Library cublas64_12.dll is not found»): es pot continuar amb la CPU."""
+    return any(h in str(exc).lower() for h in GPU_LIBRARY_HINTS)
+
+
 def transcribe(audio, model_name: str, language: str, device: str, compute_type: str) -> tuple[list[Segment], str]:
+    """Transcriu amb la GPU si es pot; si hi falten les llibreries de CUDA 12 (cuBLAS/cuDNN), continua amb la CPU."""
+    try:
+        return _transcribe_once(audio, model_name, language, device, compute_type)
+    except Exception as exc:  # noqa: BLE001
+        if device != "cuda" or not is_gpu_library_error(exc):
+            raise
+        print(f"\nLa GPU no es pot fer servir ({exc}). Continuo amb la CPU (més lent). Per fer servir la GPU, vegeu "
+              "docs/transcripcio-local.md («GPU NVIDIA»).", file=sys.stderr, flush=True)
+        return _transcribe_once(audio, model_name, language, "cpu", "int8")
+
+
+def _transcribe_once(audio, model_name: str, language: str, device: str, compute_type: str) -> tuple[list[Segment], str]:
     from faster_whisper import WhisperModel
 
+    print(f"Carregant el model {model_name} (la primera vegada es baixa: uns 3 GB, sense barra de progrés; pot trigar minuts)…",
+          file=sys.stderr, flush=True)
     model = WhisperModel(model_name, device=device, compute_type=compute_type)
     segments, info = model.transcribe(
         audio, language=None if language == "auto" else language, vad_filter=True, word_timestamps=True, beam_size=5,
@@ -454,6 +476,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")  # Windows sense mode desenvolupador: avís inofensiu
     if args.treballador:
         token = os.environ.get("DADA_WORKER_TOKEN", "")
         if not args.servidor or len(token) < 24:
