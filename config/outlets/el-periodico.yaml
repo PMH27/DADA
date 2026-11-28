@@ -7,6 +7,7 @@ slug: el-periodico
 nom: El Periódico de Catalunya
 pais: ES
 llengua: es
+wikidata: Q35638  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.elperiodico.com
 feeds: []
 sense_rss: El servidor (WAF) respon 406 a qualsevol client que no sigui un navegador, també a /robots.txt; no se suplanta.

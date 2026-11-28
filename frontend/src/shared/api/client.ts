@@ -610,3 +610,31 @@ export interface SourceHealth {
   consecutive_failures: number;
   last_items: number;
 }
+
+/** Proposta automàtica de classificació d'un mitjà (ADR 0014): sempre pendent de revisió humana. */
+export interface OutletAxisProposal {
+  axis: "esquerra_dreta" | "nacional";
+  human_value: number | null;
+  proposed_value: number | null;
+  confidence: "sense prou dades" | "baixa" | "mitjana" | "alta";
+  differs: boolean;
+  note: string | null;
+  text: {
+    value: number | null; score: number; hits: number; articles: number; confidence: string;
+    evidence: { term: string; side: number; articles: number; why: string }[];
+    examples: { title: string; url: string; published_at: string; term: string }[];
+  };
+  wikidata: { qid: string | null; url: string | null; value: number | null; matches: { qid: string; label: string; valor: number }[]; note: string | null };
+}
+
+export interface OutletProposal {
+  slug: string;
+  name: string;
+  human_status: string;
+  notice: string;
+  method: string;
+  axes: OutletAxisProposal[];
+  ownership: { owners: string[]; source_url: string | null; human_group: string | null; human_verified: boolean; matches: boolean | null };
+  generated_at: string;
+  window_days: number;
+}

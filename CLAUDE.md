@@ -176,4 +176,17 @@ Cada bloc acaba amb tests en verd i un commit.
   i build + arrencada de la imatge Docker. Accions oficials fixades per SHA. Per bloquejar desplegaments trencats cal activar la protecció de `main` a GitHub (CI obligatòria).
 - **CSP (`frontend/vercel.json`):** `script-src`/`style-src 'self'` (sense `unsafe-inline`), `connect-src 'self'` + el domini de Railway, `frame-ancestors 'none'`. **Si canvia el domini
   de l'API, s'ha de canviar també aquí** (a més de `VITE_API_URL`); `src/app/vercelConfig.test.ts` la vigila. Provada amb el build de producció a totes les pantalles: cap violació.
+- **Parlants (2026-11-28, ADR 0013):** el validador llegeix parlants de WebVTT `<v Nom>`, `SPEAKER_00:`/`Nom Cognom:` a l'inici de línia i
+  JSON de WhisperX; els trossos no barregen parlants; `POST /api/validator/transcript` accepta `speakers` (etiqueta → slug o `null`) i
+  `POST /api/validator/transcript/speakers` previsualitza sense desar. Atribució: `assignat` > `etiqueta` (nom = un sol actor) > sense assignar;
+  `speaker_slug` global només per a línies sense parlant. `ValidationClaimRef.speaker_label` (migració 0006). UI: quadre «Parlants» a Vídeo.
+- **Transcripció local (opció A):** `scripts/transcriu.py` (yt-dlp → faster-whisper/AINA → pyannote community-1) → `.dada.vtt`/`.json`.
+  Dependències fixades a `scripts/requirements-transcriu*.txt` **sense instal·lar** (regla 6); guia `docs/transcripcio-local.md`.
+  Execució real amb models no provada aquí.
+- **Indicadors (2a tanda, 2026-11-28):** renda per persona/llar (`ECV3943`/`ECV3907`, `ECV4275`/`ECV4257`, €), lloguer IPC (`IPC291806`/`IPC296459`),
+  població estrangera (`ECP701`/`ECP183197`), nascuts a l'estranger (`ECP239561`), ocupats EPA (`EPA387796`, `scale: 1000`). El motor accepta
+  xifres en euros només contra sèries en euros. `renda_real`/poder adquisitiu → «No verificable». Sense sèrie: pensions, afiliació, salaris, dèficit.
+- **Proposta automàtica de mitjans (ADR 0014):** `modules/press/proposals.py` + `config/classification_signals.yaml` (Wikidata P1387/P1142/P127
+  amb QID verificats al camp `wikidata` del YAML + lèxic marcat als titulars). Només lectura (`/api/outlet-proposals`, exportació md/csv),
+  mai escriu el YAML ni l'estat, etiqueta «proposta automàtica — pendent de revisió humana». E2E local: `E2E_EXECUTABLE=/camí/chromium`.
 - **Pendent:** rotació del token sense redesplegar. RGPD en remot: registre d'activitats i DPIA per la persona responsable. Seguiment del pla: full «DADA · Pla de treball i seguiment» (artifact Sheets).

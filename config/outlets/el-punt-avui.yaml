@@ -3,6 +3,7 @@ slug: el-punt-avui
 nom: El Punt Avui
 pais: ES
 llengua: ca
+wikidata: Q778258  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.elpuntavui.cat
 feeds:
 - url: https://www.elpuntavui.cat/nacional.feed?type=rss

@@ -16,6 +16,7 @@ from dada.modules.press.analysis_api import router as analysis_router
 from dada.modules.press.api import router as press_router
 from dada.modules.press.capture import router as capture_router
 from dada.modules.press.ingestion import FAILING_AFTER
+from dada.modules.press.proposals_api import router as proposals_router
 from dada.modules.trackrecord.api import router as trackrecord_router
 from dada.modules.validator.api import router as validator_router
 
@@ -56,6 +57,7 @@ def capabilities(request: Request) -> dict:
 api_router.include_router(admin_router)
 api_router.include_router(press_router)
 api_router.include_router(capture_router)
+api_router.include_router(proposals_router)
 api_router.include_router(analysis_router)
 api_router.include_router(compliance_router)
 api_router.include_router(factcheck_router)

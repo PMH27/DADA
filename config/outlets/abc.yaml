@@ -3,6 +3,7 @@ slug: abc
 nom: ABC
 pais: ES
 llengua: es
+wikidata: Q287076  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.abc.es
 feeds:
 - url: https://www.abc.es/rss/2.0/portada/

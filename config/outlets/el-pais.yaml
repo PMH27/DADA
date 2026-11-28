@@ -3,6 +3,7 @@ slug: el-pais
 nom: El País
 pais: ES
 llengua: es
+wikidata: Q50009  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://elpais.com
 feeds:
 - url: https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada

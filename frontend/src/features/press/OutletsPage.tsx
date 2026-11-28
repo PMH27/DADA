@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 
-import { api, type AxisValue, type Outlet, type SourceHealth, type SpectrumAxes } from "../../shared/api/client";
+import { apiUrl } from "../../shared/api/base";
+import { api, type AxisValue, type Outlet, type OutletProposal, type SourceHealth, type SpectrumAxes } from "../../shared/api/client";
 import { signed } from "../../shared/format";
+import { ProposalPanel } from "./ProposalPanel";
 
 /** Punt sobre una escala -3..+3 (esquerra/centralisme a l'esquerra, dreta/sobiranisme a la dreta). */
 function AxisDot({ axis }: { axis?: AxisValue | null }) {
@@ -50,6 +52,8 @@ export function OutletsPage() {
   const outlets = useQuery({ queryKey: ["outlets"], queryFn: () => api<Outlet[]>("/api/outlets") });
   const axes = useQuery({ queryKey: ["axes"], queryFn: () => api<SpectrumAxes>("/api/spectrum/axes") });
   const sources = useQuery({ queryKey: ["sources-health"], queryFn: () => api<SourceHealth[]>("/api/sources/health") });
+  const proposals = useQuery({ queryKey: ["outlet-proposals"], queryFn: () => api<OutletProposal[]>("/api/outlet-proposals"), staleTime: 10 * 60_000 });
+  const proposalBySlug = new Map((proposals.data ?? []).map((p) => [p.slug, p]));
   const healthBySlug = new Map((sources.data ?? []).map((h) => [h.outlet_slug, h]));
   const [open, setOpen] = useState<string | null>(null);
   const hasProvisional = (outlets.data ?? []).some((o) => o.status === "provisional");
@@ -65,6 +69,14 @@ export function OutletsPage() {
           {hasProvisional
             ? <> Fins que cada valor tingui fonts verificables i un revisor, queda marcat com a <em>provisional</em>.</>
             : <> Cada valor ha estat revisat per una persona i cita la seva font; «revisat» no els converteix en fets: la propietat sense contrastar es marca «no verificat» i la fiabilitat factual encara no té cap valoració.</>}
+        </p>
+        <p className="mt-2">
+          A cada mitjà hi ha també una <b>proposta automàtica</b> (Wikidata i expressions marcades als titulars, per regles i sense IA
+          generativa): és un indici amb proves per ajudar la revisió, mai una classificació. Si s'allunya 2 punts o més del valor humà,
+          surt «revisa-ho».{" "}
+          <a className="font-semibold underline" href={apiUrl("/api/outlet-proposals/export?format=md")} download>Full de revisió (Markdown)</a>
+          {" · "}
+          <a className="font-semibold underline" href={apiUrl("/api/outlet-proposals/export?format=csv")} download>CSV</a>
         </p>
         {axes.data && (
           <ul className="mt-2 list-inside list-disc text-amber-800">
@@ -104,7 +116,12 @@ export function OutletsPage() {
                       {o.status}
                     </span>
                   </td>
-                  <td className="p-3"><FeedStatus health={healthBySlug.get(o.slug)} /></td>
+                  <td className="p-3">
+                    <FeedStatus health={healthBySlug.get(o.slug)} />
+                    {proposalBySlug.get(o.slug)?.axes.some((a) => a.differs) && (
+                      <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800" title="La proposta automàtica s'allunya del valor humà">revisa-ho</span>
+                    )}
+                  </td>
                 </tr>
                 {open === o.slug && (
                   <tr className="bg-slate-50">
@@ -112,6 +129,7 @@ export function OutletsPage() {
                       <p><strong>Esquerra–dreta:</strong> {o.spectrum.esquerra_dreta?.justificacio ?? "—"}</p>
                       <p><strong>Centralisme–sobiranisme:</strong> {o.spectrum.nacional?.justificacio ?? "—"}</p>
                       <p><strong>Fiabilitat:</strong> {o.spectrum.fiabilitat ? o.spectrum.fiabilitat.justificacio : "No avaluada (cal una font externa verificable)."}</p>
+                      {proposalBySlug.get(o.slug) && <ProposalPanel p={proposalBySlug.get(o.slug)!} />}
                       <p className="text-xs text-slate-500">
                         {o.article_count} titulars · revisor: {o.reviewer ?? "cap"}
                         {o.homepage && <> · <a className="underline" href={o.homepage} target="_blank" rel="noreferrer noopener">web</a></>}

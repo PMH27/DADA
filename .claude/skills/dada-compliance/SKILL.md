@@ -25,7 +25,8 @@ description: Requisits de compliment RGPD i AI Act (art. 50) de DADA i com mante
 - Cada sortida d'IA es registra a `ai_decision_log` (proveïdor, model, versió del prompt, entrada, sortida, data),
   exportable a CSV/JSON (`compliance/api.py`).
 - **Supervisió humana:** contradiccions de l'Hemeroteca → sempre «possible contradicció — pendent de revisió humana».
-- **Cap classificació automàtica de mitjans.** Valors justificats (`justificacio`, `fonts[]`), estat `provisional` →
+- **Cap classificació automàtica de mitjans** (sí una *proposta* per regles amb proves, ADR 0014: `modules/press/proposals.py`,
+  sempre «proposta automàtica — pendent de revisió humana», mai escrita al YAML ni a l'estat). Valors justificats (`justificacio`, `fonts[]`), estat `provisional` →
   `revisat` només amb `revisat_el` + `revisor` humans; canvis a `outlet_classification_history`
   (`docs/methodology-spectrum.md`, ADR 0005). Una IA mai no marca un mitjà com a `revisat`.
 - Proveïdors remots (`openai_compatible`, `anthropic`) són opt-in i la pàgina Transparència n'avisa.

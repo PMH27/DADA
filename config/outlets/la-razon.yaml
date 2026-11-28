@@ -3,6 +3,7 @@ slug: la-razon
 nom: La Razón
 pais: ES
 llengua: es
+wikidata: Q191433  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.larazon.es
 feeds:
 - url: https://www.larazon.es/?outputType=xml

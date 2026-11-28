@@ -3,6 +3,7 @@ slug: el-mundo
 nom: El Mundo
 pais: ES
 llengua: es
+wikidata: Q921217  # trobat pel lloc web oficial (P856) el 2026-11-28; verifica'l
 web: https://www.elmundo.es
 feeds:
 - url: https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml
