@@ -213,6 +213,8 @@ def download_audio(url: str, folder: Path) -> tuple[Path, dict]:
 def transcribe(audio, model_name: str, language: str, device: str, compute_type: str) -> tuple[list[Segment], str]:
     from faster_whisper import WhisperModel
 
+    print(f"Carregant el model {model_name} (la primera vegada es baixa: uns 3 GB, sense barra de progrés; pot trigar minuts)…",
+          file=sys.stderr, flush=True)
     model = WhisperModel(model_name, device=device, compute_type=compute_type)
     segments, info = model.transcribe(
         audio, language=None if language == "auto" else language, vad_filter=True, word_timestamps=True, beam_size=5,
@@ -454,6 +456,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")  # Windows sense mode desenvolupador: avís inofensiu
     if args.treballador:
         token = os.environ.get("DADA_WORKER_TOKEN", "")
         if not args.servidor or len(token) < 24:
