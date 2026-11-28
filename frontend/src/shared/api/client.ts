@@ -546,6 +546,11 @@ export interface ValidatorClaim {
   speaker: ValidatorSpeaker | null;
   /** Etiqueta del parlant a la transcripció (SPEAKER_00, «Pedro Sánchez»…), si n'hi ha. */
   speaker_label?: string | null;
+  /** Matís de la IA local (assistit per IA): només rebaixa «Verdader» → «Falta context». */
+  context_ai?: {
+    claim_type: string; tone: string; nuance: string; reason: string; evidence_quote: string; confidence: number;
+    applied: boolean; engine_label: string | null; effective_label: string | null; explanation: string | null; model: string;
+  } | null;
   verdict: Verdict | null;
   crossref: ValidatorCrossref[];
 }
@@ -657,3 +662,18 @@ export interface OutletProposal {
   generated_at: string;
   window_days: number;
 }
+
+/** Classificació automàtica d'un mitjà en un eix (ADR 0016). */
+export interface AutoClassification {
+  outlet_slug: string;
+  axis: "esquerra_dreta" | "nacional";
+  published_value: number | null;
+  computed_value: number | null;
+  status: "publicat" | "retingut" | "sense_dades";
+  confidence: string;
+  alert: string | null;
+  sources: Record<string, { value: number; n?: number; topics?: number; hits?: number; url?: string; labels?: string[]; origin?: string }>;
+  published_at: string | null;
+  computed_at: string;
+}
+export interface AutoClassificationList { notice: string; items: AutoClassification[]; alerts: number }

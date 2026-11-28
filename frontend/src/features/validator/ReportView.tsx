@@ -103,6 +103,17 @@ function ClaimBlock({ c }: { c: ValidatorClaim }) {
           ) : null}
         </div>
       )}
+      {c.context_ai && (
+        <div className={`mb-1 rounded-[10px] p-2 text-xs ${c.context_ai.applied ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-600"}`} data-testid="context-ai">
+          <span className="mr-1 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">assistit per IA · {c.context_ai.model}</span>
+          tipus: {c.context_ai.claim_type} · to: {c.context_ai.tone}
+          {c.context_ai.applied && (
+            <p className="mt-1">
+              <b>Veredicte del motor: {c.context_ai.engine_label} → amb el context: {c.context_ai.effective_label}.</b> {c.context_ai.explanation}
+            </p>
+          )}
+        </div>
+      )}
       <VerdictCard claim={c} />
       <CrossrefPanel items={c.crossref} />
     </div>

@@ -1,0 +1,2 @@
+# Pas 2 (etiquetatge amb Claude). En un venv a part al teu ordinador; regla d'or 6: revisa-ho i confirma abans d'instal·lar.
+anthropic==2.14.0

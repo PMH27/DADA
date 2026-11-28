@@ -144,3 +144,45 @@ def test_worker_api_posts_with_bearer_token(tr):
     api = tr.WorkerAPI("https://dada.example", "t" * 30, opener=opener)
     assert api.claim()["id"] == "j"
     assert seen[0][0].endswith("/worker/claim") and seen[0][1] == "Bearer " + "t" * 30
+
+
+def test_ai_job_runs_each_item_and_reports_failures_as_empty(tr):
+    sent = {}
+
+    class API:
+        def ai_result(self, job_id, model, items):
+            sent.update(job=job_id, model=model, items=items)
+            return 200
+
+    job = {"id": "j1", "kind": "claim_context", "system": "S", "schema": {"type": "object"},
+           "items": [{"id": "1", "user": "u1"}, {"id": "2", "user": "u2"}]}
+
+    def call(system, user, schema):
+        if user == "u2":
+            raise TimeoutError("ollama lent")
+        return {"nuance": "cap", "system": system}
+
+    assert tr.run_ai_job(API(), job, "dada-context", call=call) == 200
+    assert sent["model"] == "dada-context" and sent["items"] == [{"id": "1", "output": {"nuance": "cap", "system": "S"}}, {"id": "2", "output": None}]
+
+
+def test_ollama_json_builds_a_deterministic_schema_request(tr):
+    import io
+    import json as _json
+
+    seen = {}
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout):
+        seen["body"] = _json.loads(req.data)
+        return Resp(_json.dumps({"message": {"content": '{"nuance": "cap"}'}}).encode())
+
+    assert tr.ollama_json("S", "U", {"type": "object"}, "m", host="http://localhost:11434", opener=opener) == {"nuance": "cap"}
+    assert seen["body"]["format"] == {"type": "object"} and seen["body"]["options"]["temperature"] == 0 and not seen["body"]["stream"]
+    assert tr.parse_args(["--treballador"]).model_ia == tr.DEFAULT_AI_MODEL

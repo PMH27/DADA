@@ -1,4 +1,4 @@
-# Bloqueig de scripts/requirements-transcriu.txt per a Windows + Python 3.14 (uv pip compile, 2026-11-28). No instal·lat a DADA.
+# Bloqueig de scripts/requirements-transcriu.txt per a Windows + Python 3.14 (uv pip compile, 2026-11-29). No instal·lat a DADA.
 aiohappyeyeballs==2.7.1
     # via aiohttp
 aiohttp==3.14.5
@@ -15,8 +15,12 @@ attrs==26.1.0
     # via aiohttp
 av==19.0.2
     # via faster-whisper
+brotli==1.2.1
+    # via yt-dlp
 certifi==2026.11.20
-    # via requests
+    # via
+    #   requests
+    #   yt-dlp
 charset-normalizer==3.5.3
     # via requests
 click==8.5.1
@@ -116,6 +120,8 @@ multidict==7.2.1
     # via
     #   aiohttp
     #   yarl
+mutagen==1.48.1
+    # via yt-dlp
 narwhals==2.29.0
     # via scikit-learn
 networkx==3.7
@@ -224,6 +230,8 @@ pyannote-pipeline==4.1.0
     # via pyannote-audio
 pyannoteai-sdk==0.4.0
     # via pyannote-audio
+pycryptodomex==3.24.2
+    # via yt-dlp
 pygments==2.21.0
     # via rich
 pyparsing==3.3.3
@@ -250,6 +258,7 @@ requests==2.34.2
     #   opentelemetry-exporter-http-transport
     #   opentelemetry-exporter-otlp-proto-http
     #   pyannoteai-sdk
+    #   yt-dlp
 rich==15.0.0
     # via pyannote-audio
 safetensors==0.8.0
@@ -342,8 +351,14 @@ tzdata==2026.6
     #   pandas
     #   python-dateutil
 urllib3==2.8.0
-    # via requests
+    # via
+    #   requests
+    #   yt-dlp
+websockets==17.4
+    # via yt-dlp
 yarl==1.25.1
     # via aiohttp
 yt-dlp==2026.11.23
     # via -r in.txt
+yt-dlp-ejs==0.8.0
+    # via yt-dlp

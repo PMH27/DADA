@@ -155,12 +155,12 @@ def band_for(value: int | None, bands: list[Band]) -> str | None:
     return None
 
 
-def outlet_bands(outlet: Outlet, cfg: BlindspotConfig) -> dict[str, str | None]:
-    out = {}
-    for axis, bands in cfg.bands.items():
-        axis_val = (outlet.spectrum or {}).get(axis) or {}
-        out[axis] = band_for(axis_val.get("valor"), bands)
-    return out
+def outlet_bands(outlet: Outlet, cfg: BlindspotConfig, published: dict | None = None) -> dict[str, str | None]:
+    """Banda de cada eix amb el valor que fa servir el producte: el de la classificació automàtica publicada (ADR 0016) o, si no
+    n'hi ha, el de la revisió humana."""
+    from dada.modules.press.auto_classification import effective_value
+
+    return {axis: band_for(effective_value(outlet, axis, published or {}), bands) for axis, bands in cfg.bands.items()}
 
 
 def _framing_out(f: ArticleFraming) -> FramingOut:
@@ -188,7 +188,10 @@ class Snapshot:
         ).all()
         self.articles: list[Article] = [a for a, _ in rows]
         self.outlets: dict[int, Outlet] = {o.id: o for _, o in rows}
-        self.bands_by_outlet = {oid: outlet_bands(o, self.cfg_b) for oid, o in self.outlets.items()}
+        from dada.modules.press.auto_classification import published_map
+
+        published = published_map(session)
+        self.bands_by_outlet = {oid: outlet_bands(o, self.cfg_b, published) for oid, o in self.outlets.items()}
         ids = [a.id for a in self.articles]
         self.framing: dict[int, ArticleFraming] = (
             {f.article_id: f for f in session.exec(select(ArticleFraming).where(col(ArticleFraming.article_id).in_(ids)))}

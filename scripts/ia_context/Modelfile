@@ -1,0 +1,4 @@
+# Pas 5 — Model d'Ollama a partir del GGUF entrenat (docs/ia-local.md). Ús: ollama create dada-context -f Modelfile
+FROM ./dada-context-q4_k_m.gguf
+PARAMETER temperature 0
+PARAMETER num_ctx 4096

@@ -193,5 +193,6 @@ test.describe("Validador de notícies i vídeos (mode demo)", () => {
     await page.getByLabel("Enllaç del vídeo (YouTube)").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     await page.getByRole("button", { name: "Transcriu l'enllaç amb el meu ordinador" }).click();
     await expect(page.getByTestId("transcription-status")).toContainText("esperant el teu ordinador");
+    await expect(page.getByTestId("worker-help")).toContainText("treballador.ps1");
   });
 });

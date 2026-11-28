@@ -268,6 +268,66 @@ class WorkerAPI:
     def fail(self, job_id: str, error: str) -> None:
         self._post(f"/jobs/{job_id}/fail", {"error": error[:300]})
 
+    # --- feines d'IA local (ADR 0017): mateix token, ruta /api/ai/worker ---
+    def _ai(self, path: str, body: dict | None = None) -> tuple[int, dict | None]:
+        base = self.base
+        self.base = base.replace("/api/transcription/worker", "/api/ai/worker")
+        try:
+            return self._post(path, body)
+        finally:
+            self.base = base
+
+    def claim_ai(self) -> dict | None:
+        status, body = self._ai("/claim")
+        return body if status == 200 and body else None
+
+    def ai_heartbeat(self, job_id: str) -> None:
+        self._ai(f"/jobs/{job_id}/heartbeat")
+
+    def ai_result(self, job_id: str, model: str, items: list[dict]) -> int:
+        return self._ai(f"/jobs/{job_id}/result", {"model": model, "items": items})[0]
+
+    def ai_fail(self, job_id: str, error: str) -> None:
+        self._ai(f"/jobs/{job_id}/fail", {"error": error[:300]})
+
+
+OLLAMA = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+DEFAULT_AI_MODEL = os.environ.get("DADA_OLLAMA_MODEL", "qwen3:4b-instruct")
+
+
+def ollama_ready(host: str = OLLAMA, opener=None) -> bool:
+    import urllib.request
+
+    try:
+        with (opener or urllib.request.urlopen)(f"{host}/api/tags", timeout=3) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def ollama_json(system: str, user: str, schema: dict, model: str, host: str = OLLAMA, opener=None) -> dict:
+    """Una crida a Ollama amb sortida JSON restringida a l'esquema i temperatura 0 (reproduïble)."""
+    import urllib.request
+
+    body = {"model": model, "stream": False, "format": schema, "options": {"temperature": 0},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    req = urllib.request.Request(f"{host}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with (opener or urllib.request.urlopen)(req, timeout=300) as r:
+        return json.loads(json.loads(r.read())["message"]["content"])
+
+
+def run_ai_job(api: WorkerAPI, job: dict, model: str, call=None) -> int:
+    """Fa tots els elements d'una feina d'IA i envia els resultats; un element que falla s'envia buit (el servidor el descarta)."""
+    call = call or (lambda system, user, schema: ollama_json(system, user, schema, model))
+    out = []
+    for item in job.get("items", []):
+        try:
+            out.append({"id": item["id"], "output": call(job["system"], item["user"], job["schema"])})
+        except Exception as exc:  # noqa: BLE001
+            print(f"  · element {item.get('id')}: {exc}", file=sys.stderr)
+            out.append({"id": item["id"], "output": None})
+    return api.ai_result(job["id"], model, out)
+
 
 def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> tuple[str, dict]:
     """Tot el procés local per a una font (fitxer o URL): retorna (WebVTT amb parlants, metadades)."""
@@ -310,6 +370,15 @@ def run_worker(api: WorkerAPI, args: argparse.Namespace, *, once: bool = False, 
     while True:
         job = api.claim()
         if job is None:
+            if not getattr(args, "sense_ia", True) and ollama_ready():
+                ai_job = api.claim_ai()
+                if ai_job is not None:
+                    print(f"Feina d'IA {ai_job['id'][:8]} ({ai_job['kind']}, {len(ai_job.get('items', []))} elements)", file=sys.stderr)
+                    try:
+                        print(f"  → enviada (HTTP {run_ai_job(api, ai_job, args.model_ia)})", file=sys.stderr)
+                    except Exception as exc:  # noqa: BLE001
+                        api.ai_fail(ai_job["id"], f"{type(exc).__name__}: {exc}")
+                    continue
             if once:
                 return done
             sleep(args.interval)
@@ -343,6 +412,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="fes les feines que encarrega la web (cal --servidor i la variable DADA_WORKER_TOKEN)")
     p.add_argument("--servidor", help="adreça de l'API de DADA, p. ex. https://dada-api-production-d32d48d7.up.railway.app")
     p.add_argument("--interval", type=float, default=15.0, help="segons entre consultes quan no hi ha feina")
+    p.add_argument("--sense-ia", action="store_true", help="no facis les feines d'IA local (matís de context i enfocament)")
+    p.add_argument("--model-ia", default=DEFAULT_AI_MODEL, help="model d'Ollama per a les feines d'IA (per defecte qwen3:4b-instruct; "
+                   "un cop entrenat, dada-context)")
     p.add_argument("--idioma", default="ca", help="ca (per defecte), es, auto o un codi de Whisper")
     p.add_argument("--model", help="model de faster-whisper (per defecte: AINA per al català, large-v3 per a la resta)")
     p.add_argument("--parlants", type=int, help="nombre exacte de parlants, si se sap (millora la diarització)")

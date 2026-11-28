@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 
 import { apiUrl } from "../../shared/api/base";
-import { api, type AxisValue, type Outlet, type OutletProposal, type SourceHealth, type SpectrumAxes } from "../../shared/api/client";
+import { api, type AutoClassification, type AutoClassificationList, type AxisValue, type Capabilities, type Outlet, type OutletProposal, type SourceHealth, type SpectrumAxes } from "../../shared/api/client";
+import { authHeaders } from "../../shared/api/base";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { signed } from "../../shared/format";
 import { ProposalPanel } from "./ProposalPanel";
 
@@ -48,12 +50,62 @@ function FeedStatus({ health }: { health?: SourceHealth }) {
   );
 }
 
+const SOURCE_NAMES: Record<string, string> = { audiencia: "audiència (CEO)", ia: "IA local (titulars)", wikidata: "Wikidata", lexic: "lèxic" };
+const fmt = (v: number | null | undefined) => (v == null ? "—" : v > 0 ? `+${v}` : String(v));
+
+/** Valor automàtic publicat sota el punt humà: és el que fan servir la cobertura i el Blindspot. */
+function AutoChip({ a }: { a?: AutoClassification }) {
+  if (!a || a.published_value == null) return null;
+  return (
+    <div className="mt-1 text-[10px] text-slate-500" title="Classificació automàtica publicada (és la que fa servir la cobertura)">
+      auto <b className="text-slate-700">{fmt(a.published_value)}</b>{a.status === "retingut" && <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800">avís</span>}
+    </div>
+  );
+}
+
+function AutoDetail({ items, canAccept, onAccept }: { items: (AutoClassification | undefined)[]; canAccept: boolean; onAccept: (axis: string) => void }) {
+  const present = items.filter((a): a is AutoClassification => !!a);
+  if (!present.length) return null;
+  return (
+    <div className="rounded-[12px] border border-sky-200 bg-sky-50/60 p-3 text-[13px]" data-testid="auto-classification">
+      <div className="mb-1 font-semibold">Classificació automàtica</div>
+      {present.map((a) => (
+        <div key={a.axis} className="mb-1">
+          <b>{a.axis === "esquerra_dreta" ? "Esquerra–dreta" : "Centralisme–sobiranisme"}:</b>{" "}
+          publicat {fmt(a.published_value)} · calculat {fmt(a.computed_value)} · confiança {a.confidence}
+          <span className="ml-1 text-xs text-slate-500">
+            ({Object.entries(a.sources).map(([k, s]) => `${SOURCE_NAMES[k] ?? k} ${fmt(s.value)}`).join(", ") || "cap font"})
+          </span>
+          {a.alert && <div className="text-xs text-amber-800">{a.alert}</div>}
+          {a.status === "retingut" && a.computed_value != null && canAccept && (
+            <button type="button" className="mt-1 rounded bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white" onClick={() => onAccept(a.axis)}>
+              Confirma {fmt(a.computed_value)}
+            </button>
+          )}
+        </div>
+      ))}
+      <p className="text-[11px] text-slate-500">Si no hi ha valor automàtic publicat, la cobertura fa servir el de la revisió humana.</p>
+    </div>
+  );
+}
+
 export function OutletsPage() {
   const outlets = useQuery({ queryKey: ["outlets"], queryFn: () => api<Outlet[]>("/api/outlets") });
   const axes = useQuery({ queryKey: ["axes"], queryFn: () => api<SpectrumAxes>("/api/spectrum/axes") });
   const sources = useQuery({ queryKey: ["sources-health"], queryFn: () => api<SourceHealth[]>("/api/sources/health") });
   const proposals = useQuery({ queryKey: ["outlet-proposals"], queryFn: () => api<OutletProposal[]>("/api/outlet-proposals"), staleTime: 10 * 60_000 });
   const proposalBySlug = new Map((proposals.data ?? []).map((p) => [p.slug, p]));
+  const auto = useQuery({ queryKey: ["outlet-classification"], queryFn: () => api<AutoClassificationList>("/api/outlet-classification") });
+  const autoBy = new Map((auto.data?.items ?? []).map((a) => [`${a.outlet_slug}|${a.axis}`, a]));
+  const caps = useQuery({ queryKey: ["capabilities"], queryFn: () => api<Capabilities>("/api/system/capabilities"), retry: false });
+  const qc = useQueryClient();
+  const accept = useMutation({
+    mutationFn: async ({ slug, axis }: { slug: string; axis: string }) => {
+      const res = await fetch(apiUrl(`/api/admin/outlet-classification/${slug}/${axis}/accept`), { method: "POST", headers: authHeaders() });
+      if (!res.ok) throw new Error(`No s'ha pogut confirmar (${res.status})`);
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["outlet-classification"] }),
+  });
   const healthBySlug = new Map((sources.data ?? []).map((h) => [h.outlet_slug, h]));
   const [open, setOpen] = useState<string | null>(null);
   const hasProvisional = (outlets.data ?? []).some((o) => o.status === "provisional");
@@ -65,7 +117,9 @@ export function OutletsPage() {
       <section className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-semibold">{hasProvisional ? "Classificació provisional i auditable" : "Classificació revisada i auditable"}</p>
         <p className="mt-1">
-          Els valors són avaluacions editorials revisables, no veritats. Cap mitjà ha estat classificat per una IA.
+          Els valors són avaluacions editorials revisables, no veritats. La cobertura i el Blindspot fan servir la <b>classificació
+          automàtica</b> quan dues fonts independents o més hi coincideixen (audiència del CEO, IA local sobre titulars, Wikidata i lèxic);
+          si no, el valor de la revisió humana (el punt de la taula). Un canvi d'un punt o més s'atura fins que algú el confirma.
           {hasProvisional
             ? <> Fins que cada valor tingui fonts verificables i un revisor, queda marcat com a <em>provisional</em>.</>
             : <> Cada valor ha estat revisat per una persona i cita la seva font; «revisat» no els converteix en fets: la propietat sense contrastar es marca «no verificat» i la fiabilitat factual encara no té cap valoració.</>}
@@ -105,8 +159,8 @@ export function OutletsPage() {
               <Fragment key={o.slug}>
                 <tr className="cursor-pointer border-t border-slate-200 hover:bg-slate-50" onClick={() => setOpen(open === o.slug ? null : o.slug)}>
                   <td className="p-3 font-medium">{o.name} <span className="text-xs uppercase text-slate-400">{o.language}</span></td>
-                  <td className="p-3"><AxisDot axis={o.spectrum.esquerra_dreta} /></td>
-                  <td className="p-3"><AxisDot axis={o.spectrum.nacional} /></td>
+                  <td className="p-3"><AxisDot axis={o.spectrum.esquerra_dreta} /><AutoChip a={autoBy.get(`${o.slug}|esquerra_dreta`)} /></td>
+                  <td className="p-3"><AxisDot axis={o.spectrum.nacional} /><AutoChip a={autoBy.get(`${o.slug}|nacional`)} /></td>
                   <td className="p-3 text-slate-600">
                     {o.ownership.grup ?? "—"}
                     {o.ownership.grup && !o.ownership.verificat && <span className="ml-1 text-xs text-slate-400">(no verificat)</span>}
@@ -129,6 +183,8 @@ export function OutletsPage() {
                       <p><strong>Esquerra–dreta:</strong> {o.spectrum.esquerra_dreta?.justificacio ?? "—"}</p>
                       <p><strong>Centralisme–sobiranisme:</strong> {o.spectrum.nacional?.justificacio ?? "—"}</p>
                       <p><strong>Fiabilitat:</strong> {o.spectrum.fiabilitat ? o.spectrum.fiabilitat.justificacio : "No avaluada (cal una font externa verificable)."}</p>
+                      <AutoDetail items={[autoBy.get(`${o.slug}|esquerra_dreta`), autoBy.get(`${o.slug}|nacional`)]}
+                        canAccept={!!caps.data?.admin || caps.data?.deployment === "local"} onAccept={(axis) => accept.mutate({ slug: o.slug, axis })} />
                       {proposalBySlug.get(o.slug) && <ProposalPanel p={proposalBySlug.get(o.slug)!} />}
                       <p className="text-xs text-slate-500">
                         {o.article_count} titulars · revisor: {o.reviewer ?? "cap"}

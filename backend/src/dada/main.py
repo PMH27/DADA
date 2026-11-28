@@ -3,11 +3,11 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlmodel import Session
+from sqlmodel import Session, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from dada import __version__
@@ -21,7 +21,9 @@ from dada.core.db import checkpoint_wal, get_engine
 from dada.core.event_bus import event_bus
 from dada.core.logging import setup_logging
 from dada.core.scheduler import make_scheduler
+from dada.domain.models import OutletAutoClassification
 from dada.modules.press.analysis import process_articles
+from dada.modules.press.auto_classification import weekly as weekly_classification
 from dada.modules.press.ingestion import get_source, ingest_all
 from dada.modules.validator.transcription_api import UPLOAD_PATH
 
@@ -44,6 +46,15 @@ def _scheduled_retention() -> None:
         log.exception("No s'ha pogut fer la còpia de seguretat diària")
 
 
+def _scheduled_outlet_classification() -> None:
+    """Setmanal (ADR 0016): audiència del CEO (mensual), feines d'enfocament per a la IA local i recàlcul amb avisos."""
+    try:
+        with Session(get_engine()) as session:
+            weekly_classification(session)
+    except Exception:
+        log.exception("No s'ha pogut recalcular la classificació automàtica de mitjans")
+
+
 def _process_after_ingest(_topic: str, _payload: object) -> None:
     with Session(get_engine()) as session:
         process_articles(session)
@@ -59,6 +70,16 @@ async def lifespan(_app: FastAPI):
     scheduler = make_scheduler()
     # Retenció RGPD diària + còpia de seguretat (totes dues modalitats); la ingesta RSS periòdica només en live
     scheduler.add_job(_scheduled_retention, "cron", hour=3, minute=30, id="retention", replace_existing=True)
+    with Session(get_engine()) as session:
+        first_time = session.exec(select(OutletAutoClassification).limit(1)).first() is None
+    scheduler.add_job(
+        _scheduled_outlet_classification, "cron", day_of_week="mon", hour=4, minute=15, id="outlet-classification",
+        max_instances=1, coalesce=True, replace_existing=True,
+        # la primera vegada no s'espera al dilluns (en live, al cap de 2 min per no frenar l'arrencada)
+        **({"next_run_time": datetime.now(UTC) + timedelta(seconds=120)} if first_time and not settings.is_demo else {}),
+    )
+    if first_time and settings.is_demo:  # demo: càlcul local i ràpid (fixtures), perquè les pantalles el tinguin de seguida
+        _scheduled_outlet_classification()
     if not settings.is_demo:
         scheduler.add_job(
             _scheduled_ingest, "interval", minutes=settings.ingest_interval_minutes,

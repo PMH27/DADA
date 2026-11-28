@@ -42,7 +42,7 @@ def test_overview_exposes_methodology_retention_and_oversight(client):
 def test_retention_defaults_to_a_dry_run_that_changes_nothing(client):
     r = client.post("/api/compliance/retention/run").json()
     assert r["dry_run"] is True and r["deleted"] == {"articles": 0, "segments": 0, "claims": 0, "validation_runs": 0, "ai_decisions": 0,
-                                                "transcription_texts": 0, "transcription_jobs": 0}
+                                                "transcription_texts": 0, "transcription_jobs": 0, "ai_job_texts": 0, "ai_jobs": 0}
 
 
 def test_retention_purges_only_what_is_old(settings_env):

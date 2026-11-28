@@ -1,0 +1,13 @@
+{
+ "_nota": "INSTANTÀNIA REAL calculada el 2026-11-29 a partir de les microdades del Baròmetre d'Opinió Política del CEO (presencial, onades 2024–2026, 16.000 respostes, ponderades). Mitjana de la ideologia (0 esquerra – 10 dreta) i de l'eix Espanya–Catalunya (0–10, més alt = més catalanista) de qui s'informa de política amb cada mitjà. En mode live es recalcula des de les dades obertes.",
+ "computed_at": "2026-11-29",
+ "years": [2024, 2025, 2026],
+ "baseline": {"ideol": 4.347, "esp_cat": 5.669, "respostes": 16000},
+ "outlets": {"ara": {"n": 183, "ideol": 3.444, "esp_cat": 7.545}, "el-pais": {"n": 187, "ideol": 4.081, "esp_cat": 5.202},
+  "la-vanguardia": {"n": 618, "ideol": 4.518, "esp_cat": 6.027}, "el-periodico": {"n": 277, "ideol": 4.008, "esp_cat": 5.461},
+  "eldiario": {"n": 87, "ideol": 2.949, "esp_cat": 6.012}, "el-punt-avui": {"n": 75, "ideol": 4.157, "esp_cat": 7.469},
+  "vilaweb": {"n": 75, "ideol": 3.841, "esp_cat": 7.909}, "el-nacional": {"n": 65, "ideol": 4.082, "esp_cat": 7.621},
+  "el-mundo": {"n": 50, "ideol": 4.979, "esp_cat": 4.659}, "publico": {"n": 25, "ideol": 2.556, "esp_cat": 5.68},
+  "abc": {"n": 21, "ideol": 4.812, "esp_cat": 5.533}, "la-razon": {"n": 7, "ideol": 5.333, "esp_cat": 4.167},
+  "3cat": {"n": 1775, "ideol": 4.086, "esp_cat": 6.64}, "rtve": {"n": 560, "ideol": 4.331, "esp_cat": 5.111}}
+}

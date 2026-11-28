@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, event, update
 from sqlmodel import Session, col, select
 
+from dada.ai import local_jobs
 from dada.ai.audit import AuditedProvider
 from dada.ai.base import AIProvider
 from dada.ai.factory import select_provider
@@ -123,6 +124,8 @@ class ClaimOut(BaseModel):
     watch_url: str | None
     speaker: SpeakerOut | None
     speaker_label: str | None = None
+    # Matís de context de la IA local (assistit per IA; només rebaixa «Verdader» → «Falta context»)
+    context_ai: dict | None = None
     verdict: VerdictOut | None
     crossref: list[CrossrefOut]
 
@@ -304,6 +307,15 @@ def _choose_provider(settings: Settings) -> tuple[AIProvider, str | None]:
     return sel.provider, sel.warning
 
 
+def _context(units: list[_Unit], idx: int, before: int = 450, after: int = 300, own: int = 700) -> str:
+    """Tros de conversa al voltant d'una afirmació: el final del tros anterior, el seu i el principi del següent."""
+    def txt(u: _Unit) -> str:
+        return f"{u.speaker_label}: {u.text}" if u.speaker_label else u.text
+    prev = txt(units[idx - 1])[-before:] if idx > 0 else ""
+    nxt = txt(units[idx + 1])[:after] if idx + 1 < len(units) else ""
+    return "\n".join(t for t in (prev, txt(units[idx])[:own], nxt) if t.strip())
+
+
 def suggest_actor(label: str, actors: list[Actor]) -> Actor | None:
     """Actor de l'Hemeroteca que correspon a l'etiqueta d'un parlant («Pedro Sánchez», «SÁNCHEZ»), si n'hi ha un de sol."""
     lab = normalize(label)
@@ -392,8 +404,9 @@ def _run_pipeline(
     counts: dict[str, int] = {"opinion": 0, "factual": 0, "unknown": 0}
     llm_used = False  # un LLM ha classificat frases (també les descartades): l'informe ho ha de dir
     language: str | None = None
+    contexts: dict[int, dict] = {}  # afirmació → context per a la IA local (només en memòria i a la feina, ≤ 24 h)
     try:
-        for unit in units:
+        for idx, unit in enumerate(units):
             if not unit.text.strip():
                 continue
             rep = verify_text(
@@ -420,6 +433,8 @@ def _run_pipeline(
                 cands = xref.crossref_claim(session, audited, actor, strip_attribution(cr.text, actor.name)) if actor else []
                 at = unit.segment.start_at(cr.text) if unit.segment else unit.start_s
                 kept[cr.claim_id] = _Kept(cr, at, actor, how, cands, unit.speaker_label)
+                contexts[cr.claim_id] = {"claim_id": cr.claim_id, "claim": cr.text, "context": _context(units, idx),
+                                         "engine_label": cr.verdict.label if cr.verdict else None}
             _scrub(session, tracker, set(kept))  # el cos d'aquest tros ja no és a la BD
         counts["claims_total"] = sum(counts.get(k, 0) for k in ("opinion", "factual", "unknown"))
         counts["check_worthy"] = len(kept)
@@ -460,6 +475,8 @@ def _run_pipeline(
             )
         session.commit()
         run_id = run.id
+        if local_jobs.enabled(settings) and kept:
+            local_jobs.enqueue_claim_context(session, run_id, [contexts[cid] for cid in kept if cid in contexts])
     except BaseException:
         session.rollback()
         _scrub(session, tracker, set(), drop_all=True)
@@ -633,7 +650,7 @@ def build_report(
                 indicator_id=((verdict.details or {}).get("indicator") if verdict else None), start_s=ref.start_s,
                 timestamp=format_timestamp(ref.start_s), watch_url=watch_url(run.video_id, ref.start_s) if run.video_id else None,
                 speaker=SpeakerOut(slug=actor.slug, name=actor.name, how=ref.speaker_how or "atribuida") if actor else None,
-                speaker_label=ref.speaker_label,
+                speaker_label=ref.speaker_label, context_ai=ref.context_ai,
                 verdict=_verdict_out(verdict, ref.ai_assisted) if verdict else None,
                 crossref=[d for c in (ref.crossref or []) if (d := xref.describe_candidate(session, c))],
             )

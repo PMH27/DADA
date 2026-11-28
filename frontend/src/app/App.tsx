@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 
+import { LabelReviewPage } from "../features/ailab/LabelReviewPage";
 import { CapturePage } from "../features/capture/CapturePage";
 import { ClaimDetailPage } from "../features/factcheck/ClaimDetailPage";
 import { VerifierPage } from "../features/factcheck/VerifierPage";
@@ -35,6 +36,7 @@ export function App() {
         <Route path="hemeroteca" element={<TrackRecordPage />} />
         <Route path="hemeroteca/:slug" element={<ActorPage />} />
         <Route path="transparencia" element={<TransparencyPage />} />
+        <Route path="ia-local" element={<LabelReviewPage />} />
         <Route path="validador" element={<ValidatorPage />} />
         <Route path="debat-tv" element={<Placeholder title="Debat TV · Segona pantalla" note="Targetes de verificació en temps real." phase="Fase 3" />} />
         <Route path="*" element={<Placeholder title="No trobat" note="Aquesta pàgina no existeix." phase="" />} />

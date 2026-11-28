@@ -102,6 +102,8 @@ class Settings(BaseSettings):
     # C: enllaços (YouTube…) → l'ordinador de la persona, que es connecta amb aquest token (≥ 24 caràcters, diferent de l'admin)
     worker_token: SecretStr | None = None
     worker_lease_s: int = 30 * 60  # si el treballador no torna res en aquest temps, la feina torna a la cua
+    # IA local (ADR 0017): «auto» = encua feines per al model de l'ordinador quan hi ha WORKER_TOKEN; «off» = mai
+    local_ai: Literal["auto", "off"] = "auto"
     transcription_result_hours: int = 24  # després, el text de la transcripció s'esborra (RGPD, drets d'autor)
 
     @field_validator("cors_origins", "allowed_hosts", mode="before")

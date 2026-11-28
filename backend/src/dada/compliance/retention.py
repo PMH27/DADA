@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete
 from sqlmodel import Session, col, func, select
 
+from dada.ai.local_jobs import purge as local_ai_purge
 from dada.core.config import Settings, get_settings
 from dada.domain.models import (
     AIDecisionLog,
@@ -65,10 +66,12 @@ def run_retention(
         },
     }
     report["deleted"].update(transcription_purge(session, s, now=now, dry_run=True))
+    report["deleted"].update(local_ai_purge(session, now=now, dry_run=True))
     if dry_run:
         return report
 
     transcription_purge(session, s, now=now)  # text de les transcripcions automàtiques (24 h) i feines velles (7 dies)
+    local_ai_purge(session, now=now)  # text de tercers de les feines d'IA local (24 h) i feines velles (7 dies)
     art_ids = select(Article.id).where(old_articles)
     session.exec(delete(ArticleFraming).where(col(ArticleFraming.article_id).in_(art_ids)))
     session.exec(delete(Article).where(old_articles))

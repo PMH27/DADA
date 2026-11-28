@@ -25,11 +25,16 @@ description: Requisits de compliment RGPD i AI Act (art. 50) de DADA i com mante
 - Cada sortida d'IA es registra a `ai_decision_log` (proveïdor, model, versió del prompt, entrada, sortida, data),
   exportable a CSV/JSON (`compliance/api.py`).
 - **Supervisió humana:** contradiccions de l'Hemeroteca → sempre «possible contradicció — pendent de revisió humana».
-- **Cap classificació automàtica de mitjans** (sí una *proposta* per regles amb proves, ADR 0014: `modules/press/proposals.py`,
+- **Classificació de mitjans (ADR 0016, 2026-11-29):** el producte fa servir la classificació **automàtica** quan ≥ 2 fonts coincideixen
+  (audiència CEO, IA local sobre titulars, Wikidata, lèxic); canvis ≥ 1 punt es retenen fins a confirmació humana; etiqueta «classificació
+  automàtica» i fonts visibles. El YAML humà és referència i reserva. Abans (ADR 0014):
+- **Proposta per regles** amb proves (`modules/press/proposals.py`,
   sempre «proposta automàtica — pendent de revisió humana», mai escrita al YAML ni a l'estat). Valors justificats (`justificacio`, `fonts[]`), estat `provisional` →
   `revisat` només amb `revisat_el` + `revisor` humans; canvis a `outlet_classification_history`
   (`docs/methodology-spectrum.md`, ADR 0005). Una IA mai no marca un mitjà com a `revisat`.
 - Proveïdors remots (`openai_compatible`, `anthropic`) són opt-in i la pàgina Transparència n'avisa.
+- **IA local (ADR 0017):** feines a l'ordinador (Ollama); només rebaixa «Verdader» → «Falta context» amb cita literal; registre
+  d'IA amb `provider=ollama-local` i entrada redactada; context ≤ 24 h.
 - Nou proveïdor, font o funcionalitat → revisa `docs/ai-act/registre-de-riscos.md` i `docs/ai-act/model-card.md`.
 
 ## Comprovació
