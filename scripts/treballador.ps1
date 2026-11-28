@@ -1,4 +1,4 @@
-# Connecta el teu ordinador a DADA perquè transcrigui els enllaços que enganxes a la web (Validador → Vídeo).
+﻿# Connecta el teu ordinador a DADA perquè transcrigui els enllaços que enganxes a la web (Validador → Vídeo).
 # Deixa aquesta finestra oberta: cada 15 s pregunta si hi ha feina. Ctrl+C per aturar-lo.
 # Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Servidor https://...]
 param([string]$Servidor = "https://dada-api-production-d32d48d7.up.railway.app")
