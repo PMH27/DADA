@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import type { Capabilities, TranscriptionJob } from "../../shared/api/client";
+import { api, type Capabilities, type TranscriptionJob } from "../../shared/api/client";
 import { formatRelative } from "../../shared/format";
 import { getTranscriptionJob, requestUrlTranscription, uploadForTranscription } from "./validatorApi";
 
@@ -34,6 +34,14 @@ export function AutoTranscribe({
     refetchInterval: (q) => (q.state.data && ["done", "failed"].includes(q.state.data.status) ? false : 4000),
   });
   const data: TranscriptionJob | undefined = job.data;
+  const waiting = data?.status === "queued" && data.backend === "worker";
+  // Mentre una feina espera l'ordinador, es torna a mirar si s'ha connectat (mateixa clau que la pàgina: una sola petició)
+  const live = useQuery({
+    queryKey: ["capabilities"], queryFn: () => api<Capabilities>("/api/system/capabilities"),
+    enabled: waiting, refetchInterval: waiting ? 10_000 : false,
+  });
+  const seenAt = (live.data?.transcription ?? caps)?.worker_seen_at ?? null;
+  const online = !!seenAt && Date.now() - new Date(seenAt).getTime() < 90_000;
 
   useEffect(() => {
     if (data?.status === "done" && data.transcript && delivered !== data.id) {
@@ -93,12 +101,23 @@ export function AutoTranscribe({
       <p className="mt-2 text-xs text-slate-500">
         {caps.file && <>Els fitxers es transcriuen al servidor amb Speechmatics (regió UE), amb parlants; DADA no desa l'àudio. </>}
         {caps.url && <>Els enllaços (YouTube…) els transcriu el teu ordinador, perquè YouTube bloqueja els servidors{" "}
-          ({caps.worker_seen_at ? <>connectat {formatRelative(caps.worker_seen_at)}</> : "ara no està connectat: engega «scripts/transcriu.py --treballador»"}).</>}
+          ({seenAt ? <>{online ? "connectat" : "vist per última vegada"} {formatRelative(seenAt)}</> : "ara no està connectat"}).</>}
       </p>
       {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+      {waiting && !online && (
+        <div className="mt-2 rounded-[10px] bg-white p-3 text-xs text-slate-700" data-testid="worker-help">
+          <p className="font-semibold">El teu ordinador no està connectat: la feina espera a la cua (no es perd).</p>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+            <li>Un sol cop: <code>scripts\treballador-instal.ps1</code> (Python 3.14, Deno i els paquets de transcripció).</li>
+            <li>Cada vegada: <code>scripts\treballador.ps1</code> i enganxa-hi el <code>WORKER_TOKEN</code> de Railway.</li>
+            <li>Deixa la finestra oberta: quan es connecti, aquí veuràs «connectat» i la transcripció apareixerà sola.</li>
+          </ol>
+          <p className="mt-1 text-slate-500">Guia completa: <code>docs/transcripcio-local.md</code>. Mentrestant, també pots pujar un fitxer d'àudio o enganxar la transcripció de YouTube.</p>
+        </div>
+      )}
       {data && (
         <p className="mt-2 text-xs" role="status" data-testid="transcription-status">
-          {data.status === "queued" && "A la cua: esperant el teu ordinador…"}
+          {data.status === "queued" && (online ? "A la cua: el teu ordinador la recollirà d'aquí a uns segons…" : "A la cua: esperant el teu ordinador…")}
           {data.status === "running" && (data.backend === "worker" ? "El teu ordinador hi està treballant…" : "Transcrivint…")}
           {data.status === "failed" && <span className="text-red-700">No s'ha pogut transcriure: {data.error}</span>}
           {data.status === "done" && (

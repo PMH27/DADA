@@ -14,6 +14,15 @@ fitxer o URL ──yt-dlp──▶ àudio ──faster-whisper (AINA, català)�
 > validador). Els paquets pesants **no s'han instal·lat** a DADA (regla d'or 6): la primera execució real la fas tu, al teu ordinador,
 > després de revisar-los amb `guardian` i confirmar-ho.
 
+## 0. Camí ràpid (Windows)
+1. Instal·la **Python 3.14** ([python.org](https://www.python.org/downloads/), marca «Add python.exe to PATH») i **Deno**
+   (`winget install --id DenoLand.Deno -e`: YouTube exigeix un motor de JavaScript a yt-dlp des de la versió 2025.11).
+2. A la carpeta del repositori: `powershell -ExecutionPolicy Bypass -File scripts\treballador-instal.ps1` (un sol cop; et mostra
+   les versions exactes i et demana confirmació abans d'instal·lar res).
+3. Cada vegada que vulguis que l'ordinador faci feina: `powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1`.
+   Et demana el `WORKER_TOKEN` (Railway → `dada-api` → Variables) i el token de Hugging Face (opcional: sense, no separa parlants).
+4. A la web, Validador → Vídeo → «Transcriu l'enllaç amb el meu ordinador». Quan l'ordinador estigui connectat, ho veuràs al quadre.
+
 ## 1. Instal·lació (una sola vegada, en un venv a part)
 
 No ho instal·lis al venv del backend: són ~3 GB (PyTorch) i el servidor no els necessita.
