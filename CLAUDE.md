@@ -122,6 +122,7 @@ Cada bloc acaba amb tests en verd i un commit.
 - **Connectors:** endpoints verificats amb peticions reals el 2026-11-26 (`docs/adr/0006`). Idescat indicadors (503) i votacions del Congrés (només imatges) NO
   s'han pogut usar: l'importador de vots té fixtures + adaptador JSON genèric. **2026-11-28:** sèries de l'INE congelades substituïdes (`EPA423474`, `IPC290750`);
   l'atur de Catalunya ve de l'INE (`EPA452504`) i ja és `live`; el gateway refusa sèries congelades (`check_fresh`) → «No verificable».
+  Indicadors nous (2026-11-28): PIB (`CNTR6654`), preu d'habitatge Espanya/Catalunya (`IPV1376`/`IPV1379`), IPC de Catalunya (`IPC294107`).
 - **Hemeroteca:** FTS5 per cerca i per trobar candidats; detecció heurística (falsos positius esperats) → sempre `pendent_revisio`; revisió humana per API/UI.
 - **Retenció:** tasca diària a les 03:30 UTC; una migració que reconstrueixi `statement` ha de recrear els triggers FTS5.
 - **E2E:** `npm run e2e` (a `frontend/`) neteja `data/e2e.db`, arrenca backend+frontend i recorre totes les pantalles; falla si hi ha errors JS/consola o HTTP >= 400.

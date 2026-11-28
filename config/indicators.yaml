@@ -25,6 +25,17 @@ indicators:
     frequency: monthly
     human_url: https://www.ine.es/consul/serie.do?s=IPC290750&c=2
 
+  - id: ipc_catalunya
+    name: IPC, variació anual de l'índex general (Catalunya)
+    metric: ipc
+    territory: Catalunya
+    source: ine
+    series_id: IPC294107  # taula 76136 (CCAA, base 2025); verificat el 2026-11-28: 2026-10 = 4,8 %
+    unit: "%"
+    kind: rate
+    frequency: monthly
+    human_url: https://www.ine.es/consul/serie.do?s=IPC294107&c=2
+
   - id: poblacio_espanya
     name: Població resident (Estadística Continua de Població), total nacional
     metric: poblacio
@@ -82,3 +93,41 @@ indicators:
     frequency: quarterly
     human_url: https://www.ine.es/consul/serie.do?s=EPA452504&c=2
     note: L'API d'indicadors d'Idescat retornava 503; la mateixa EPA es llegeix de l'INE (mostra de Catalunya).
+
+  # --- Afegits el 2026-11-28 (temes freqüents als debats; sèries verificades amb peticions reals a l'API Tempus) ---
+  - id: pib_espanya
+    name: PIB, variació anual en volum (dades corregides d'estacionalitat i calendari), Espanya
+    metric: pib
+    territory: Espanya
+    source: ine
+    series_id: CNTR6654  # taula 67822 (CNTR); 2026T3 = 2,66 %
+    unit: "%"
+    kind: rate
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=CNTR6654&c=2
+    note: Creixement interanual del PIB real. Una xifra de PIB en euros (nivell) no és comparable amb aquesta sèrie.
+
+  - id: habitatge_espanya
+    name: Índex de preus d'habitatge (IPV), variació anual, general, Espanya
+    metric: habitatge
+    territory: Espanya
+    source: ine
+    series_id: IPV1376  # taula 80270; 2026T2 = 12,2 %
+    unit: "%"
+    kind: rate
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=IPV1376&c=2
+    note: Preu de compravenda (habitatge nou i de segona mà). No mesura el lloguer.
+
+  - id: habitatge_catalunya
+    name: Índex de preus d'habitatge (IPV), variació anual, general, Catalunya
+    metric: habitatge
+    territory: Catalunya
+    source: ine
+    series_id: IPV1379  # taula 80270; 2026T2 = 10,1 %
+    unit: "%"
+    kind: rate
+    frequency: quarterly
+    human_url: https://www.ine.es/consul/serie.do?s=IPV1379&c=2
+    note: Preu de compravenda (habitatge nou i de segona mà). No mesura el lloguer.
+

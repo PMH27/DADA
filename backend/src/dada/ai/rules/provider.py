@@ -66,6 +66,14 @@ _COMPARATORS = (
 )
 
 
+# «creix UN 2,3 %», «puja UNA mitjana de…»: la xifra ÉS la variació (no diu que la taxa pugi o baixi respecte a l'anterior).
+# «ha baixat AL 4,1 %» sí que parla de la tendència de la taxa i es continua comprovant.
+_MAGNITUDE_RE = re.compile(
+    r"\b(?:puj\w*|augment\w*|creix\w*|crescut|crece\w*|crecido|creci[oó]|sube\w*|subido|subi[oó]|aument\w*|baix\w*|cau|caigut|cae|caido|"
+    r"disminu\w*|redu\w*|baj\w*)\s+(?:un|una)\s+(?:\w+\s+)?\d"
+)
+
+
 def _starts(word: str, stems: tuple[str, ...]) -> bool:
     return any(word.startswith(s) for s in stems)
 
@@ -223,6 +231,8 @@ class RulesProvider(AIProvider):
             if re.search(pat, norm):
                 slots.comparator = name
                 break
+        if slots.comparator in ("up", "down") and _MAGNITUDE_RE.search(norm):
+            slots.comparator = None  # la xifra és la mateixa variació: es compara el valor, no la tendència
         return slots
 
     # ------------------------------------------------------------------ framing

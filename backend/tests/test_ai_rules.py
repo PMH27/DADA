@@ -124,3 +124,14 @@ def test_uncatalogued_metric_wins_over_a_later_one():
     assert p.extract_slots("El precio de la vivienda ha subido un 12 % en un año.").metric == "habitatge"
     assert p.extract_slots("Hay 7 millones de inmigrantes en España.").metric == "immigracio"
     assert p.extract_slots("Las pensiones han subido un 2,8 %.").metric == "pensions"
+
+
+def test_change_magnitude_is_a_value_not_a_trend():
+    """«creix UN 2,3 %» és la variació (valor); «ha baixat AL 4,1 %» és tendència + valor."""
+    from dada.ai.rules.provider import RulesProvider
+
+    p = RulesProvider()
+    assert p.extract_slots("La economía crece un 2,3 % en el tercer trimestre.").comparator is None
+    assert p.extract_slots("El preu de l'habitatge puja un 10 % a Catalunya.").comparator is None
+    assert p.extract_slots("La inflación ha bajado al 4,1 %.").comparator == "down"
+    assert p.extract_slots("L'atur ha pujat fins al 11 %.").comparator == "up"

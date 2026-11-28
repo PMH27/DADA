@@ -66,7 +66,7 @@ def test_claim_classification_bilingual(text, kind, check_worthy):
 @pytest.mark.parametrize(("text", "expected"), [
     ("Según el INE, el paro en España fue del 10,9% en el tercer trimestre de 2026",
      dict(metric="atur", territory="Espanya", period="2026T3", value=10.9, unit="%")),
-    ("El IPC subió un 2,4% en España en 2026", dict(metric="ipc", territory="Espanya", period="2026", value=2.4, comparator="up")),
+    ("El IPC subió un 2,4% en España en 2026", dict(metric="ipc", territory="Espanya", period="2026", value=2.4, comparator=None)),  # «subió UN 2,4 %» és la variació, no una tendència
     ("La població de Catalunya supera els 8 milions d'habitants", dict(metric="poblacio", territory="Catalunya", value=8.0, unit="milions", comparator="more_than")),
     ("El deute públic d'Espanya és del 101,2% del PIB", dict(metric="deute_public", value=101.2)),   # el PIB és el denominador
     ("Hi ha 1.200 milions d'euros en inversions", dict(value=1200.0, unit="milions")),
@@ -113,8 +113,10 @@ def test_matcher_picks_by_metric_and_territory():
     assert m.indicator.id == "atur_catalunya" and not m.assumed_territory
     m = match_indicator(Slots(metric="atur"), cat)                                # diversos territoris: ambigu
     assert m.indicator.id == "atur_espanya" and m.assumed_territory and "UE-27" in m.reason
-    m = match_indicator(Slots(metric="ipc"), cat)                                 # només una sèrie: no és ambigu
-    assert m.indicator.id == "ipc_espanya" and not m.assumed_territory
+    m = match_indicator(Slots(metric="deute_public"), cat)                        # només una sèrie: no és ambigu
+    assert m.indicator.id == "deute_public_espanya" and not m.assumed_territory
+    m = match_indicator(Slots(metric="ipc"), cat)                                 # Espanya per defecte (Catalunya també hi és)
+    assert m.indicator.id == "ipc_espanya" and m.assumed_territory
 
 
 def test_matcher_explains_why_nothing_matches():
@@ -136,3 +138,23 @@ def test_uncatalogued_metric_is_unverifiable_not_misleading(settings_env):
         report = verify_text(s, "La renta real de los hogares ha subido un 10 % por encima de la inflación en ocho años.")
     verdicts = [c.verdict.label for c in report.claims if c.verdict]
     assert verdicts == ["No verificable"]
+
+
+def test_new_indicators_pib_housing_and_catalan_cpi(settings_env):
+    """Indicadors afegits el 2026-11-28 (en demo, amb dades simulades): PIB, preu de l'habitatge i IPC de Catalunya."""
+    from sqlmodel import Session
+
+    from dada.core.db import get_engine, run_migrations
+    from dada.pipeline.service import verify_text
+
+    run_migrations()
+    cases = {
+        "La economía española crece un 2,3 % en el tercer trimestre de 2026.": ("pib_espanya", "Verdader"),
+        "El precio de la vivienda en Cataluña sube un 9,4 % en el segundo trimestre de 2026.": ("habitatge_catalunya", "Verdader"),
+        "La inflación en Cataluña fue del 4,4 % en octubre de 2026.": ("ipc_catalunya", "Verdader"),
+        "El precio de la vivienda ha subido un 20 % en el segundo trimestre de 2026.": ("habitatge_espanya", "Enganyós"),
+    }
+    with Session(get_engine()) as s:
+        for text, (indicator, label) in cases.items():
+            claims = [c for c in verify_text(s, text).claims if c.verdict]
+            assert claims and claims[0].indicator_id == indicator and claims[0].verdict.label == label, (text, claims[0])

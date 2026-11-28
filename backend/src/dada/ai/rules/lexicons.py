@@ -69,7 +69,9 @@ FACTUAL_KEYWORDS: tuple[str, ...] = (
 METRIC_KEYWORDS: dict[str, tuple[str, ...]] = {
     "atur": ("atur", "paro", "desocupacio", "desempleo", "aturats", "parados", "desocupats"),
     "ipc": ("ipc", "inflacio", "inflacion", "preus de consum", "precios de consumo"),
-    "pib": ("pib", "producte interior brut", "producto interior bruto"),
+    "pib": ("pib", "producte interior brut", "producto interior bruto", "creixement economic", "crecimiento economico",
+            "creixement de l economia", "crecimiento de la economia", "economia creix", "economia crece", "economia ha crescut",
+            "economia ha crecido", "economia espanyola creix", "economia espanola crece"),
     "deute_public": ("deute public", "deuda publica", "deute", "deuda"),
     "poblacio": ("poblacio", "poblacion", "habitants", "habitantes", "empadronats"),
     "afiliacio": ("afiliats", "afiliados", "seguretat social", "seguridad social", "cotitzants"),
