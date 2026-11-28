@@ -93,13 +93,21 @@ def checks_value_ok(checks: list[Check]) -> bool:
     return all(c.passed for c in checks if c.name == "valor")
 
 
+EURO_UNITS = {"€", "euros"}
+
+
 def _to_indicator_units(value: float, claim_unit: str | None, ind: IndicatorDef) -> tuple[float | None, str | None]:
     """Converteix la xifra de l'afirmació a les unitats de la sèrie; (None, motiu) si no són compatibles."""
     if ind.kind == "rate":
         if claim_unit in (None, "%"):
             return value, None
         return None, f"l'afirmació usa «{claim_unit}» però l'indicador és una taxa en {ind.unit}"
-    # level (persones)
+    # level (persones o euros). Una xifra en euros només es compara amb una sèrie en euros (i a l'inrevés no cal: la
+    # unitat de la sèrie ja diu què mesura); abans, qualsevol xifra en euros es rebutjava encara que la sèrie fos en euros.
+    if claim_unit == "euros":
+        if ind.unit in EURO_UNITS:
+            return value, None
+        return None, f"l'afirmació usa «euros» però l'indicador és en {ind.unit}"
     factors = {None: 1.0, "milions": 1e6, "milers": 1e3}
     if claim_unit in factors:
         return value * factors[claim_unit], None

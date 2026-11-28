@@ -4,9 +4,10 @@ Primer test amb declaracions reals de polítics (campanya de les eleccions gener
 **detecta** les afirmacions verificables, **tria la sèrie oficial correcta** i dona un **veredicte raonable**, i comparar-ho
 amb verificadors independents (Newtral, Maldita, Verificat, Politicheck).
 
-> Abast actual de DADA: atur (EPA) d'Espanya, IPC d'Espanya, població d'Espanya i de Catalunya, deute públic d'Espanya (% del PIB),
-> atur de la UE-27 i lleis (BOE/DOGC). Una xifra d'un altre tema (renda real, PIB, immigració, habitatge…) ha de sortir com a
-> **«No verificable»**: no és un error, és honestedat. Anota-ho igualment al feedback (indica quins indicadors falten).
+> Abast actual de DADA (28-11-2026): atur (Espanya, Catalunya, UE-27), IPC (Espanya, Catalunya), PIB, preu de l'habitatge (IPV), lloguer (IPC),
+> renda neta per persona i per llar, població total, població estrangera i nascuda a l'estranger, ocupats (EPA), deute públic i lleis
+> (BOE/DOGC). Encara surten com a **«No verificable»**: renda *real* / poder adquisitiu, pensions, afiliació, salaris i dèficit. No és un
+> error, és honestedat: anota-ho al feedback.
 
 ## Dades oficials de referència (per jutjar els veredictes)
 

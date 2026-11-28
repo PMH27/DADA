@@ -29,7 +29,7 @@ def parse_ine(payload: dict, ind: IndicatorDef) -> list[DataPoint]:
             continue
         # «Fecha» és mitjanit local del primer dia del període; en UTC cauria al dia anterior
         d = datetime.fromtimestamp(fecha / 1000, _MADRID)
-        points.append(DataPoint(period=period_label(d.year, d.month, ind.frequency), value=float(value)))
+        points.append(DataPoint(period=period_label(d.year, d.month, ind.frequency), value=float(value) * ind.scale))
     return points
 
 

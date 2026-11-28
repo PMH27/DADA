@@ -78,6 +78,31 @@ def test_ine_parse_and_request(live):
 
 
 @respx.mock
+def test_ine_scale_converts_thousands_to_persons(live):
+    """L'EPA publica els ocupats en milers: `scale: 1000` els passa a persones (la unitat de l'indicador)."""
+    payload = {"Nombre": "Ocupados", "Data": [{"Fecha": 1688162400000, "Anyo": 2023, "FK_Periodo": 21, "Valor": 22852.6}]}
+    respx.get("https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA387796").mock(
+        return_value=httpx.Response(200, content=json.dumps(payload).encode())
+    )
+    occ = ind("ocupacio_espanya")
+    assert occ.scale == 1000 and occ.unit == "persones"
+    assert [(p.period, p.value) for p in IneConnector(live).fetch_series(occ).points] == [("2023T3", 22_852_600.0)]
+
+
+def test_new_indicators_2026_11_28_second_batch():
+    expected = {
+        "renda_espanya": "ECV3943", "renda_catalunya": "ECV3907", "renda_llar_espanya": "ECV4275", "renda_llar_catalunya": "ECV4257",
+        "lloguer_espanya": "IPC291806", "lloguer_catalunya": "IPC296459", "immigracio_espanya": "ECP701",
+        "immigracio_catalunya": "ECP183197", "nascuts_estranger_espanya": "ECP239561", "ocupacio_espanya": "EPA387796",
+    }
+    for id_, series in expected.items():
+        i = ind(id_)
+        assert i.source == "ine" and i.series_id == series and i.live and series in i.human_url and i.note
+    assert ind("renda_espanya").unit == "€" and ind("renda_espanya").frequency == "annual"
+    assert {i.scale for i in load_indicators() if i.id != "ocupacio_espanya"} == {1.0}
+
+
+@respx.mock
 def test_ine_tolerates_non_utf8_body(live):
     body = json.dumps(INE_PAYLOAD, ensure_ascii=False).replace("Total", "Tótal").encode("latin-1")
     respx.get("https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA423474").mock(return_value=httpx.Response(200, content=body))
