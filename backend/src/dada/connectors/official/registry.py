@@ -2,6 +2,8 @@
 
 import json
 import logging
+import re
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -77,6 +79,38 @@ class FixtureConnector:
                           queried_at=now_utc(), simulated=False)
 
 
+# Antiguitat màxima de l'última dada (des del final del seu període) abans de considerar la sèrie congelada.
+# Inclou el retard normal de publicació: l'EPA d'un trimestre surt ~4 setmanes després; l'IPC, ~2 setmanes.
+MAX_AGE = {"monthly": timedelta(days=120), "quarterly": timedelta(days=200), "annual": timedelta(days=800)}
+
+
+def period_end(period: str) -> date | None:
+    """Últim dia del període: «2026T3» → 30-09-2026 · «2026-10» → 31-10-2026 · «2025» → 31-12-2025."""
+    if m := re.fullmatch(r"(\d{4})T([1-4])", period):
+        y, q = int(m[1]), int(m[2])
+        return (date(y + 1, 1, 1) if q == 4 else date(y, 3 * q + 1, 1)) - timedelta(days=1)
+    if m := re.fullmatch(r"(\d{4})-(\d{2})", period):
+        y, mo = int(m[1]), int(m[2])
+        return (date(y + 1, 1, 1) if mo == 12 else date(y, mo + 1, 1)) - timedelta(days=1)
+    if m := re.fullmatch(r"(\d{4})", period):
+        return date(int(m[1]), 12, 31)
+    return None
+
+
+def check_fresh(res: SeriesResult, frequency: str, today: date | None = None) -> None:
+    """Una sèrie que l'organisme ha deixat d'actualitzar no pot generar veredictes: sense dada recent, «No verificable»."""
+    if not res.points:
+        return
+    end = period_end(res.points[-1].period)
+    limit = MAX_AGE.get(frequency)
+    today = today or datetime.now(UTC).date()
+    if end and limit and today - end > limit:
+        raise ConnectorError(
+            f"{res.source}: la sèrie {res.series_id} no s'actualitza des de {res.points[-1].period} "
+            "(possiblement substituïda per una de nova); no es fa servir per evitar un veredicte amb dades antigues"
+        )
+
+
 class OfficialGateway:
     """Punt únic d'accés del pipeline a les fonts oficials."""
 
@@ -97,7 +131,9 @@ class OfficialGateway:
             return self._fixture.fetch_series(ind, last_n)
         if not ind.live:
             raise ConnectorError(f"{ind.id}: sense endpoint real verificat; només disponible en mode demo")
-        return self._conn(ind.source).fetch_series(ind, last_n)
+        res = self._conn(ind.source).fetch_series(ind, last_n)
+        check_fresh(res, ind.frequency)
+        return res
 
     def lookup_norm(self, rank: str, number: str) -> NormResult:
         if self._s.is_demo:

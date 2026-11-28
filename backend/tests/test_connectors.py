@@ -60,13 +60,15 @@ def test_catalog_is_valid_and_documents_live_status():
     cat = load_indicators()
     assert len({i.id for i in cat}) == len(cat) >= 7
     assert {i.source for i in cat} == {"ine", "idescat", "eurostat", "bde"}
-    assert not ind("atur_catalunya").live and ind("atur_catalunya").note  # sense endpoint verificat: només demo
+    assert all(i.live for i in cat)  # 2026-11-28: l'atur de Catalunya ja es llegeix de l'INE (EPA452504)
+    assert ind("atur_catalunya").source == "ine" and ind("atur_catalunya").series_id == "EPA452504"
+    assert ind("atur_espanya").series_id == "EPA423474" and ind("ipc_espanya").series_id == "IPC290750"  # sèries vigents
     assert all(i.human_url.startswith("https://") for i in cat)
 
 
 @respx.mock
 def test_ine_parse_and_request(live):
-    route = respx.get("https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA815").mock(
+    route = respx.get("https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA423474").mock(
         return_value=httpx.Response(200, content=json.dumps(INE_PAYLOAD).encode())
     )
     res = IneConnector(live).fetch_series(ind("atur_espanya"), last_n=8)
@@ -78,7 +80,7 @@ def test_ine_parse_and_request(live):
 @respx.mock
 def test_ine_tolerates_non_utf8_body(live):
     body = json.dumps(INE_PAYLOAD, ensure_ascii=False).replace("Total", "Tótal").encode("latin-1")
-    respx.get("https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA815").mock(return_value=httpx.Response(200, content=body))
+    respx.get("https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA423474").mock(return_value=httpx.Response(200, content=body))
     assert len(IneConnector(live).fetch_series(ind("atur_espanya")).points) == 3
 
 
@@ -145,7 +147,7 @@ def test_norm_lookup_rejects_malformed_references():
 
 @respx.mock
 def test_cache_hits_ttl_and_stale_fallback(live):
-    url = "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA815"
+    url = "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA423474"
     route = respx.get(url).mock(return_value=httpx.Response(200, json=INE_PAYLOAD))
     c = IneConnector(live)
     first = c.fetch_series(ind("atur_espanya"))
@@ -187,8 +189,9 @@ def test_gateway_demo_uses_fixtures_and_is_marked_simulated(settings_env):
 
 
 def test_gateway_live_refuses_fixture_only_indicators(live):
+    fixture_only = ind("atur_catalunya").model_copy(update={"live": False})
     with pytest.raises(ConnectorError, match="només disponible en mode demo"):
-        OfficialGateway(live).fetch_series(ind("atur_catalunya"))
+        OfficialGateway(live).fetch_series(fixture_only)
 
 
 @respx.mock
@@ -206,3 +209,28 @@ def test_indicator_def_validation():
     with pytest.raises(ValueError):
         IndicatorDef(id="x", name="x", metric="x", territory="x", source="cnmc", series_id="1", unit="%",
                      kind="rate", frequency="monthly", human_url="https://x")
+
+
+def test_period_end_and_frozen_series_are_refused():
+    from datetime import UTC, date, datetime
+
+    from dada.connectors.official.base import DataPoint, SeriesResult
+    from dada.connectors.official.registry import check_fresh, period_end
+
+    assert period_end("2026T3") == date(2026, 9, 30) and period_end("2026T4") == date(2026, 12, 31)
+    assert period_end("2026-02") == date(2026, 2, 28) and period_end("2025-12") == date(2025, 12, 31)
+    assert period_end("2025") == date(2025, 12, 31) and period_end("??") is None
+
+    def series(period: str) -> SeriesResult:
+        return SeriesResult(indicator_id="x", source="ine", series_id="EPA815", name="x", unit="%", frequency="quarterly",
+                            points=[DataPoint(period=period, value=1.0)], api_url="https://x", human_url="https://x",
+                            queried_at=datetime.now(UTC))
+
+    today = date(2026, 11, 28)
+    check_fresh(series("2026T3"), "quarterly", today)  # publicada fa 4 setmanes: bé
+    with pytest.raises(ConnectorError, match="no s'actualitza des de 2023T4"):
+        check_fresh(series("2023T4"), "quarterly", today)  # el cas real d'EPA815
+    with pytest.raises(ConnectorError):
+        check_fresh(series("2025-12"), "monthly", today)  # el cas real d'IPC251856
+    check_fresh(series("2026-10"), "monthly", today)
+    check_fresh(series("2025"), "annual", today)

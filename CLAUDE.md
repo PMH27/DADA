@@ -119,7 +119,8 @@ Cada bloc acaba amb tests en verd i un commit.
 - **Verificador:** `pipeline/service.py::verify_text`. Normes (BOE/DOGC) i sèries numèriques tenen jutges separats a `verdict_engine`. Una xifra certa sense
   període, o amb territori ambigu, és «Falta context». La mètrica d'una frase és la que apareix PRIMER (el «PIB» de «% del PIB» és el denominador).
 - **Connectors:** endpoints verificats amb peticions reals el 2026-11-26 (`docs/adr/0006`). Idescat indicadors (503) i votacions del Congrés (només imatges) NO
-  s'han pogut usar: l'atur de Catalunya és `live: false` i l'importador de vots té fixtures + adaptador JSON genèric.
+  s'han pogut usar: l'importador de vots té fixtures + adaptador JSON genèric. **2026-11-28:** sèries de l'INE congelades substituïdes (`EPA423474`, `IPC290750`);
+  l'atur de Catalunya ve de l'INE (`EPA452504`) i ja és `live`; el gateway refusa sèries congelades (`check_fresh`) → «No verificable».
 - **Hemeroteca:** FTS5 per cerca i per trobar candidats; detecció heurística (falsos positius esperats) → sempre `pendent_revisio`; revisió humana per API/UI.
 - **Retenció:** tasca diària a les 03:30 UTC; una migració que reconstrueixi `statement` ha de recrear els triggers FTS5.
 - **E2E:** `npm run e2e` (a `frontend/`) neteja `data/e2e.db`, arrenca backend+frontend i recorre totes les pantalles; falla si hi ha errors JS/consola o HTTP >= 400.
