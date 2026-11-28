@@ -15,7 +15,7 @@ comprovació de l'anterior és correcta. **Cap pas d'aquí instal·la paquets no
 1. **New Project → Deploy from GitHub repo.** Railway detecta el `Dockerfile` de l'arrel. *Root Directory*: l'arrel del repo (no `backend/`).
 2. **Volum:** Service → *Volumes* → afegeix-ne un amb *mount path* `/data`. (Sense volum, la BD i el cau es perden a cada desplegament.) Un sol volum implica **una sola rèplica** i una breu interrupció a cada redesplegament.
 3. **Domini públic:** Settings → Networking → *Generate Domain* (p. ex. `dada-api-production.up.railway.app`).
-4. **Healthcheck:** Settings → *Healthcheck Path* = `/api/health`. (Railway el fa amb l'amfitrió `healthcheck.railway.app`; l'app l'accepta sempre. Si el healthcheck falla amb 400, comprova-ho: és un detall de la plataforma que no he pogut verificar.)
+4. **Healthcheck:** Settings → *Healthcheck Path* = `/api/health`. (Railway el fa amb l'amfitrió `healthcheck.railway.app`; l'app l'accepta sempre. Verificat a Railway el 2026-11-28.) Si el domini generat apunta a un port concret (p. ex. 8000), posa també la variable `PORT` amb aquest valor.
 5. **Variables** (Service → Variables). *Fase A:*
 
    | Variable | Valor |

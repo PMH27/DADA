@@ -160,4 +160,10 @@ Cada bloc acaba amb tests en verd i un commit.
 - **SSRF en remot:** `PinnedNetworkBackend`/`PinnedTransport` a `safe_fetch.py` (resol una vegada, valida i connecta a la IP; filtra també redireccions), temps total 45 s, espera de cortesia ≤ 15 s (`massa_peticions`), 2 descàrregues simultànies.
 - **No-retenció al verificador remot:** després de `verify_text` es buida el segment, s'esborren opinions i frases > 300 car. i el registre d'IA queda en longitud + sha256 (`factcheck/api.py::_scrub_remote`). `pipeline/` no s'ha tocat.
 - **Frontend:** `VITE_API_URL` (build) via `shared/api/base.ts` (`apiUrl`, `withKey`, token a `sessionStorage`); `app/AdminKey.tsx`; `frontend/vercel.json`. Un sol worker i una sola rèplica (APScheduler + SQLite al volum `/data`). No hi ha `railway.json` (obsolet).
-- **Pendent:** CSP al frontend, rotació del token sense redesplegar, i **verificar en plataforma real** (build del `Dockerfile`, entrypoint, healthcheck) — no s'ha pogut fer sense Docker ni compte de Railway. RGPD en remot: registre d'activitats i DPIA per la persona responsable.
+- **Verificat (2026-11-28):** build del `Dockerfile` i arrencada amb Docker en local (volum `/data`, usuari no privilegiat, `Host` aliè → 400, `/docs` → 404) i a Railway
+  (healthcheck `/api/health` amb `healthcheck.railway.app` → SUCCESS). La imatge no porta pytest/ruff/respx (filtrats del lock al `Dockerfile`). Logs INFO a stdout, WARNING+ a stderr.
+- **Desplegament actual:** Railway, projecte `pleasant-perfection`, servei `dada-api` (branca `claude/intelligent-meitner-3gr55o`, volum `dada-data` a `/data`, `PORT=8000`),
+  domini `dada-api-production-d32d48d7.up.railway.app`. El pla gratuït de Railway no deixa crear més projectes; `supportive-renewal` és buit i s'ha d'esborrar des del panell.
+- **Clustering (2026-11-28):** una sola multiplicació dispersa per article nou; la similitud amb el centroide surt dels productes amb els membres i de la norma incremental
+  (mateixa partició que abans; 1.500 articles: 56–85 s → 4–11 s).
+- **Pendent:** CSP al frontend, rotació del token sense redesplegar. RGPD en remot: registre d'activitats i DPIA per la persona responsable.
