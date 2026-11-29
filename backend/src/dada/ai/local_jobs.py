@@ -86,6 +86,28 @@ def enqueue_outlet_framing(session: Session, clusters: list[dict], ref: str) -> 
     })
 
 
+def queued_article_ids(session: Session) -> set[int]:
+    """Titulars que ja són en una feina d'angles pendent o en curs (per no encuar-los dues vegades)."""
+    ids: set[int] = set()
+    for job in session.exec(select(AIJob).where(AIJob.kind == "article_angle", col(AIJob.status).in_(["queued", "running"]))).all():
+        for priv in ((job.payload or {}).get("private") or {}).values():
+            ids.update(int(i["article_id"]) for i in priv.values())
+    return ids
+
+
+def enqueue_article_angles(session: Session, batches: list[tuple[str, dict]]) -> AIJob | None:
+    """Cercador (ADR 0018): lots de titulars públics per al model de l'ordinador. batches: [(prompt d'usuari, mapa privat)]."""
+    if not batches:
+        return None
+    from dada.ai import angle as ag
+
+    return _add(session, "article_angle", f"angles:{_now():%Y-%m-%d}", {
+        "prompt_version": ag.PROMPT_VERSION, "system": ag.SYSTEM_PROMPT, "schema": ag.SCHEMA,
+        "items": [{"id": f"b{n}", "user": user} for n, (user, _priv) in enumerate(batches)],
+        "private": {f"b{n}": priv for n, (_user, priv) in enumerate(batches)},
+    })
+
+
 def claim(session: Session, settings: Settings | None = None) -> AIJob | None:
     settings = settings or get_settings()
     touch_worker()
@@ -151,7 +173,7 @@ def submit(session: Session, job_id: str, model: str, outputs: list[dict]) -> di
     job = _running(session, job_id)
     private = (job.payload or {}).get("private") or {}
     by_id = {str(o.get("id")): o.get("output") for o in outputs if isinstance(o, dict)}
-    handler = _apply_claim_context if job.kind == "claim_context" else _apply_outlet_framing
+    handler = {"claim_context": _apply_claim_context, "article_angle": _apply_article_angles}.get(job.kind, _apply_outlet_framing)
     summary = handler(session, job, private, by_id, model[:80] or "desconegut")
     job.status, job.model, job.result, job.payload, job.updated_at = "done", model[:80], summary, None, _now()
     session.add(job)
@@ -208,6 +230,23 @@ def _apply_outlet_framing(session: Session, job: AIJob, private: dict, by_id: di
         _log(session, "outlet_framing", model, fr.PROMPT_VERSION, fr.user_prompt(info["headlines"]),
              {"items": [i.model_dump() for i in items]})
     return {"puntuacions": stored}
+
+
+def _apply_article_angles(session: Session, job: AIJob, private: dict, by_id: dict, model: str) -> dict:
+    from dada.ai import angle as ag
+    from dada.modules.search.scheduler import _store
+
+    stats = {"analitzats": 0, "descartats": 0}
+    for batch_id, priv in private.items():
+        raw = by_id.get(batch_id)
+        results = ag.validate(raw, priv) if isinstance(raw, dict) else {}
+        scored, discarded = _store(session, priv, results, "ollama", model)
+        stats["analitzats"] += scored
+        stats["descartats"] += discarded
+        session.add(AIDecisionLog(provider=PROVIDER, model=model, task="article_angle", prompt_version=ag.PROMPT_VERSION,
+                                  input_text=next((i["user"] for i in job.payload.get("items", []) if i["id"] == batch_id), ""),
+                                  output=raw if isinstance(raw, dict) else {}, ai_assisted=True))
+    return stats
 
 
 def purge(session: Session, *, now: datetime | None = None, dry_run: bool = False) -> dict:

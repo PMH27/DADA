@@ -104,6 +104,15 @@ class Settings(BaseSettings):
     worker_lease_s: int = 30 * 60  # si el treballador no torna res en aquest temps, la feina torna a la cua
     # IA local (ADR 0017): «auto» = encua feines per al model de l'ordinador quan hi ha WORKER_TOKEN; «off» = mai
     local_ai: Literal["auto", "off"] = "auto"
+    # IA del Cercador (ADR 0018): API compatible amb OpenAI (per defecte Groq, pla gratuït), separada d'AI_PROVIDER
+    angle_ai_base_url: str = "https://api.groq.com/openai/v1"
+    angle_ai_api_key: SecretStr | None = None
+    angle_ai_model: str | None = None
+    angle_ai_daily_requests: int = 200  # peticions al dia (anàlisi de titulars + ampliació de consultes)
+    angle_ai_per_minute: int = 20
+    angle_ai_batch: int = 20  # titulars per petició
+    angle_ai_interval_minutes: int = 10
+    search_rate_per_minute: int = 30  # cerques per IP i minut (només remot)
     transcription_result_hours: int = 24  # després, el text de la transcripció s'esborra (RGPD, drets d'autor)
 
     @field_validator("cors_origins", "allowed_hosts", mode="before")
