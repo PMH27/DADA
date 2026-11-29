@@ -8,6 +8,7 @@ memòria). Un titular que falla 3 vegades ja no es torna a provar (es queda amb 
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, col, func, select
@@ -119,6 +120,7 @@ def run_angle_pass(session: Session, settings: Settings | None = None, *, engine
     settings = settings or get_settings()
     engine = engine or GroqEngine(settings)
     res: dict = {"batches": 0, "scored": 0, "discarded": 0, "stopped": None, "queued_local": 0}
+    reasons: Counter = Counter()
     size = max(1, settings.angle_ai_batch)
     if not engine.available:
         if local_jobs.enabled(settings) and local_jobs.pending_count(session, "article_angle") < MAX_LOCAL_JOBS:
@@ -154,11 +156,11 @@ def run_angle_pass(session: Session, settings: Settings | None = None, *, engine
             res["stopped"] = "error"
             break
         log_call(session, "article_angle", engine.model, AG.PROMPT_VERSION, user, raw)
-        scored, discarded = _store(session, private, AG.validate(raw, private), engine.name, engine.model)
+        scored, discarded = _store(session, private, AG.validate(raw, private, reasons), engine.name, engine.model)
         res["scored"] += scored
         res["discarded"] += discarded
         res["batches"] += 1
         session.commit()
     if res["batches"]:
-        log.info("IA del Cercador: %s", res)
+        log.info("IA del Cercador: %s · motius: %s", res, dict(reasons))
     return res

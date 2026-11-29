@@ -208,3 +208,21 @@ def test_batches_pack_several_small_topics_together():
         assert len({n for n, b in enumerate(batches) for a, _ in b if a.cluster_id == cid}) == 1
     big = [NS(id=i, cluster_id=7) for i in range(6)]
     assert [len(b) for b in SC.make_batches([(a, o) for a in big], 4)] == [4, 2]  # un tema més gran que el lot es parteix
+
+
+def test_angle_names_with_accents_or_labels_are_accepted(db):
+    """Els models sovint escriuen «econòmic», «Polític / partidista» o «humà»: són el mateix angle."""
+    from collections import Counter
+
+    pairs = db.exec(select(Article, Outlet).join(Outlet, Outlet.id == Article.outlet_id).limit(4)).all()
+    user, private = AG.build_batch(pairs)
+    raw = answer(user)
+    raw["items"][0]["angles"] = ["Econòmic"]
+    raw["items"][1]["angles"] = ["Polític / partidista", "humà"]
+    raw["items"][2]["angles"] = ["Seguretat / ordre públic"]
+    raw["items"][3]["angles"] = ["astrologia"]
+    reasons = Counter()
+    out = AG.validate(raw, private, reasons)
+    ids = [private[f"A{n}"]["article_id"] for n in range(1, 5)]
+    assert out[ids[0]].angles == ["economic"] and out[ids[1]].angles == ["politic", "huma"] and out[ids[2]].angles == ["seguretat"]
+    assert ids[3] not in out and reasons["angle_desconegut"] == 1
