@@ -79,7 +79,9 @@ def test_mean_is_rounded_to_half_points(client):
             s.flush()
             s.add(ArticleAngle(article_id=art.id, angles=["economic"], esquerra_dreta=v, nacional=1, evidence="Zeppelins", engine="groq"))
         s.commit()
-    row = next(o for o in search(client, q="zeppelins").json()["outlets"] if o["slug"] == "ara")
+    body = search(client, q="zeppelins").json()
+    row = next(o for o in body["outlets"] if o["slug"] == "ara")
+    assert body["map"] == [{"slug": "ara", "name": row["name"], "esquerra_dreta": -0.5, "nacional": 1.0, "n": 3}]
     assert row["axes"]["esquerra_dreta"] == {"value": -0.5, "n": 3, "note": None} and row["axes"]["nacional"]["value"] == 1.0
 
 

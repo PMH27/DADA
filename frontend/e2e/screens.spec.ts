@@ -4,6 +4,7 @@ const SCREENS: { path: string; heading: string }[] = [
   { path: "/", heading: "Titulars" },
   { path: "/mitjans", heading: "Mitjans i metodologia" },
   { path: "/temes", heading: "Temes" },
+  { path: "/cercador", heading: "Cercador" },
   { path: "/blindspot", heading: "Blindspot Radar" },
   { path: "/framing", heading: "Termòmetre de framing" },
   { path: "/verificador", heading: "Verificador" },
@@ -27,9 +28,7 @@ test.describe("Totes les pantalles (mode demo)", () => {
   test("el menú lateral porta a cada pantalla", async ({ page }) => {
     await page.goto("/");
     for (const [link, heading] of [
-      ["Mitjans i metodologia", "Mitjans i metodologia"], ["Temes", "Temes"], ["Blindspot Radar", "Blindspot Radar"],
-      ["Termòmetre de framing", "Termòmetre de framing"], ["Verificador", "Verificador"], ["Hemeroteca", "Hemeroteca"],
-      ["Transparència", "Transparència"], ["Validador URL/vídeo", "Validador de notícies i vídeos"], ["Debat TV", "Debat TV · Segona pantalla"],
+      ["Mitjans i metodologia", "Mitjans i metodologia"], ["Temes", "Temes"], ["Cercador", "Cercador"], ["Titulars", "Titulars"],
     ]) {
       await page.getByRole("navigation").getByRole("link", { name: link, exact: false }).first().click();
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

@@ -81,7 +81,7 @@ del vídeo, així que qualsevol persona la pot comprovar. Es mostra un avís cla
 Les notícies de text enganxat **no** es publiquen mai soles, encara que portin URL: el text no es pot comprovar contra
 l'original. Un administrador en pot publicar una a mà.
 
-### 5.2 Model de dades (migració 0009)
+### 5.2 Model de dades (migració 0010)
 
 `ValidationRun`, columnes noves:
 - `public: bool` (índex): calculat en crear-la segons §5.1. L'administrador el pot canviar.
@@ -156,7 +156,7 @@ auditable) i l'informe mostra «Actualitzat amb les dades oficials del dd/mm/aaa
 `compliance/retention.py`: la purga de 30 dies **exclou** les anàlisis públiques i tot el que en penja (`ValidationClaimRef`, `Claim`,
 `Verdict`, `Evidence` i el `TextSegment` ja buidat). Les privades es continuen purgant igual. Els `ErrorReport` resolts
 s'esborren passat un any; els comentaris no s'exporten enlloc. S'actualitza la documentació RGPD (registre, DPIA, retenció,
-drets) i l'ADR nou **0018 — Arxiu públic i reaprofitament**.
+drets) i l'ADR nou **0019 — Arxiu públic i reaprofitament**.
 
 ### 5.7 Web (estil nou i senzill)
 

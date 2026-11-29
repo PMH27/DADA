@@ -6,7 +6,7 @@
 
 **Architecture:** Mòdul nou `backend/src/dada/modules/archive/` (claus de font, cerca, revisió de xifres, avisos) que llegeix i marca les taules del validador (`ValidationRun`, `ValidationClaimRef`) i reutilitza funcions públiques del nucli (`match_indicator`, `judge_series`) sense modificar `pipeline/`. El validador marca cada anàlisi com a pública/privada i canònica en crear-la. Frontend: pàgina `/arxiu`, bàner de reaprofitament al Validador i pàgina d'avisos per a l'administrador.
 
-**Tech Stack:** FastAPI, SQLModel, Alembic (migració 0009), SQLite FTS5 (ILIKE a PostgreSQL), React + TanStack Query + Tailwind, pytest, Vitest, Playwright.
+**Tech Stack:** FastAPI, SQLModel, Alembic (migració 0010), SQLite FTS5 (ILIKE a PostgreSQL), React + TanStack Query + Tailwind, pytest, Vitest, Playwright.
 
 **Spec:** `docs/superpowers/specs/2026-11-29-arxiu-reaprofitament-design.md`
 
@@ -36,11 +36,11 @@
 
 ---
 
-### Task 1: Model de dades, migració 0009 i claus de font
+### Task 1: Model de dades, migració 0010 i claus de font
 
 **Files:**
 - Modify: `backend/src/dada/domain/models.py` (`ValidationRun`, `ValidationClaimRef`, `TranscriptionJob`, nova `ErrorReport`)
-- Create: `backend/alembic/versions/0009_public_archive.py`
+- Create: `backend/alembic/versions/0010_public_archive.py`
 - Create: `backend/src/dada/modules/archive/__init__.py`, `backend/src/dada/modules/archive/keys.py`
 - Test: `backend/tests/test_archive_keys.py`
 
@@ -83,7 +83,7 @@ def test_migration_backfills_existing_runs(settings_env):  # run_migrations fins
 ```
 
 - [ ] **Step 2: Run to verify they fail** — `cd backend && .venv/bin/python -m pytest -q tests/test_archive_keys.py` → FAIL (mòdul inexistent).
-- [ ] **Step 3: Implement** `keys.py` (paràmetres de seguiment a treure: `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid`, `ref`, `outputType=amp`; sufix `/amp`; reutilitza `dada.modules.validator.youtube.parse_video_id`) i els camps de model. Migració 0009: columnes amb `batch_alter_table`, taula `errorreport`, `CREATE VIRTUAL TABLE claim_archive_fts USING fts5(text)` si el dialecte és SQLite, i backfill en Python (`source_key_for`/`is_public_source`; canònica = `min(id)` per clau; omple `claim_archive_fts` amb les afirmacions de les canòniques).
+- [ ] **Step 3: Implement** `keys.py` (paràmetres de seguiment a treure: `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid`, `ref`, `outputType=amp`; sufix `/amp`; reutilitza `dada.modules.validator.youtube.parse_video_id`) i els camps de model. Migració 0010: columnes amb `batch_alter_table`, taula `errorreport`, `CREATE VIRTUAL TABLE claim_archive_fts USING fts5(text)` si el dialecte és SQLite, i backfill en Python (`source_key_for`/`is_public_source`; canònica = `min(id)` per clau; omple `claim_archive_fts` amb les afirmacions de les canòniques).
 - [ ] **Step 4: Run tests** → PASS; `pytest -q tests/test_migrations*.py` (si existeix) també.
 - [ ] **Step 5: Commit** — `feat(archive): data model, migration 0009 and source keys`
 
@@ -181,7 +181,7 @@ def test_migration_backfills_existing_runs(settings_env):  # run_migrations fins
 
 **Files:**
 - Modify: `backend/src/dada/compliance/retention.py`
-- Create: `docs/adr/0018-arxiu-public-i-reaprofitament.md`
+- Create: `docs/adr/0019-arxiu-public-i-reaprofitament.md`
 - Modify: `docs/rgpd/*` (registre de tractaments, DPIA, retenció/drets), `docs/ai-act/*` (etiqueta «verificació automàtica»), `.claude/skills/dada-compliance/SKILL.md`, `CLAUDE.md`
 - Test: `backend/tests/test_retention.py` (casos nous)
 
@@ -190,7 +190,7 @@ def test_migration_backfills_existing_runs(settings_env):  # run_migrations fins
 - Produces: `run_retention` exclou les runs `public` i protegeix les seves `Claim`/`Verdict`/`Evidence`/`TextSegment` (subconsulta de `claim_id` de `ValidationClaimRef` de runs públiques); esborra `ErrorReport` resolts de fa > 365 dies; `report["deleted"]["error_reports"]`.
 - [ ] **Step 1: Tests:** run pública de fa 60 dies es conserva amb afirmacions, veredictes i evidències; privada de fa 60 dies s'esborra; avís resolt de fa 400 dies s'esborra, un de `nou` es conserva; `dry_run` compta igual.
 - [ ] **Step 2–4:** FAIL → implementar → PASS (suite sencera del backend).
-- [ ] **Step 5:** ADR 0018 (context, decisió, alternatives A/B/C, conseqüències), RGPD (finalitat periodística art. 85, conservació indefinida de fonts públiques, supressió a petició via admin, hash diari dels avisos sense IP), CLAUDE.md (secció nova curta). Commit — `feat(archive): keep public analyses in retention; ADR 0018 and compliance docs`
+- [ ] **Step 5:** ADR 0019 (context, decisió, alternatives A/B/C, conseqüències), RGPD (finalitat periodística art. 85, conservació indefinida de fonts públiques, supressió a petició via admin, hash diari dels avisos sense IP), CLAUDE.md (secció nova curta). Commit — `feat(archive): keep public analyses in retention; ADR 0019 and compliance docs`
 
 ### Task 7: Web: Arxiu, bàner de reaprofitament, avisos i administració
 

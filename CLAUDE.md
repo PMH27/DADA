@@ -208,4 +208,10 @@ Cada bloc acaba amb tests en verd i un commit.
   només rebaixa), `ai/framing_local.py`. Treballador: `scripts/transcriu.py` crida Ollama (`DADA_OLLAMA_MODEL`, per defecte
   `qwen3:4b-instruct`). Kit d'entrenament `scripts/ia_context/` + pantalla `/ia-local` (revisió al navegador). Guia: `docs/ia-local.md`.
   Migració 0008 (també `ValidationClaimRef.context_ai`).
+- **Cercador i web reduïda (2026-11-29, ADR 0018):** menú públic = Titulars · Temes · Mitjans · Cercador (la resta, fora del menú però
+  per URL; Transparència al peu). `modules/search/` + `ai/angle.py` (prompt `angle-v1`, codis neutres, cita literal): `ArticleAngle` per
+  titular (regles de `config/angles.yaml` a l'instant; IA en segon pla cada 10 min amb Groq `ANGLE_AI_*` o la cua del treballador),
+  pressupost al `ai_decision_log`; `GET /api/search` (FTS5 `article_fts` + sinònims + ampliació per IA amb cau de 7 dies), posició amb
+  ≥ 3 titulars analitzats, classificació general a part. Migració 0009. Demo: `data/fixtures/angles/demo.json` (el mapa no surt: cap tema
+  arriba a 3 titulars per mitjà). L'arxiu públic (aprovat i aparcat) passa a ADR 0019 i migració 0010.
 - **Pendent:** rotació del token sense redesplegar. RGPD en remot: registre d'activitats i DPIA per la persona responsable. Seguiment del pla: full «DADA · Pla de treball i seguiment» (artifact Sheets).
