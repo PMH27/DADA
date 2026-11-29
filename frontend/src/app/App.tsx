@@ -18,6 +18,7 @@ import { Layout } from "./Layout";
 
 // Les pantalles amb gràfics (Recharts) es carreguen sota demanda
 const FramingPage = lazy(() => import("../features/press/FramingPage").then((m) => ({ default: m.FramingPage })));
+const SearchPage = lazy(() => import("../features/search/SearchPage").then((m) => ({ default: m.SearchPage }))); // Recharts: a part
 const TopicDetailPage = lazy(() => import("../features/press/TopicDetailPage").then((m) => ({ default: m.TopicDetailPage })));
 
 export function App() {
@@ -38,6 +39,7 @@ export function App() {
         <Route path="transparencia" element={<TransparencyPage />} />
         <Route path="ia-local" element={<LabelReviewPage />} />
         <Route path="validador" element={<ValidatorPage />} />
+        <Route path="cercador" element={<SearchPage />} />
         <Route path="debat-tv" element={<Placeholder title="Debat TV · Segona pantalla" note="Targetes de verificació en temps real." phase="Fase 3" />} />
         <Route path="*" element={<Placeholder title="No trobat" note="Aquesta pàgina no existeix." phase="" />} />
       </Route>
