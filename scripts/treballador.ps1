@@ -1,36 +1,73 @@
 ﻿# Connecta el teu ordinador a DADA perquè transcrigui els enllaços que enganxes a la web (Validador → Vídeo).
 # Deixa aquesta finestra oberta: cada 15 s pregunta si hi ha feina. Ctrl+C per aturar-lo.
-# Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Servidor https://...] [-Dispositiu cpu]
+# Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Dispositiu cpu|cuda] [-SenseParlants] [-Oblida]
 param(
     [string]$Servidor = "https://dada-api-production-d32d48d7.up.railway.app",
-    [ValidateSet("auto", "cpu", "cuda")][string]$Dispositiu = "auto"  # -Dispositiu cpu per no intentar la GPU
+    [ValidateSet("auto", "cpu", "cuda")][string]$Dispositiu = "auto",  # -Dispositiu cpu per no intentar la GPU
+    [switch]$SenseParlants,  # no demanis el token de Hugging Face ni separis parlants
+    [switch]$Oblida          # esborra els tokens que aquest ordinador recorda i torna-los a demanar
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv-transcriu\Scripts\python.exe"
 if (-not (Test-Path $python)) { throw "Primer executa scripts\treballador-instal.ps1" }
 
-function Read-Secret([string]$prompt) {
-    $s = Read-Host $prompt -AsSecureString
-    return [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+$saved = @("DADA_WORKER_TOKEN", "HF_TOKEN")
+if ($Oblida) {
+    foreach ($n in $saved) { [Environment]::SetEnvironmentVariable($n, $null, "User"); Remove-Item "Env:$n" -ErrorAction SilentlyContinue }
+    Write-Host "Tokens oblidats en aquest ordinador."
 }
-# Els tokens només viuen en aquesta finestra (no es desen enlloc).
-# Atenció: en aquesta finestra Ctrl+V NO enganxa (escriu un sol caràcter invisible); cal el BOTÓ DRET del ratolí.
+
+function Clear-PendingKeys {
+    # En enganxar amb el botó dret, el salt de línia final del porta-retalls pot arribar com un SEGON Enter: sense això,
+    # la pregunta següent (el token de Hugging Face) es responia sola, buida, abans que poguessis enganxar-hi res.
+    Start-Sleep -Milliseconds 300
+    try { $Host.UI.RawUI.FlushInputBuffer() } catch { }
+}
+
+function Read-Secret([string]$prompt) {
+    Clear-PendingKeys
+    $s = Read-Host $prompt -AsSecureString
+    $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
+    try { return [Runtime.InteropServices.Marshal]::PtrToStringAuto($b).Trim() }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
+}
+
+function Ask-YesNo([string]$prompt) {
+    Clear-PendingKeys
+    return ((Read-Host "$prompt (s/n)").Trim().ToLower() -in @("s", "si", "sí", "y", "yes"))
+}
+
+$asked = $false
 Write-Host "Per enganxar els tokens, fes servir el BOTÓ DRET del ratolí (Ctrl+V no funciona en aquesta finestra)."
 while (-not $env:DADA_WORKER_TOKEN -or $env:DADA_WORKER_TOKEN.Trim().Length -lt 24) {
-    $t = (Read-Secret "WORKER_TOKEN (Railway > dada-api > Variables)").Trim()
-    if ($t.Length -ge 24) { $env:DADA_WORKER_TOKEN = $t }
+    $t = Read-Secret "WORKER_TOKEN (Railway > dada-api > Variables)"
+    if ($t.Length -ge 24) { $env:DADA_WORKER_TOKEN = $t; $asked = $true }
     else { Write-Host "  Només s'han rebut $($t.Length) caràcters (en calen uns 43). Torna-ho a provar amb el botó dret del ratolí." -ForegroundColor Yellow }
 }
-if (-not $env:HF_TOKEN) {
+if ($SenseParlants) {
+    $env:HF_TOKEN = ""
+} elseif (-not $env:HF_TOKEN) {
     while ($true) {
-        $h = (Read-Secret "Token de Hugging Face, comença per hf_ (Enter per no separar parlants)").Trim()
-        if (-not $h -or ($h.StartsWith("hf_") -and $h.Length -ge 20)) { $env:HF_TOKEN = $h; break }
-        Write-Host "  Aquest token no sembla complet ($($h.Length) caràcters). Enganxa'l amb el botó dret, o prem Enter per saltar-ho." -ForegroundColor Yellow
+        $h = Read-Secret "Token de Hugging Face, comença per hf_ (per separar parlants)"
+        if ($h.StartsWith("hf_") -and $h.Length -ge 20) { $env:HF_TOKEN = $h; $asked = $true; break }
+        if ($h) {
+            Write-Host "  Aquest token no sembla complet ($($h.Length) caràcters). Enganxa'l amb el botó dret del ratolí." -ForegroundColor Yellow
+        } elseif (Ask-YesNo "  No has posat cap token. Vols continuar SENSE separar parlants?") {
+            break
+        }
     }
+}
+if ($asked -and (Ask-YesNo "Vols que aquest ordinador recordi els tokens i no te'ls torni a demanar? (es desen al teu usuari de Windows; -Oblida per esborrar-los)")) {
+    foreach ($n in $saved) {
+        $v = [Environment]::GetEnvironmentVariable($n, "Process")
+        if ($v) { [Environment]::SetEnvironmentVariable($n, $v, "User") }
+    }
+    Write-Host "  Desats. La propera vegada no et caldrà enganxar-los."
 }
 $extra = @()
 if (-not $env:HF_TOKEN) { $extra += "--sense-parlants"; Write-Host "Sense token de Hugging Face: transcriuré sense separar parlants." }
+else { Write-Host "Separació de parlants activada (pyannote)." }
 
 # IA local (ADR 0017): si Ollama és engegat, el treballador també fa el matís de context i l'enfocament de titulars
 if (Get-Command ollama -ErrorAction SilentlyContinue) {

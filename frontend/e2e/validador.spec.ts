@@ -194,5 +194,9 @@ test.describe("Validador de notícies i vídeos (mode demo)", () => {
     await page.getByRole("button", { name: "Transcriu l'enllaç amb el meu ordinador" }).click();
     await expect(page.getByTestId("transcription-status")).toContainText("esperant el teu ordinador");
     await expect(page.getByTestId("worker-help")).toContainText("treballador.ps1");
+    // una transcripció llarga no es perd si es recarrega la pàgina: la feina es recorda i se'n continua el seguiment
+    await page.reload();
+    await page.getByRole("tab", { name: "Vídeo" }).click();
+    await expect(page.getByTestId("transcription-status")).toContainText("esperant el teu ordinador");
   });
 });
