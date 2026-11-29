@@ -8,7 +8,7 @@ from sqlmodel import Session, col, func, select
 
 from dada.core.bootstrap import bootstrap
 from dada.core.db import get_engine
-from dada.domain.models import AIDecisionLog, Article, ArticleFraming, Cluster, Outlet
+from dada.domain.models import AIDecisionLog, Article, ArticleAngle, ArticleFraming, Cluster, Outlet
 from dada.modules.press.analysis import Snapshot, process_articles
 from dada.modules.press.clustering import cluster_articles
 from dada.modules.press.ingestion import title_hash
@@ -118,6 +118,8 @@ def test_blindspot_ignores_outlets_without_data(settings_env):
         gone = s.exec(select(Article).join(Outlet).where(Outlet.slug.in_(["abc", "la-razon", "okdiario"]))).all()
         for a in gone:
             s.delete(s.get(ArticleFraming, a.id))
+            if (angle := s.get(ArticleAngle, a.id)) is not None:  # l'anàlisi del Cercador també penja de l'article
+                s.delete(angle)
         s.flush()
         for a in gone:
             s.delete(a)
