@@ -76,12 +76,24 @@ def _pending(session: Session, limit: int, exclude: set[int]) -> list[tuple[Arti
 
 
 def make_batches(pairs: list[tuple[Article, Outlet]], size: int) -> list[list[tuple[Article, Outlet]]]:
-    """Lots ≤ `size`: els del mateix tema junts (el model veu com el titulen els altres); els que no en tenen, per ordre de data."""
+    """Lots plens de ≤ `size` titulars. Els del mateix tema van junts (el model veu com el titulen els altres); com que amb dades
+    reals la majoria de temes tenen 1–2 titulars, s'hi posen diversos temes per lot (cada petició compta al pressupost)."""
     groups: dict[object, list] = {}
     for n, (art, outlet) in enumerate(pairs):
-        key = ("c", art.cluster_id) if art.cluster_id is not None else ("d", n // size)
+        key = ("c", art.cluster_id) if art.cluster_id is not None else ("s", n)
         groups.setdefault(key, []).append((art, outlet))
-    return [g[i:i + size] for g in groups.values() for i in range(0, len(g), size)]
+    batches: list[list] = []
+    current: list = []
+    for group in groups.values():
+        for i in range(0, len(group), size):
+            chunk = group[i:i + size]
+            if len(current) + len(chunk) > size:
+                batches.append(current)
+                current = []
+            current = current + chunk
+    if current:
+        batches.append(current)
+    return batches
 
 
 def _store(session: Session, private: dict[str, dict], results: dict[int, AG.AngleOut], engine: str, model: str | None) -> tuple[int, int]:

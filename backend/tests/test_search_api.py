@@ -153,3 +153,8 @@ def test_query_expansion_cannot_eat_the_headline_budget(groq_client, monkeypatch
     for word in ["habitatge", "lloguer", "rodalies", "atur", "energia", "sanitat"]:
         search(groq_client, q=word)
     assert route.call_count == 2  # 8 // 4
+
+
+def test_expansion_terms_drop_language_tags_and_repeats():
+    raw = {"terms": ["Donald Trump (Català)", "Trump (EEUU)", "Donald Trump", "aranzels", "aranceles", "Casa Blanca"]}
+    assert SV._clean_terms(raw, "Trump") == ["Donald Trump", "aranzels", "aranceles", "Casa Blanca"]
