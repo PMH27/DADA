@@ -102,6 +102,31 @@ class ArticleFraming(SQLModel, table=True):
     computed_at: datetime = Field(default_factory=utcnow)
 
 
+class ArticleAngle(SQLModel, table=True):
+    """Angle i posició als eixos d'un titular per al Cercador (ADR 0018). Primer per regles (`engine = rules`, sense eixos);
+    després, la IA en segon pla hi afegeix els eixos i la cita literal que els justifica. Aproximat: no és la línia del mitjà."""
+
+    article_id: int = Field(foreign_key="article.id", primary_key=True)
+    angles: list = Field(default_factory=list, sa_column=Column(JSON))  # 1–2 claus de config/angles.yaml, o ["indeterminat"]
+    esquerra_dreta: int | None = None  # −3..+3
+    nacional: int | None = None  # −3 (centralisme) .. +3 (sobiranisme)
+    evidence: str = ""  # fragment LITERAL del titular o l'entradeta (≤ 160)
+    engine: str = Field(default="rules", index=True)  # rules | groq | ollama | demo
+    model: str | None = None
+    prompt_version: str = "rules-v1"
+    attempts: int = 0  # intents fallits de la IA (a la 3a ja no es torna a provar)
+    computed_at: datetime = Field(default_factory=utcnow)
+
+
+class SearchExpansion(SQLModel, table=True):
+    """Termes relacionats que la IA proposa per a una consulta del Cercador (cau de 7 dies)."""
+
+    query: str = Field(primary_key=True)  # consulta normalitzada
+    terms: list = Field(default_factory=list, sa_column=Column(JSON))
+    model: str = ""
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 # --- Hemeroteca -------------------------------------------------------------------------------
 
 

@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from dada import __version__
+from dada.ai import local_jobs
 from dada.api.router import api_router
 from dada.compliance.retention import run_retention
 from dada.core.backup import create_backup
@@ -25,6 +26,8 @@ from dada.domain.models import OutletAutoClassification
 from dada.modules.press.analysis import process_articles
 from dada.modules.press.auto_classification import weekly as weekly_classification
 from dada.modules.press.ingestion import get_source, ingest_all
+from dada.modules.search.ai_engine import GroqEngine
+from dada.modules.search.scheduler import run_angle_pass
 from dada.modules.validator.transcription_api import UPLOAD_PATH
 
 log = logging.getLogger(__name__)
@@ -53,6 +56,14 @@ def _scheduled_outlet_classification() -> None:
             weekly_classification(session)
     except Exception:
         log.exception("No s'ha pogut recalcular la classificació automàtica de mitjans")
+
+
+def _scheduled_angle_pass() -> None:
+    try:
+        with Session(get_engine()) as session:
+            run_angle_pass(session)
+    except Exception:  # noqa: BLE001 — una passada fallida no ha d'aturar el planificador
+        log.exception("No s'ha pogut fer la passada d'IA del Cercador")
 
 
 def _process_after_ingest(_topic: str, _payload: object) -> None:
@@ -88,6 +99,11 @@ async def lifespan(_app: FastAPI):
             **({"next_run_time": datetime.now(UTC)} if settings.ingest_on_startup else {}),
         )
         log.info("Ingesta RSS programada cada %s min", settings.ingest_interval_minutes)
+        if GroqEngine(settings).available or local_jobs.enabled(settings):  # IA del Cercador (ADR 0018); mai en demo
+            scheduler.add_job(
+                _scheduled_angle_pass, "interval", minutes=settings.angle_ai_interval_minutes, id="angle-ai",
+                max_instances=1, coalesce=True, replace_existing=True, next_run_time=datetime.now(UTC) + timedelta(seconds=90),
+            )
     scheduler.start()
     _app.state.scheduler = scheduler
     yield

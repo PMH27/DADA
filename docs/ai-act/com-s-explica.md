@@ -32,3 +32,11 @@ LLM, `ai_assisted` s'activa només en aquella sortida i es registra a `ai_decisi
 
 **Ús previst / no previst.** Previst: comparar l'estil de cobertura d'un mateix fet. No previst: puntuar o rankejar mitjans o persones per «manipulació», ni
 decisions amb efectes sobre persones.
+
+## Cercador de posicionament (ADR 0018)
+
+El Cercador aplica el mateix principi de capes separades: per a un tema, mostra (1) la **classificació general** del mitjà, i (2) com en
+parlen **els seus titulars** sobre aquest tema: angle (econòmic, social, polític/partidista, judicial, institucional, identitari/nacional,
+seguretat, internacional, humà) i posició aproximada als dos eixos. La segona capa la fa la IA (Groq o Ollama) a partir de titulars i
+entradetes, amb codis neutres en lloc dels noms dels mitjans i una cita literal obligatòria; si la cita no és literal, no hi ha posició.
+Calen com a mínim 3 titulars analitzats per mostrar la posició d'un mitjà. **No és una mesura del biaix del mitjà.**

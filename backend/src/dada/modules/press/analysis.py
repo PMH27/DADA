@@ -389,4 +389,8 @@ def process_articles(session: Session, provider: AIProvider | None = None, now: 
     """Clustering + framing dels articles nous. Idempotent."""
     clusters = cluster_articles(session, now=now)
     framed = compute_framing(session, provider)
-    return {"clustering": clusters, "framing_computed": framed}
+    # import tardà: el Cercador depèn de la premsa, no al revés
+    from dada.modules.search.angles import compute_rule_angles
+
+    angled = compute_rule_angles(session)
+    return {"clustering": clusters, "framing_computed": framed, "angles_computed": angled}

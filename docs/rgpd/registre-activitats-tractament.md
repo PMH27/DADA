@@ -50,3 +50,13 @@ registres d'accés desactivats; `secure_delete` i checkpoint del WAL després de
 - **Ordinador de la persona (treballador):** els enllaços (YouTube…) els baixa i transcriu l'ordinador de la persona responsable; el servidor
   només hi envia l'enllaç i en rep el WebVTT. Token propi (`WORKER_TOKEN`), diferent del d'administració.
 - **Accés:** en remot, crear i consultar feines exigeix el token d'administració.
+
+## Addenda (2026-11-29): Cercador de posicionament (ADR 0018)
+
+- **Dades tractades:** titulars i entradetes públics de mitjans (ja desats, regla 5) i les consultes del Cercador. Les consultes no
+  es desen associades a cap persona: només la consulta normalitzada i els termes que n'ha proposat la IA (`SearchExpansion`, 7 dies),
+  i el registre d'IA (365 dies) amb la consulta com a entrada.
+- **Encarregat (opcional):** Groq, Inc. (EUA) si es configura `ANGLE_AI_API_KEY`: rep titulars i entradetes públics i el text de les
+  consultes per ampliar-les. Cap dada de visitants (IP, identificadors). Abans de fer-lo servir en producció, revisar-ne les condicions
+  (transferència internacional i ús comercial). Alternativa sense transferència: Ollama en un ordinador o servidor propi.
+- **Retenció:** l'anàlisi de cada titular (`ArticleAngle`) s'esborra amb el titular (90 dies).

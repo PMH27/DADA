@@ -3,46 +3,27 @@ import { type ComponentType, Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { api, type Health } from "../shared/api/client";
-import {
-  IconArchive, IconBuilding, IconCapture, IconClose, IconEyeSlash, IconLayers, IconMore, IconNews, IconPlay, IconSeal,
-  IconShield, IconThermometer, IconTv,
-} from "../shared/ui/icons";
+import { IconBuilding, IconClose, IconLayers, IconMore, IconNews, IconSearch, IconShield } from "../shared/ui/icons";
 import { AdminKey } from "./AdminKey";
 
 type Item = { to: string; label: string; short: string; Icon: ComponentType<{ className?: string }>; tile: string; soon?: string };
 
-// Seccions com a la Configuració d'iOS; el color de la rajola identifica cada pantalla
+// Menú públic reduït (2026-11-29): Titulars, Temes, Mitjans i Cercador. La resta de pantalles continua funcionant per URL,
+// fora del menú («descatalogades» de moment). Transparència queda al peu (obligació de transparència d'IA).
 const SECTIONS: { title: string; items: Item[] }[] = [
   {
     title: "Premsa",
     items: [
       { to: "/", label: "Titulars", short: "Titulars", Icon: IconNews, tile: "bg-[#007aff]" },
       { to: "/temes", label: "Temes", short: "Temes", Icon: IconLayers, tile: "bg-[#5856d6]" },
-      { to: "/blindspot", label: "Blindspot Radar", short: "Blindspot", Icon: IconEyeSlash, tile: "bg-[#ff9500]" },
-      { to: "/framing", label: "Termòmetre de framing", short: "Framing", Icon: IconThermometer, tile: "bg-[#ff3b30]" },
       { to: "/mitjans", label: "Mitjans i metodologia", short: "Mitjans", Icon: IconBuilding, tile: "bg-[#8e8e93]" },
-      { to: "/captura", label: "Captura (navegador)", short: "Captura", Icon: IconCapture, tile: "bg-[#30b0c7]" },
-    ],
-  },
-  {
-    title: "Verificació",
-    items: [
-      { to: "/verificador", label: "Verificador", short: "Verificador", Icon: IconSeal, tile: "bg-[#34c759]" },
-      { to: "/validador", label: "Validador URL/vídeo", short: "Validador", Icon: IconPlay, tile: "bg-[#af52de]" },
-      { to: "/hemeroteca", label: "Hemeroteca", short: "Hemeroteca", Icon: IconArchive, tile: "bg-[#a2845e]" },
-    ],
-  },
-  {
-    title: "Sistema",
-    items: [
-      { to: "/transparencia", label: "Transparència", short: "Transparència", Icon: IconShield, tile: "bg-[#636366]" },
-      { to: "/ia-local", label: "IA local · revisió", short: "IA local", Icon: IconSeal, tile: "bg-[#5ac8fa]" },
-      { to: "/debat-tv", label: "Debat TV", short: "Debat TV", Icon: IconTv, tile: "bg-[#ff2d55]", soon: "Fase 3" },
+      { to: "/cercador", label: "Cercador", short: "Cercador", Icon: IconSearch, tile: "bg-[#34c759]" },
     ],
   },
 ];
+const FOOTER: Item = { to: "/transparencia", label: "Transparència i metodologia", short: "Transparència", Icon: IconShield, tile: "bg-[#636366]" };
 const ALL = SECTIONS.flatMap((s) => s.items);
-const TABS = ["/", "/temes", "/verificador", "/validador"]; // barra de pestanyes del mòbil (la resta, a «Més»)
+const TABS = ["/", "/temes", "/mitjans", "/cercador"]; // barra de pestanyes del mòbil (Transparència, a «Més»)
 
 function Tile({ item, size = "h-7 w-7" }: { item: Item; size?: string }) {
   return (
@@ -121,6 +102,7 @@ export function Layout() {
             </div>
           ))}
         </nav>
+        <NavLink to={FOOTER.to} className="mt-6 block px-2 text-xs text-slate-500 underline-offset-2 hover:underline">{FOOTER.label}</NavLink>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -189,6 +171,12 @@ export function Layout() {
                 </div>
               </div>
             ))}
+            <div className="overflow-hidden rounded-[12px] bg-white">
+              <NavLink to={FOOTER.to} className="flex items-center gap-3 px-4 py-2.5 text-[16px]">
+                <Tile item={FOOTER} />
+                <span className="flex-1">{FOOTER.label}</span>
+              </NavLink>
+            </div>
           </div>
         </div>
       )}

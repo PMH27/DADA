@@ -17,6 +17,9 @@ type P = { className?: string };
 export const IconNews = (p: P) => (
   <Svg {...p}><rect x="3.5" y="4.5" width="13" height="15" rx="2" /><path d="M16.5 8.5h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13" /><path d="M7 8.5h6M7 12h6M7 15.5h4" /></Svg>
 );
+export const IconSearch = (p: P) => (
+  <Svg {...p}><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></Svg>
+);
 export const IconBuilding = (p: P) => (
   <Svg {...p}><path d="M4 20.5h16M5.5 20.5V9.5L12 5l6.5 4.5v11" /><path d="M9 20.5v-5h6v5M9 11.5h.01M12 11.5h.01M15 11.5h.01" /></Svg>
 );

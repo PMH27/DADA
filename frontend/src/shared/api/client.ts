@@ -677,3 +677,19 @@ export interface AutoClassification {
   computed_at: string;
 }
 export interface AutoClassificationList { notice: string; items: AutoClassification[]; alerts: number }
+
+/** Cercador de posicionament (`GET /api/search`, ADR 0018). */
+export interface SearchAxis { value: number | null; n: number; note: string | null }
+export interface SearchHeadline {
+  article_id: number; title: string; url: string; published_at: string; angles: string[];
+  esquerra_dreta: number | null; nacional: number | null; evidence: string; engine: string; ai_assisted: boolean;
+}
+export interface SearchOutlet {
+  slug: string; name: string; n: number; angles: { angle: string; label: string; pct: number }[];
+  indeterminate: number; pending: number; axes: { esquerra_dreta: SearchAxis; nacional: SearchAxis };
+  general: { esquerra_dreta: number | null; nacional: number | null }; headlines: SearchHeadline[];
+}
+export interface SearchResult {
+  query: string; terms: { synonyms: string[]; ai: string[] }; days: number; total: number; pending: number;
+  outlets: SearchOutlet[]; map: { slug: string; name: string; esquerra_dreta: number; nacional: number; n: number }[]; notice: string;
+}

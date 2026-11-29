@@ -34,6 +34,10 @@ def bootstrap(force_demo_data: bool = False) -> dict:
                 result["actors"] = load_actor_fixtures(session, settings.fixtures_dir)
             result["rebased_dates"] = rebase_demo_dates(session, settings.fixtures_dir)
         result["processing"] = process_articles(session)
+        if settings.is_demo or force_demo_data:  # anàlisi d'IA fixa dels titulars sintètics (Cercador fora de línia)
+            from dada.modules.search.angles import apply_demo_angles
+
+            result["demo_angles"] = apply_demo_angles(session, settings.fixtures_dir)
         result["contradictions"] = detect_contradictions(session)  # només marca parells «pendent de revisió humana»  # clustering + framing dels articles nous
     log.info("Bootstrap complet (mode=%s): %s", settings.dada_mode, result)
     return result
