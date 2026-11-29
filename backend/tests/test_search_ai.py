@@ -178,3 +178,18 @@ def test_local_queue_is_capped_while_the_computer_is_off(settings_env, monkeypat
         for _ in range(6):
             SC.run_angle_pass(s)
         assert len(s.exec(select(AIJob).where(AIJob.kind == "article_angle")).all()) == SC.MAX_LOCAL_JOBS == 2
+
+
+@respx.mock
+def test_reasoning_effort_is_sent_only_when_configured(settings_env, monkeypatch):
+    """Models que «pensen» (p. ex. openai/gpt-oss-120b): amb esforç baix gasten molts menys tokens del límit gratuït."""
+    monkeypatch.setenv("ANGLE_AI_API_KEY", "gsk_" + "x" * 40)
+    monkeypatch.setenv("ANGLE_AI_MODEL", "openai/gpt-oss-120b")
+    config_mod.get_settings.cache_clear()
+    route = respx.post(URL).mock(return_value=groq_reply({"items": []}))
+    GroqEngine(config_mod.get_settings()).complete_json("s", "u")
+    assert "reasoning_effort" not in json.loads(route.calls[0].request.content)
+    monkeypatch.setenv("ANGLE_AI_REASONING_EFFORT", "low")
+    config_mod.get_settings.cache_clear()
+    GroqEngine(config_mod.get_settings()).complete_json("s", "u")
+    assert json.loads(route.calls[1].request.content)["reasoning_effort"] == "low"
