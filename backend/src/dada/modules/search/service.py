@@ -24,7 +24,7 @@ from dada.domain.models import Article, ArticleAngle, Outlet, SearchExpansion
 from dada.modules.press.auto_classification import effective_value, published_map
 from dada.modules.search.ai_engine import EngineError, GroqEngine
 from dada.modules.search.angles import ANGLE_LABELS
-from dada.modules.search.scheduler import budget_left, log_call
+from dada.modules.search.scheduler import expansion_allowed, log_call
 
 log = logging.getLogger(__name__)
 
@@ -153,7 +153,7 @@ def ai_terms(session: Session, q: str, settings: Settings, engine: GroqEngine | 
     if row is not None and (row.created_at.replace(tzinfo=row.created_at.tzinfo or UTC)) > now - timedelta(days=EXPANSION_DAYS):
         return list(row.terms or [])
     engine = engine or GroqEngine(settings)
-    if not engine.available or budget_left(session, settings, now)[0] <= 0:
+    if not engine.available or not expansion_allowed(session, settings, now):
         return []
     try:
         raw = engine.complete_json(EXPANSION_SYSTEM, q.strip())

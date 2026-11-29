@@ -21,6 +21,8 @@ from dada.modules.search.ai_engine import EngineBusy, EngineError, GroqEngine, I
 log = logging.getLogger(__name__)
 TASKS = ("article_angle", "search_expansion")
 MAX_ATTEMPTS = 3
+MAX_LOCAL_JOBS = 2  # feines d'angles pendents a la cua de l'ordinador (si és apagat, la cua no creix i el validador no espera)
+EXPANSION_SHARE = 4  # les ampliacions de consulta (públic) només poden gastar 1/4 del pressupost diari
 
 
 def _count_since(session: Session, since: datetime) -> int:
@@ -29,9 +31,20 @@ def _count_since(session: Session, since: datetime) -> int:
     )).one()
 
 
-def requests_today(session: Session, now: datetime | None = None) -> int:
+def requests_today(session: Session, now: datetime | None = None, *, task: str | None = None) -> int:
     now = now or datetime.now(UTC)
-    return _count_since(session, now.replace(hour=0, minute=0, second=0, microsecond=0))
+    since = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if task is None:
+        return _count_since(session, since)
+    return session.exec(select(func.count()).select_from(AIDecisionLog).where(
+        AIDecisionLog.provider == GroqEngine.name, AIDecisionLog.task == task, col(AIDecisionLog.created_at) >= since,
+    )).one()
+
+
+def expansion_allowed(session: Session, settings: Settings, now: datetime | None = None) -> bool:
+    """El públic pot ampliar consultes amb IA fins a 1/4 del pressupost diari; la resta queda per analitzar titulars."""
+    cap = max(1, settings.angle_ai_daily_requests // EXPANSION_SHARE)
+    return requests_today(session, now, task="search_expansion") < cap and budget_left(session, settings, now)[0] > 0
 
 
 def budget_left(session: Session, settings: Settings, now: datetime | None = None) -> tuple[int, str | None]:
@@ -96,7 +109,7 @@ def run_angle_pass(session: Session, settings: Settings | None = None, *, engine
     res: dict = {"batches": 0, "scored": 0, "discarded": 0, "stopped": None, "queued_local": 0}
     size = max(1, settings.angle_ai_batch)
     if not engine.available:
-        if local_jobs.enabled(settings):
+        if local_jobs.enabled(settings) and local_jobs.pending_count(session, "article_angle") < MAX_LOCAL_JOBS:
             pairs = _pending(session, size * 5, local_jobs.queued_article_ids(session))
             batches = [AG.build_batch(b) for b in make_batches(pairs, size)]
             if batches and local_jobs.enqueue_article_angles(session, batches):

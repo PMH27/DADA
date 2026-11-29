@@ -160,3 +160,21 @@ def test_nothing_without_any_engine(settings_env):
     with Session(get_engine()) as s:
         assert SC.run_angle_pass(s) == {"batches": 0, "scored": 0, "discarded": 0, "stopped": None, "queued_local": 0}
     assert GroqEngine(settings_env).available is False
+
+
+def test_local_queue_is_capped_while_the_computer_is_off(settings_env, monkeypatch):
+    """Amb l'ordinador apagat, la cua no creix sense límit (i no endarrereix les feines del validador)."""
+    monkeypatch.setenv("WORKER_TOKEN", "w" * 32)
+    monkeypatch.setenv("ANGLE_AI_BATCH", "2")
+    config_mod.get_settings.cache_clear()
+    bootstrap()
+    with Session(get_engine()) as s:
+        for job in s.exec(select(AIJob)).all():
+            s.delete(job)
+        for row in s.exec(select(ArticleAngle)).all():
+            row.engine = "rules"
+            s.add(row)
+        s.commit()
+        for _ in range(6):
+            SC.run_angle_pass(s)
+        assert len(s.exec(select(AIJob).where(AIJob.kind == "article_angle")).all()) == SC.MAX_LOCAL_JOBS == 2

@@ -142,3 +142,14 @@ def test_ai_expansion_failure_falls_back_to_synonyms(groq_client):
     respx.post(URL).mock(return_value=httpx.Response(500))
     body = search(groq_client, q="lloguer").json()
     assert body["terms"]["ai"] == [] and body["outlets"]
+
+
+@respx.mock
+def test_query_expansion_cannot_eat_the_headline_budget(groq_client, monkeypatch):
+    """Les cerques del públic només poden gastar una quarta part del pressupost diari; la resta és per analitzar titulars."""
+    monkeypatch.setenv("ANGLE_AI_DAILY_REQUESTS", "8")
+    config_mod.get_settings.cache_clear()
+    route = respx.post(URL).mock(return_value=httpx.Response(200, json={"choices": [{"message": {"content": '{"terms": ["pisos"]}'}}]}))
+    for word in ["habitatge", "lloguer", "rodalies", "atur", "energia", "sanitat"]:
+        search(groq_client, q=word)
+    assert route.call_count == 2  # 8 // 4

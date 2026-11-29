@@ -86,6 +86,10 @@ def enqueue_outlet_framing(session: Session, clusters: list[dict], ref: str) -> 
     })
 
 
+def pending_count(session: Session, kind: str) -> int:
+    return len(session.exec(select(AIJob.id).where(AIJob.kind == kind, col(AIJob.status).in_(["queued", "running"]))).all())
+
+
 def queued_article_ids(session: Session) -> set[int]:
     """Titulars que ja són en una feina d'angles pendent o en curs (per no encuar-los dues vegades)."""
     ids: set[int] = set()
