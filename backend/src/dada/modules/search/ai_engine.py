@@ -32,6 +32,7 @@ class GroqEngine:
         self.base = (settings.angle_ai_base_url or "").rstrip("/")
         self.key = settings.angle_ai_api_key.get_secret_value() if settings.angle_ai_api_key else None
         self.model = settings.angle_ai_model
+        self.reasoning_effort = settings.angle_ai_reasoning_effort
         self._client = client
 
     @property
@@ -43,6 +44,8 @@ class GroqEngine:
             raise EngineError("motor sense configurar")
         body = {"model": self.model, "temperature": 0, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if self.reasoning_effort:  # models que «pensen» abans de respondre: menys esforç = molts menys tokens del límit gratuït
+            body["reasoning_effort"] = self.reasoning_effort
         headers = {"Authorization": f"Bearer {self.key}", "User-Agent": "DADA-cercador/0.1"}
         client = self._client or httpx.Client(timeout=60)
         try:

@@ -108,6 +108,7 @@ class Settings(BaseSettings):
     angle_ai_base_url: str = "https://api.groq.com/openai/v1"
     angle_ai_api_key: SecretStr | None = None
     angle_ai_model: str | None = None
+    angle_ai_reasoning_effort: Literal["low", "medium", "high"] | None = None  # només per a models que raonen (gpt-oss)
     angle_ai_daily_requests: int = 200  # peticions al dia (anàlisi de titulars + ampliació de consultes)
     angle_ai_per_minute: int = 20
     angle_ai_batch: int = 20  # titulars per petició
