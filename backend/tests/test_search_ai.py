@@ -64,7 +64,8 @@ def test_batch_hides_outlet_names_and_validates_literal_quotes(db):
     first, second = out[private["A1"]["article_id"]], out[private["A2"]["article_id"]]
     assert first.esquerra_dreta == 1 and first.evidence
     assert second.esquerra_dreta is None and second.nacional is None and second.evidence == "" and second.angles == ["economic"]
-    assert private["A3"]["article_id"] not in out and private["A4"]["article_id"] not in out
+    assert out[private["A3"]["article_id"]].angles == ["indeterminat"]  # angle fora de llista: sense angle clar
+    assert out[private["A4"]["article_id"]].esquerra_dreta == 3  # fora d'escala: s'ajusta a +3
 
 
 @respx.mock
@@ -73,7 +74,7 @@ def test_pass_scores_batches_and_logs(db):
     res = SC.run_angle_pass(db)
     assert route.called and res["batches"] >= 1 and res["scored"] > 0 and res["stopped"] is None
     rows = scored(db)
-    assert rows and all(r.model == "model-de-prova" and r.prompt_version == "angle-v1" and r.esquerra_dreta == 1 for r in rows)
+    assert rows and all(r.model == "model-de-prova" and r.prompt_version == AG.PROMPT_VERSION and r.esquerra_dreta == 1 for r in rows)
     logs = db.exec(select(AIDecisionLog).where(AIDecisionLog.task == "article_angle")).all()
     assert len(logs) == res["batches"] and all(log.provider == "groq" for log in logs)
     sent = json.loads(route.calls[0].request.content)
@@ -225,4 +226,25 @@ def test_angle_names_with_accents_or_labels_are_accepted(db):
     out = AG.validate(raw, private, reasons)
     ids = [private[f"A{n}"]["article_id"] for n in range(1, 5)]
     assert out[ids[0]].angles == ["economic"] and out[ids[1]].angles == ["politic", "huma"] and out[ids[2]].angles == ["seguretat"]
-    assert ids[3] not in out and reasons["angle_desconegut"] == 1
+    assert out[ids[3]].angles == ["indeterminat"] and reasons["angle_indeterminat"] == 1
+
+
+def test_lenient_schema_and_off_list_topics(db):
+    """Esports o cultura no encaixen en cap angle: «indeterminat» amb eixos; camps buits o en text s'arreglen; la resta es compta."""
+    from collections import Counter
+
+    pairs = db.exec(select(Article, Outlet).join(Outlet, Outlet.id == Article.outlet_id).limit(5)).all()
+    user, private = AG.build_batch(pairs)
+    raw = answer(user)
+    raw["items"][0]["angles"] = ["esportiu"]                                     # fora de llista → indeterminat
+    raw["items"][1].update({"esquerra_dreta": None, "nacional": "1", "evidence": None, "angles": "economic"})
+    raw["items"][2].update({"esquerra_dreta": 5, "nacional": -4.0})              # fora d'escala → s'ajusta a ±3
+    raw["items"][3]["esquerra_dreta"] = "molt"                                   # no és un número → es descarta
+    reasons = Counter()
+    out = AG.validate(raw, private, reasons)
+    ids = [private[f"A{n}"]["article_id"] for n in range(1, 6)]
+    assert out[ids[0]].angles == ["indeterminat"] and out[ids[0]].esquerra_dreta == 1
+    assert out[ids[1]].angles == ["economic"] and out[ids[1]].esquerra_dreta is None  # sense cita i no neutral: sense eixos
+    assert (out[ids[2]].esquerra_dreta, out[ids[2]].nacional) == (3, -3)
+    assert ids[3] not in out and reasons["esquema:esquerra_dreta"] == 1 and reasons["angle_indeterminat"] == 1
+    assert AG.PROMPT_VERSION == "angle-v2" and "indeterminat" in AG.SYSTEM_PROMPT
