@@ -37,9 +37,10 @@ MAX_AI_TERMS = 8
 EXPANSION_DAYS = 7
 CACHE_S = 300
 AI_ENGINES = ("groq", "ollama", "demo")
-EXPANSION_PROMPT = "search-expansion-v1"
+EXPANSION_PROMPT = "search-expansion-v2"
 EXPANSION_SYSTEM = ('Ets un documentalista de premsa. Per a la consulta de l\'usuari, dona fins a 8 termes de cerca relacionats '
-                    '(sinònims, conceptes propers i la traducció), en català i castellà, de 1 a 3 paraules cadascun. '
+                    '(sinònims, conceptes i temes propers, i la traducció), en català i castellà, de 1 a 3 paraules cadascun, '
+                    'sense parèntesis ni etiquetes d\'idioma i sense repetir la consulta. '
                     'Respon només amb JSON {"terms": [...]}')
 
 _cache: dict[tuple, tuple[float, SearchOut]] = {}
@@ -138,7 +139,7 @@ def _clean_terms(raw: object, q: str) -> list[str]:
         if not isinstance(t, str):
             continue
         t = " ".join(t.split())
-        if not 2 <= len(t) <= 40 or normalize(t) in seen:
+        if not 2 <= len(t) <= 40 or normalize(t) in seen or any(c in t for c in "()[]{}:"):  # sense etiquetes d'idioma
             continue
         seen.add(normalize(t))
         out.append(t)
@@ -151,7 +152,7 @@ def ai_terms(session: Session, q: str, settings: Settings, engine: GroqEngine | 
     key = " ".join(_query_words(q))[:100]
     row = session.get(SearchExpansion, key)
     if row is not None and (row.created_at.replace(tzinfo=row.created_at.tzinfo or UTC)) > now - timedelta(days=EXPANSION_DAYS):
-        return list(row.terms or [])
+        return _clean_terms({"terms": row.terms or []}, q)  # també filtra termes desats amb una versió anterior del prompt
     engine = engine or GroqEngine(settings)
     if not engine.available or not expansion_allowed(session, settings, now):
         return []
