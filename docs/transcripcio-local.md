@@ -124,6 +124,25 @@ python scripts\transcriu.py --treballador --servidor https://dada-api-production
 L'ordinador pregunta cada 15 s si hi ha feina, la fa i retorna el resultat; si l'apagues, les feines esperen a la cua. Els fitxers
 d'àudio que pugis a la web no passen per aquí: els transcriu el servidor amb Speechmatics.
 
+### YouTube: «Sign in to confirm you're not a bot»
+
+YouTube, de vegades, bloqueja les baixades d'una connexió fins que s'hi «inicia sessió». La solució és que yt-dlp faci servir les
+**galetes** d'un navegador on tinguis la sessió de YouTube oberta (només es llegeixen al teu ordinador; no s'envien a DADA):
+
+1. Obre **Firefox**, entra a youtube.com i inicia sessió (val més un compte de Google secundari: YouTube pot marcar els comptes
+   que es fan servir amb eines de baixada).
+2. Engega el treballador amb:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1 -Cookies firefox
+   ```
+   (es combina amb la resta: `-Dispositiu cuda -Cookies firefox`). Amb `transcriu.py` directament: `--cookies-navegador firefox`.
+3. **Chrome i Edge** a Windows xifren les galetes i sovint yt-dlp no les pot llegir («Could not copy Chrome cookie database» o
+   «Failed to decrypt with DPAPI»): tanca'ls del tot o fes servir Firefox. Alternativa: exporta un `cookies.txt` (format Netscape)
+   amb una extensió i passa'l amb `-FitxerCookies C:\camí\cookies.txt`. Aquest fitxer és tan sensible com una contrasenya: no el
+   posis mai dins del repositori.
+
+Si no vols fer servir galetes: descarrega el vídeo o l'àudio pel teu compte i puja el fitxer (Validador → Vídeo → «Transcriu un fitxer»).
+
 ## 6. Límits i avisos
 
 - **Diarització:** pyannote s'equivoca sobretot quan les veus es trepitgen o en intervencions molt curtes. Revisa l'assignació.

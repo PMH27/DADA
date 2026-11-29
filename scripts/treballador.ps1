@@ -1,9 +1,13 @@
 ﻿# Connecta el teu ordinador a DADA perquè transcrigui els enllaços que enganxes a la web (Validador → Vídeo).
 # Deixa aquesta finestra oberta: cada 15 s pregunta si hi ha feina. Ctrl+C per aturar-lo.
-# Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Dispositiu cpu|cuda] [-SenseParlants] [-Oblida]
+# Ús:  powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1  [-Dispositiu cpu|cuda] [-Cookies firefox] [-SenseParlants] [-Oblida]
 param(
     [string]$Servidor = "https://dada-api-production-d32d48d7.up.railway.app",
     [ValidateSet("auto", "cpu", "cuda")][string]$Dispositiu = "auto",  # -Dispositiu cpu per no intentar la GPU
+    # Si YouTube diu «Sign in to confirm you're not a bot»: navegador on tens la sessió de YouTube oberta (Firefox és el més fiable
+    # a Windows) o un fitxer cookies.txt exportat
+    [ValidateSet("firefox", "chrome", "edge", "brave", "opera", "vivaldi", "chromium")][string]$Cookies = "",
+    [string]$FitxerCookies = "",
     [switch]$SenseParlants,  # no demanis el token de Hugging Face ni separis parlants
     [switch]$Oblida          # esborra els tokens que aquest ordinador recorda i torna-los a demanar
 )
@@ -66,6 +70,17 @@ if ($asked -and (Ask-YesNo "Vols que aquest ordinador recordi els tokens i no te
     Write-Host "  Desats. La propera vegada no et caldrà enganxar-los."
 }
 $extra = @()
+if ($FitxerCookies) {
+    if (-not (Test-Path $FitxerCookies)) { throw "No trobo el fitxer de galetes: $FitxerCookies" }
+    $extra += @("--cookies", (Resolve-Path $FitxerCookies).Path)
+    Write-Host "YouTube: faré servir les galetes del fitxer $FitxerCookies."
+} elseif ($Cookies) {
+    $extra += @("--cookies-navegador", $Cookies)
+    Write-Host "YouTube: faré servir les galetes de $Cookies (hi has de tenir la sessió de YouTube oberta)."
+    if ($Cookies -in @("chrome", "edge", "brave", "opera", "vivaldi", "chromium")) {
+        Write-Host "  Si falla en llegir-les, tanca del tot el navegador (també la icona de la safata) o fes servir Firefox." -ForegroundColor Yellow
+    }
+}
 if (-not $env:HF_TOKEN) { $extra += "--sense-parlants"; Write-Host "Sense token de Hugging Face: transcriuré sense separar parlants." }
 else { Write-Host "Separació de parlants activada (pyannote)." }
 

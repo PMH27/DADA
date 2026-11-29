@@ -31,3 +31,6 @@ frontend/*.tsbuildinfo
 # Playwright
 frontend/test-results/
 frontend/playwright-report/
+
+# galetes exportades per a yt-dlp (són com una contrasenya)
+cookies*.txt

@@ -189,6 +189,8 @@ Cada bloc acaba amb tests en verd i un commit.
   pyannote falla, i `treballador.ps1` buida el teclat abans de cada pregunta (l'Enter de més d'enganxar saltava el token de HF), confirma
   si es deixa buit i pot recordar els tokens (variables d'usuari, `-Oblida`). La web recorda la feina en curs (`localStorage`).
   Prova de punta a punta: `tests/test_video_verifier_e2e.py`.
+  **YouTube «not a bot» (2026-11-29):** `-Cookies firefox|chrome|edge…` / `-FitxerCookies` (→ `--cookies-navegador`/`--cookies`,
+  `cookiesfrombrowser`/`cookiefile` de yt-dlp); errors de baixada explicats en català sense codis ANSI (`DownloadProblem`).
 - **Indicadors (2a tanda, 2026-11-28):** renda per persona/llar (`ECV3943`/`ECV3907`, `ECV4275`/`ECV4257`, €), lloguer IPC (`IPC291806`/`IPC296459`),
   població estrangera (`ECP701`/`ECP183197`), nascuts a l'estranger (`ECP239561`), ocupats EPA (`EPA387796`, `scale: 1000`). El motor accepta
   xifres en euros només contra sèries en euros. `renda_real`/poder adquisitiu → «No verificable». Sense sèrie: pensions, afiliació, salaris, dèficit.

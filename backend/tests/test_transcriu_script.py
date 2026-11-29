@@ -307,3 +307,29 @@ def test_worker_sends_transcript_without_speakers_if_diarization_fails(tr):
     assert tr.diarize_or_skip(None, "cpu", args, run=no_license) == []
     turns = [tr.Turn(0, 1, "SPEAKER_00")]
     assert tr.diarize_or_skip(None, "cpu", args, run=lambda *a: turns) == turns
+
+
+def test_youtube_bot_check_gives_a_clear_message_and_cookies_are_passed(tr, tmp_path, monkeypatch):
+    raw = ("\x1b[0;31mERROR:\x1b[0m [youtube] I5bj2PS7Di0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or "
+           "--cookies for the authentication.")
+    msg = tr.explain_download_error(RuntimeError(raw))
+    assert msg.startswith("YouTube demana iniciar sessió") and "-Cookies firefox" in msg and len(msg) <= 300
+    assert "\x1b" not in tr.explain_download_error(RuntimeError("\x1b[0;31mERROR:\x1b[0m Video unavailable"))
+    assert "Firefox" in tr.explain_download_error(RuntimeError("Could not copy Chrome cookie database"))
+    assert tr.ytdlp_options(tmp_path, "firefox")["cookiesfrombrowser"] == ("firefox",)
+    both = tr.ytdlp_options(tmp_path, "firefox", "C:/galetes.txt")
+    assert both["cookiefile"] == "C:/galetes.txt" and "cookiesfrombrowser" not in both
+    assert "cookiesfrombrowser" not in tr.ytdlp_options(tmp_path) and "cookiefile" not in tr.ytdlp_options(tmp_path)
+    assert tr.parse_args(["x", "--cookies-navegador", "edge"]).cookies_navegador == "edge"
+    monkeypatch.setenv("DADA_COOKIES_NAVEGADOR", "firefox")
+    assert tr.parse_args(["x"]).cookies_navegador == "firefox"
+
+    # al treballador, l'error explicat arriba a la web sense el nom de l'excepció ni codis de color
+    args = tr.parse_args(["--treballador", "--servidor", "https://dada.example"])
+    api = FakeAPI([{"id": "y1", "url": "https://youtu.be/x", "language": "ca"}])
+
+    def work(job):
+        raise tr.DownloadProblem(msg)
+
+    tr.run_worker(api, args, once=True, work=work)
+    assert api.failures == [("y1", msg)]
