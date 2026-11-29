@@ -333,3 +333,13 @@ def test_youtube_bot_check_gives_a_clear_message_and_cookies_are_passed(tr, tmp_
 
     tr.run_worker(api, args, once=True, work=work)
     assert api.failures == [("y1", msg)]
+
+
+def test_missing_browser_cookies_and_explicit_profile(tr, tmp_path):
+    raw = ("could not find firefox cookies database in 'C:\\\\Users\\\\x\\\\AppData\\\\Roaming\\\\Mozilla\\\\Firefox\\\\Profiles', "
+           "'C:\\\\Users\\\\x\\\\AppData\\\\Local\\\\Packages\\\\Mozilla.Firefox_n80bbvh6b1yt2\\\\LocalCache\\\\Roaming\\\\Mozilla\\\\Firefox\\\\Profiles'")
+    msg = tr.explain_download_error(RuntimeError(raw))
+    assert msg.startswith("No trobo les galetes de firefox") and "-PerfilCookies" in msg and len(msg) + 36 <= 300
+    profile = "C:\\Users\\x\\AppData\\Roaming\\Mozilla\\Firefox\\Profiles\\abcd.default-release"
+    assert tr.ytdlp_options(tmp_path, "firefox", None, profile)["cookiesfrombrowser"] == ("firefox", profile)
+    assert tr.parse_args(["x", "--cookies-navegador", "firefox", "--perfil-cookies", profile]).perfil_cookies == profile

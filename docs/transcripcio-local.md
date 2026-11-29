@@ -136,6 +136,9 @@ YouTube, de vegades, bloqueja les baixades d'una connexió fins que s'hi «inici
    powershell -ExecutionPolicy Bypass -File scripts\treballador.ps1 -Cookies firefox
    ```
    (es combina amb la resta: `-Dispositiu cuda -Cookies firefox`). Amb `transcriu.py` directament: `--cookies-navegador firefox`.
+   L'script busca sol el perfil de Firefox que té galetes (també el de la versió de la Microsoft Store) i, si no en troba cap,
+   t'ho diu abans de demanar-te els tokens: vol dir que Firefox no hi és instal·lat o no s'hi ha obert mai. Si tens diversos
+   perfils, pots triar-ne un amb `-PerfilCookies C:\camí\al\perfil` (Firefox → `about:profiles` → «Carpeta arrel»).
 3. **Chrome i Edge** a Windows xifren les galetes i sovint yt-dlp no les pot llegir («Could not copy Chrome cookie database» o
    «Failed to decrypt with DPAPI»): tanca'ls del tot o fes servir Firefox. Alternativa: exporta un `cookies.txt` (format Netscape)
    amb una extensió i passa'l amb `-FitxerCookies C:\camí\cookies.txt`. Aquest fitxer és tan sensible com una contrasenya: no el

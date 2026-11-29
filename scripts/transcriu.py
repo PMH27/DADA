@@ -199,7 +199,8 @@ COOKIE_BROWSERS = ("firefox", "chrome", "edge", "brave", "opera", "vivaldi", "ch
 _ANSI = __import__("re").compile(r"\x1b\[[0-9;]*m")
 
 
-def ytdlp_options(folder: Path, cookies_browser: str | None = None, cookies_file: str | None = None) -> dict:
+def ytdlp_options(folder: Path, cookies_browser: str | None = None, cookies_file: str | None = None,
+                  cookies_profile: str | None = None) -> dict:
     """Opcions de yt-dlp. YouTube de vegades demana «confirma que no ets un bot»: amb les galetes d'un navegador on tens la
     sessió de YouTube oberta (`--cookies-navegador firefox`) o un fitxer cookies.txt (`--cookies`) ho deixa baixar."""
     opts = {
@@ -210,7 +211,8 @@ def ytdlp_options(folder: Path, cookies_browser: str | None = None, cookies_file
     if cookies_file:
         opts["cookiefile"] = cookies_file
     elif cookies_browser:
-        opts["cookiesfrombrowser"] = (cookies_browser,)
+        # el perfil (nom o carpeta) és opcional: sense, yt-dlp agafa el perfil per defecte del navegador
+        opts["cookiesfrombrowser"] = (cookies_browser, cookies_profile) if cookies_profile else (cookies_browser,)
     return opts
 
 
@@ -225,17 +227,22 @@ def explain_download_error(exc: BaseException) -> str:
     if "not a bot" in low or "sign in to confirm" in low:
         return ("YouTube demana iniciar sessió (detecció de bots). Engega el treballador amb -Cookies firefox (o chrome/edge), "
                 "amb la sessió de YouTube oberta en aquest navegador; o puja el fitxer d'àudio. Vegeu docs/transcripcio-local.md.")
+    if "could not find" in low and "cookies database" in low:
+        browser = next((b for b in COOKIE_BROWSERS if b in low), "el navegador")
+        return (f"No trobo les galetes de {browser} en aquest ordinador. Obre'l, inicia sessió a youtube.com i torna-ho a provar; "
+                "o tria el navegador que fas servir (-Cookies edge/chrome), indica'n el perfil (-PerfilCookies) o usa -FitxerCookies.")
     if "could not copy chrome cookie database" in low or "failed to decrypt" in low or "dpapi" in low:
         return ("No s'han pogut llegir les galetes del navegador (Chrome/Edge les protegeixen a Windows). Tanca'l del tot i torna-ho a "
                 "provar, o fes servir Firefox (-Cookies firefox) o un fitxer cookies.txt (-FitxerCookies).")
     return text
 
 
-def download_audio(url: str, folder: Path, cookies_browser: str | None = None, cookies_file: str | None = None) -> tuple[Path, dict]:
+def download_audio(url: str, folder: Path, cookies_browser: str | None = None, cookies_file: str | None = None,
+                   cookies_profile: str | None = None) -> tuple[Path, dict]:
     """Baixa només l'àudio amb yt-dlp (sense ffmpeg: PyAV, de faster-whisper, el descodifica)."""
     import yt_dlp
 
-    opts = ytdlp_options(folder, cookies_browser, cookies_file)
+    opts = ytdlp_options(folder, cookies_browser, cookies_file, cookies_profile)
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)
@@ -495,7 +502,7 @@ def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> t
     with tempfile.TemporaryDirectory(prefix="dada-transcriu-") as tmp:
         if is_url(source):
             print("  Baixant l'àudio…", file=sys.stderr, flush=True)
-            path, meta = download_audio(source, Path(tmp), args.cookies_navegador, args.cookies)
+            path, meta = download_audio(source, Path(tmp), args.cookies_navegador, args.cookies, args.perfil_cookies)
         else:
             path = Path(source)
             if not path.is_file():
@@ -609,6 +616,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--dispositiu", choices=["auto", "cuda", "cpu"], default="auto")
     p.add_argument("--cookies-navegador", choices=COOKIE_BROWSERS, default=os.environ.get("DADA_COOKIES_NAVEGADOR") or None,
                    help="llegeix les galetes de YouTube d'aquest navegador (si YouTube demana «confirma que no ets un bot»)")
+    p.add_argument("--perfil-cookies", default=os.environ.get("DADA_COOKIES_PERFIL") or None,
+                   help="perfil del navegador (nom o carpeta) d'on es llegeixen les galetes; per defecte, el principal")
     p.add_argument("--cookies", default=os.environ.get("DADA_COOKIES_FITXER") or None,
                    help="fitxer cookies.txt (format Netscape) amb les galetes de YouTube; té prioritat sobre --cookies-navegador")
     p.add_argument("--precisio", default=None, help="compute_type de faster-whisper (per defecte int8_float16 a GPU, int8 a CPU)")
@@ -638,7 +647,7 @@ def main(argv: list[str] | None = None) -> int:
         meta: dict = {}
         if is_url(args.font):
             print("Baixant l'àudio (només per a ús personal de verificació; respecta les condicions de la plataforma)…", file=sys.stderr)
-            path, meta = download_audio(args.font, Path(tmp), args.cookies_navegador, args.cookies)
+            path, meta = download_audio(args.font, Path(tmp), args.cookies_navegador, args.cookies, args.perfil_cookies)
         else:
             path = Path(args.font)
             if not path.is_file():
