@@ -195,17 +195,53 @@ def decode_audio_file(path: Path, sampling_rate: int = SAMPLE_RATE):
     return np.concatenate([c.reshape(-1) for c in chunks]).astype(np.float32) / 32768.0
 
 
-def download_audio(url: str, folder: Path) -> tuple[Path, dict]:
-    """Baixa només l'àudio amb yt-dlp (sense ffmpeg: PyAV, de faster-whisper, el descodifica)."""
-    import yt_dlp
+COOKIE_BROWSERS = ("firefox", "chrome", "edge", "brave", "opera", "vivaldi", "chromium", "safari", "whale")
+_ANSI = __import__("re").compile(r"\x1b\[[0-9;]*m")
 
+
+def ytdlp_options(folder: Path, cookies_browser: str | None = None, cookies_file: str | None = None) -> dict:
+    """Opcions de yt-dlp. YouTube de vegades demana «confirma que no ets un bot»: amb les galetes d'un navegador on tens la
+    sessió de YouTube oberta (`--cookies-navegador firefox`) o un fitxer cookies.txt (`--cookies`) ho deixa baixar."""
     opts = {
         "format": "bestaudio/best", "outtmpl": str(folder / "audio.%(ext)s"), "noplaylist": True,
         "quiet": True, "no_warnings": True, "restrictfilenames": True,
+        "color": {"stdout": "no_color", "stderr": "no_color"},  # sense codis de color als missatges que van a la web
     }
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        path = Path(ydl.prepare_filename(info))
+    if cookies_file:
+        opts["cookiefile"] = cookies_file
+    elif cookies_browser:
+        opts["cookiesfrombrowser"] = (cookies_browser,)
+    return opts
+
+
+class DownloadProblem(RuntimeError):
+    """Error de baixada ja explicat en català: s'envia tal qual a la web."""
+
+
+def explain_download_error(exc: BaseException) -> str:
+    """Missatge curt i entenedor (va a la web, ≤ 300 caràcters) per als errors de baixada més habituals."""
+    text = _ANSI.sub("", str(exc)).replace("ERROR: ", "").strip()
+    low = text.lower()
+    if "not a bot" in low or "sign in to confirm" in low:
+        return ("YouTube demana iniciar sessió (detecció de bots). Engega el treballador amb -Cookies firefox (o chrome/edge), "
+                "amb la sessió de YouTube oberta en aquest navegador; o puja el fitxer d'àudio. Vegeu docs/transcripcio-local.md.")
+    if "could not copy chrome cookie database" in low or "failed to decrypt" in low or "dpapi" in low:
+        return ("No s'han pogut llegir les galetes del navegador (Chrome/Edge les protegeixen a Windows). Tanca'l del tot i torna-ho a "
+                "provar, o fes servir Firefox (-Cookies firefox) o un fitxer cookies.txt (-FitxerCookies).")
+    return text
+
+
+def download_audio(url: str, folder: Path, cookies_browser: str | None = None, cookies_file: str | None = None) -> tuple[Path, dict]:
+    """Baixa només l'àudio amb yt-dlp (sense ffmpeg: PyAV, de faster-whisper, el descodifica)."""
+    import yt_dlp
+
+    opts = ytdlp_options(folder, cookies_browser, cookies_file)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            path = Path(ydl.prepare_filename(info))
+    except Exception as exc:  # noqa: BLE001 — DownloadError, galetes il·legibles…
+        raise DownloadProblem(explain_download_error(exc)) from None
     meta = {"title": info.get("title"), "channel": info.get("uploader") or info.get("channel"), "video_url": info.get("webpage_url") or url}
     return path, meta
 
@@ -459,7 +495,7 @@ def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> t
     with tempfile.TemporaryDirectory(prefix="dada-transcriu-") as tmp:
         if is_url(source):
             print("  Baixant l'àudio…", file=sys.stderr, flush=True)
-            path, meta = download_audio(source, Path(tmp))
+            path, meta = download_audio(source, Path(tmp), args.cookies_navegador, args.cookies)
         else:
             path = Path(source)
             if not path.is_file():
@@ -537,7 +573,8 @@ def run_worker(api: WorkerAPI, args: argparse.Namespace, *, once: bool = False, 
             vtt = work(job)
         except Exception as exc:  # noqa: BLE001 — qualsevol error es retorna al servidor i el bucle continua
             try:
-                api.fail(job["id"], f"{type(exc).__name__}: {exc}")
+                msg = str(exc) if isinstance(exc, DownloadProblem) else f"{type(exc).__name__}: {exc}"
+                api.fail(job["id"], _ANSI.sub("", msg))
             except OSError:
                 pass  # si no es pot avisar, la feina torna a la cua sola quan caduca el termini
             print(f"  → error: {exc}", file=sys.stderr)
@@ -570,6 +607,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--format", choices=["vtt", "json", "tots"], default="vtt")
     p.add_argument("--sortida", type=Path, default=Path("."), help="carpeta on es desa el resultat")
     p.add_argument("--dispositiu", choices=["auto", "cuda", "cpu"], default="auto")
+    p.add_argument("--cookies-navegador", choices=COOKIE_BROWSERS, default=os.environ.get("DADA_COOKIES_NAVEGADOR") or None,
+                   help="llegeix les galetes de YouTube d'aquest navegador (si YouTube demana «confirma que no ets un bot»)")
+    p.add_argument("--cookies", default=os.environ.get("DADA_COOKIES_FITXER") or None,
+                   help="fitxer cookies.txt (format Netscape) amb les galetes de YouTube; té prioritat sobre --cookies-navegador")
     p.add_argument("--precisio", default=None, help="compute_type de faster-whisper (per defecte int8_float16 a GPU, int8 a CPU)")
     return p.parse_args(argv)
 
@@ -597,7 +638,7 @@ def main(argv: list[str] | None = None) -> int:
         meta: dict = {}
         if is_url(args.font):
             print("Baixant l'àudio (només per a ús personal de verificació; respecta les condicions de la plataforma)…", file=sys.stderr)
-            path, meta = download_audio(args.font, Path(tmp))
+            path, meta = download_audio(args.font, Path(tmp), args.cookies_navegador, args.cookies)
         else:
             path = Path(args.font)
             if not path.is_file():
