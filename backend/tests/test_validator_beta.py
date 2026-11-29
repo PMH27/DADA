@@ -89,7 +89,7 @@ def test_models_match_migrations_head(tmp_path):
     try:
         with engine.connect() as conn:
             ctx = MigrationContext.configure(
-                conn, opts={"compare_type": False, "include_object": lambda o, n, t, r, c: not (t == "table" and (n or "").startswith("statement_fts"))}
+                conn, opts={"compare_type": False, "include_object": lambda o, n, t, r, c: not (t == "table" and (n or "").startswith(("statement_fts", "article_fts")))}
             )
             diff = compare_metadata(ctx, SQLModel.metadata)
         assert diff == [], diff

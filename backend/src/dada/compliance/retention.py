@@ -19,6 +19,7 @@ from dada.core.config import Settings, get_settings
 from dada.domain.models import (
     AIDecisionLog,
     Article,
+    ArticleAngle,
     ArticleFraming,
     Claim,
     Cluster,
@@ -74,6 +75,7 @@ def run_retention(
     local_ai_purge(session, now=now)  # text de tercers de les feines d'IA local (24 h) i feines velles (7 dies)
     art_ids = select(Article.id).where(old_articles)
     session.exec(delete(ArticleFraming).where(col(ArticleFraming.article_id).in_(art_ids)))
+    session.exec(delete(ArticleAngle).where(col(ArticleAngle.article_id).in_(art_ids)))  # l'anàlisi del Cercador va amb el titular
     session.exec(delete(Article).where(old_articles))
     session.exec(delete(ValidationClaimRef).where(
         col(ValidationClaimRef.run_id).in_(run_ids) | col(ValidationClaimRef.claim_id).in_(claim_ids)

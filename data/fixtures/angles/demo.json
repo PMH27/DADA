@@ -1,0 +1,368 @@
+{
+ "_nota": "ANÀLISI SINTÈTICA de demostració per al Cercador: no l'ha fet cap IA ni descriu cap mitjà real; els eixos parteixen de la classificació de demo i les cites són fragments literals dels titulars sintètics.",
+ "items": [
+  {
+   "title": "El Govern presenta un pla de xoc per millorar Rodalies amb 40 actuacions",
+   "angles": [
+    "institucional"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": 2,
+   "evidence": "El Govern presenta un pla de xoc"
+  },
+  {
+   "title": "Rodalies, un pla més sense traspàs de la infraestructura: «Continuem depenent de Madrid»",
+   "angles": [
+    "institucional"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": 3,
+   "evidence": "Rodalies, un pla més sense traspàs de"
+  },
+  {
+   "title": "Transport presenta un plan para Rodalies con inversiones de 1.200 millones hasta 2030",
+   "angles": [
+    "economic",
+    "institucional"
+   ],
+   "esquerra_dreta": 1,
+   "nacional": 0,
+   "evidence": "Transport presenta un plan para Rodalies con"
+  },
+  {
+   "title": "Rodalies: el nuevo plan promete menos retrasos, pero los usuarios dudan",
+   "angles": [
+    "institucional"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": -1,
+   "evidence": "Rodalies: el nuevo plan promete menos retrasos,"
+  },
+  {
+   "title": "El pla de Rodalies arrenca amb dubtes sobre el calendari i el finançament",
+   "angles": [
+    "institucional",
+    "economic"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 2,
+   "evidence": "El pla de Rodalies arrenca amb dubtes"
+  },
+  {
+   "title": "Presentat el pla de millora de Rodalies: calendari i principals obres",
+   "angles": [
+    "institucional"
+   ],
+   "esquerra_dreta": 1,
+   "nacional": 0,
+   "evidence": "Presentat el pla de millora de Rodalies:"
+  },
+  {
+   "title": "El Gobierno y la Generalitat acuerdan un plan para mejorar Rodalies",
+   "angles": [
+    "institucional"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": -1,
+   "evidence": "El Gobierno y la Generalitat acuerdan un"
+  },
+  {
+   "title": "Otro plan para Rodalies: el enésimo anuncio tras años de caos ferroviario",
+   "angles": [
+    "institucional"
+   ],
+   "esquerra_dreta": 1,
+   "nacional": -2,
+   "evidence": "Otro plan para Rodalies: el enésimo anuncio"
+  },
+  {
+   "title": "Els lloguers tornen a pujar: el preu mitjà a Barcelona supera els 1.100 euros",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": 2,
+   "evidence": "Els lloguers tornen a pujar: el preu"
+  },
+  {
+   "title": "La regulació dels lloguers, en perill: «El mercat expulsa les famílies del seu barri»",
+   "angles": [
+    "economic",
+    "social"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": 3,
+   "evidence": "La regulació dels lloguers, en perill: «El"
+  },
+  {
+   "title": "Vivienda: la oferta de pisos de alquiler cae un 18% en un año",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": -1,
+   "evidence": "Vivienda: la oferta de pisos de alquiler"
+  },
+  {
+   "title": "El Parlament debat la llei d'habitatge amb l'oposició dividida",
+   "angles": [
+    "economic",
+    "judicial"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 0,
+   "evidence": "El Parlament debat la llei d'habitatge amb"
+  },
+  {
+   "title": "Més d'un miler de famílies, en llista d'espera d'habitatge social",
+   "angles": [
+    "social",
+    "economic"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": 2,
+   "evidence": "Més d'un miler de famílies, en llista"
+  },
+  {
+   "title": "Los caseros disparan los alquileres mientras el Gobierno sigue sin topar los precios",
+   "angles": [
+    "economic",
+    "institucional"
+   ],
+   "esquerra_dreta": -2,
+   "nacional": -1,
+   "evidence": "Los caseros disparan los alquileres mientras el"
+  },
+  {
+   "title": "Emergencia habitacional: los jóvenes destinan más de la mitad de su sueldo al alquiler",
+   "angles": [
+    "economic",
+    "social"
+   ],
+   "esquerra_dreta": -3,
+   "nacional": -1,
+   "evidence": "Emergencia habitacional: los jóvenes destinan más de"
+  },
+  {
+   "title": "El Congreso tramita la reforma de la ley de vivienda con enmiendas de última hora",
+   "angles": [
+    "judicial",
+    "institucional"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": -1,
+   "evidence": "El Congreso tramita la reforma de la"
+  },
+  {
+   "title": "Comienza el debate de la reforma de la ley de vivienda en el Congreso",
+   "angles": [
+    "judicial",
+    "institucional"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 0,
+   "evidence": "Comienza el debate de la reforma de"
+  },
+  {
+   "title": "L'atur baixa a Catalunya i s'acosta als mínims de la sèrie",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": 2,
+   "evidence": "L'atur baixa a Catalunya i s'acosta als"
+  },
+  {
+   "title": "El paro baja en el tercer trimestre y el empleo marca un nuevo máximo",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": 2,
+   "nacional": 0,
+   "evidence": "El paro baja en el tercer trimestre"
+  },
+  {
+   "title": "El paro cae, pero la temporalidad sigue lastrando el mercado laboral",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": -1,
+   "evidence": "El paro cae, pero la temporalidad sigue"
+  },
+  {
+   "title": "El desempleo baja del 11% por primera vez en más de una década",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": -1,
+   "evidence": "El desempleo baja del 11% por primera"
+  },
+  {
+   "title": "El paro baja, pero España sigue a la cola de Europa en desempleo",
+   "angles": [
+    "economic",
+    "internacional"
+   ],
+   "esquerra_dreta": 2,
+   "nacional": -2,
+   "evidence": "El paro baja, pero España sigue a"
+  },
+  {
+   "title": "España lidera el paro de la UE aunque las cifras mejoran levemente",
+   "angles": [
+    "economic",
+    "internacional"
+   ],
+   "esquerra_dreta": 3,
+   "nacional": -3,
+   "evidence": "España lidera el paro de la UE"
+  },
+  {
+   "title": "El Gobierno celebra el descenso del paro; los expertos advierten de la calidad del empleo",
+   "angles": [
+    "economic",
+    "institucional"
+   ],
+   "esquerra_dreta": 2,
+   "nacional": -3,
+   "evidence": "El Gobierno celebra el descenso del paro;"
+  },
+  {
+   "title": "El empleo crece, pero la precariedad no remite: uno de cada cuatro contratos es temporal",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": -2,
+   "nacional": -1,
+   "evidence": "El empleo crece, pero la precariedad no"
+  },
+  {
+   "title": "Récord de afiliados a la Seguridad Social: el empleo de calidad, aún pendiente",
+   "angles": [
+    "economic",
+    "seguretat"
+   ],
+   "esquerra_dreta": -3,
+   "nacional": -1,
+   "evidence": "Récord de afiliados a la Seguridad Social:"
+  },
+  {
+   "title": "Maquillaje del paro: el Gobierno esconde a los fijos discontinuos",
+   "angles": [
+    "economic",
+    "institucional"
+   ],
+   "esquerra_dreta": 3,
+   "nacional": -3,
+   "evidence": "Maquillaje del paro: el Gobierno esconde a"
+  },
+  {
+   "title": "Radiografía del paro: qué sectores crean empleo y cuáles lo destruyen",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": -1,
+   "evidence": "Radiografía del paro: qué sectores crean empleo"
+  },
+  {
+   "title": "El paro baja en el tercer trimestre y la tasa se sitúa en el 10,9%",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": 1,
+   "nacional": 0,
+   "evidence": "El paro baja en el tercer trimestre"
+  },
+  {
+   "title": "El finançament singular, a debat: Catalunya reclama el control dels seus impostos",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": -2,
+   "nacional": 2,
+   "evidence": "El finançament singular, a debat: Catalunya reclama"
+  },
+  {
+   "title": "L'espoli fiscal continua: Catalunya aporta més del que rep, segons els nous càlculs",
+   "angles": [
+    "economic",
+    "judicial"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 3,
+   "evidence": "L'espoli fiscal continua: Catalunya aporta més del"
+  },
+  {
+   "title": "Govern i Estat, enfrontats pel nou model de finançament autonòmic",
+   "angles": [
+    "institucional",
+    "economic"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 2,
+   "evidence": "Govern i Estat, enfrontats pel nou model"
+  },
+  {
+   "title": "Finançament: Madrid dilata la negociació mentre l'infrafinançament s'agreuja",
+   "angles": [
+    "economic",
+    "politic"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 3,
+   "evidence": "Finançament: Madrid dilata la negociació mentre l'infrafinançament"
+  },
+  {
+   "title": "Comença la negociació del nou model de finançament autonòmic",
+   "angles": [
+    "institucional",
+    "economic"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 0,
+   "evidence": "Comença la negociació del nou model de"
+  },
+  {
+   "title": "El Govern exigeix una fiscalitat pròpia en la negociació del finançament",
+   "angles": [
+    "economic",
+    "institucional"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": 2,
+   "evidence": "El Govern exigeix una fiscalitat pròpia en"
+  },
+  {
+   "title": "La reforma de la financiación autonómica, entre la reivindicación catalana y el recelo de otras comunidades",
+   "angles": [
+    "economic"
+   ],
+   "esquerra_dreta": 2,
+   "nacional": 0,
+   "evidence": "La reforma de la financiación autonómica, entre"
+  },
+  {
+   "title": "El Gobierno abre la negociación de la financiación autonómica con las comunidades",
+   "angles": [
+    "institucional",
+    "economic"
+   ],
+   "esquerra_dreta": -1,
+   "nacional": -1,
+   "evidence": "El Gobierno abre la negociación de la"
+  },
+  {
+   "title": "El Gobierno convoca a las comunidades para reformar el sistema de financiación autonómica",
+   "angles": [
+    "institucional",
+    "economic"
+   ],
+   "esquerra_dreta": 0,
+   "nacional": 0,
+   "evidence": "El Gobierno convoca a las comunidades para"
+  }
+ ]
+}

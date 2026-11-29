@@ -1,0 +1,104 @@
+# Angle des del qual un titular explica un tema (Cercador, ADR 0018). Mateix format i mateix motor que config/focus.yaml
+# (`modules/press/focus.py`): termes (paraula sencera, forma canònica de config/synonyms.yaml), arrels (prefixos), frases i patrons.
+# Tot en minúscules i SENSE accents. És la capa per REGLES, instantània; la IA en segon pla la refina i hi afegeix els eixos.
+#
+# LÍMITS: llistes de paraules (no entenen ironia ni negacions); un titular pot tenir dos angles; etiquetes APROXIMADES.
+# No mesuren veritat ni la línia editorial del mitjà.
+version: 1
+pes_titular: 2
+min_puntuacio: 2
+# En cas d'empat, guanya el primer d'aquesta llista
+prioritat: [judicial, seguretat, internacional, institucional, identitari, economic, social, huma, politic]
+
+enfocaments:
+  economic:
+    etiqueta: Econòmic
+    descripcio: "Preus, costos, ocupació, impostos, empreses, pressupostos o indicadors econòmics."
+    termes: [preu, precio, preus, precios, cost, coste, lloguer, alquiler, hipoteca, inflacio, inflacion, ipc, pib, deficit, deute, deuda,
+             impost, impuesto, iva, irpf, salari, salario, sou, sueldo, atur, paro, ocupacio, empleo, empresa, empreses, empresas, mercat,
+             mercado, borsa, bolsa, inversio, inversion, pressupost, presupuesto, euros, milions, millones, financament, financiacion,
+             tarifa, factura, rendibilitat, beneficis, beneficios, exportacions, exportaciones, aranzel, arancel, aranzels, aranceles,
+             economia, economic, economica, economico]
+    arrels: [econom, inflac, fiscal, pressupost, presupuest, financ]
+    frases: [punts percentuals, puntos porcentuales]
+    patrons:
+      - {etiqueta: percentatge, regex: '\d+(?:[.,]\d+)?\s?(?:%|per cent|por ciento)'}
+      - {etiqueta: import, regex: '\d+(?:[.,]\d+)*\s?(?:€|euros|milions|millones)'}
+
+  social:
+    etiqueta: Social
+    descripcio: "Efectes sobre la població, serveis públics, desigualtat, habitatge com a dret, educació o sanitat."
+    termes: [veins, vecinos, veinat, barri, barrio, desnonament, desahucio, desnonaments, desahucios, pobresa, pobreza, desigualtat,
+             desigualdad, exclusio, exclusion, sanitat, sanidad, hospital, urgencies, urgencias, escola, escuela, educacio, educacion,
+             mestres, docentes, pensionistes, pensionistas, joves, jovenes, ciutadans, ciudadanos, inquilins, inquilinos,
+             sindicat, sindicato, sindicats, sindicatos, manifestacio, manifestacion, protesta, vaga, huelga, ajuda, ayuda, ajudes,
+             ayudas, social, socials, sociales, dependencia, emergencia habitacional]
+    arrels: [desnon, desahuc, inquil]
+    frases: [dret a l habitatge, derecho a la vivienda, llistes d espera, listas de espera, sense sostre, sin hogar]
+
+  politic:
+    etiqueta: Polític / partidista
+    descripcio: "Disputa entre partits, càlcul electoral, pactes, eleccions, declaracions de líders."
+    termes: [pp, psoe, junts, erc, vox, pnv, bildu, comuns, sumar, podemos, cup, cs, partit, partido, partits, partidos, eleccions,
+             elecciones, electoral, campanya, campana, enquesta, encuesta, vots, votos, pacte, pacto, pactes, pactos, negociacio,
+             negociacion, oposicio, oposicion, lider, candidat, candidato, coalicio, coalicion, investidura, mocio, mocion]
+    arrels: [electora, pacta, negoci]
+    frases: [moció de censura, mocion de censura]
+
+  judicial:
+    etiqueta: Judicial / legal
+    descripcio: "Tribunals, causes, sentències, recursos, fiscalia, jutges o legalitat."
+    termes: [jutge, juez, jutgessa, jueza, jutjat, juzgado, tribunal, suprem, supremo, constitucional, tsjc, fiscalia, fiscal, sentencia,
+             recurs, recurso, querella, imputat, imputado, investigat, investigado, judici, juicio, condemna, condena, absolucio,
+             absolucion, amnistia, indult, indulto, inhabilitacio, inhabilitacion, magistrat, magistrado, advocat, abogado, llei,
+             ley, decret, decreto, inconstitucional]
+    arrels: [judic, sentenc, querell, imputa, condemn, conden, magistra]
+    frases: [audiencia nacional, audiencia nacional]
+
+  institucional:
+    etiqueta: Institucional
+    descripcio: "Govern i administracions actuant com a institucions: traspassos, competències, plans, acords entre administracions."
+    termes: [govern, gobierno, generalitat, moncloa, ministeri, ministerio, conselleria, consell, consejo, parlament, parlamento,
+             congres, congreso, senat, senado, ajuntament, ayuntamiento, diputacio, diputacion, traspas, traspaso, competencies,
+             competencias, executiu, ejecutivo, administracio, administracion, institucio, institucion, decret, pla, plan, conveni,
+             convenio, comissio bilateral, comision bilateral]
+    arrels: [traspa, ministeri, minister, conseller, consejer]
+    frases: [consell de ministres, consejo de ministros, consell executiu, comissio bilateral, comision bilateral]
+
+  identitari:
+    etiqueta: Identitari / nacional
+    descripcio: "Llengua, identitat, sobirania, independència, unitat d'Espanya, símbols o model territorial."
+    termes: [catala, catalan, castella, castellano, llengua, lengua, immersio, inmersion, independencia, independentisme,
+             independentismo, sobirania, soberania, autodeterminacio, autodeterminacion, referendum, proces, unionisme, unionismo,
+             separatisme, separatismo, nacio, nacion, espanyolisme, espanolismo, constitucio, constitucion, bandera,
+             estelada, senyera, diada]
+    arrels: [independent, sobiran, soberan, separatis, unionis, espanyolis]
+    frases: [model territorial, modelo territorial, unitat d espanya, unidad de espana, concert economic, cupo catalan]
+
+  seguretat:
+    etiqueta: Seguretat / ordre públic
+    descripcio: "Delictes, policia, detencions, incidents, terrorisme, ocupacions, ordre públic."
+    termes: [policia, mossos, guardia, delicte, delito, robatori, robo, furt, hurto, agressio, agresion, assassinat, asesinato,
+             detingut, detenido, detinguts, detenidos, dete, deten, terrorisme, terrorismo, okupes, okupas, ocupacio, ocupacion,
+             crim, crimen, violencia, seguretat, seguridad, multireincidents, multirreincidentes, incidents, incidentes, carrega,
+             carga, disturbis, disturbios]
+    arrels: [detingu, detien, delinq, criminal, polici]
+    frases: [guardia civil, guardia urbana, ordre public, orden publico]
+
+  internacional:
+    etiqueta: Internacional
+    descripcio: "Unió Europea, altres països, organismes internacionals, comerç exterior o geopolítica."
+    termes: [brusselles, bruselas, ue, europa, europea, europeu, europeo, comissio europea, comision europea, otan, nato, eeuu, ee uu,
+             trump, xina, china, russia, rusia, ucraina, ucrania, israel, gaza, franca, francia, alemanya, alemania, onu, fmi, ocde,
+             internacional, estranger, extranjero, eurocambra, eurocamara]
+    arrels: [europe, internaciona]
+    frases: [unio europea, union europea, estats units, estados unidos, banc central europeu, banco central europeo]
+
+  huma:
+    etiqueta: Humà / testimonial
+    descripcio: "Històries de persones concretes, testimonis, víctimes, famílies i el seu dia a dia."
+    termes: [families, familias, familia, victima, victimes, victimas, testimoni, testimonio, mare, madre, pare, padre, fill, hijo,
+             avi, abuelo, nen, nino, nens, ninos, malalt, enfermo, ferit, herido, afectat, afectats, afectades, afectado, afectados,
+             drama, angoixa, angustia, llagrimes, lagrimas]
+    arrels: [testimon, victim, afecta]
+    frases: [no arriba a final de mes, no llega a fin de mes, explica com, cuenta como]
