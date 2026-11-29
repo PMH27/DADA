@@ -114,9 +114,10 @@ def test_daily_budget_is_respected(db, monkeypatch):
     monkeypatch.setenv("ANGLE_AI_DAILY_REQUESTS", "1")
     config_mod.get_settings.cache_clear()
     route = respx.post(URL).mock(side_effect=lambda req: groq_reply(answer(json.loads(req.content)["messages"][1]["content"])))
-    res = SC.run_angle_pass(db)
-    assert route.call_count == 1 and res["stopped"] == "budget" and SC.requests_today(db) == 1
-    assert SC.run_angle_pass(db)["batches"] == 0  # el pressupost del dia s'ha acabat
+    SC.run_angle_pass(db)  # només agafa els titulars que caben en el pressupost: un lot
+    assert route.call_count == 1 and SC.requests_today(db) == 1
+    again = SC.run_angle_pass(db)
+    assert again["batches"] == 0 and again["stopped"] == "budget" and route.call_count == 1  # el pressupost del dia s'ha acabat
 
 
 @respx.mock
@@ -193,3 +194,17 @@ def test_reasoning_effort_is_sent_only_when_configured(settings_env, monkeypatch
     config_mod.get_settings.cache_clear()
     GroqEngine(config_mod.get_settings()).complete_json("s", "u")
     assert json.loads(route.calls[1].request.content)["reasoning_effort"] == "low"
+
+
+def test_batches_pack_several_small_topics_together():
+    """Amb dades reals la majoria de temes tenen 1–2 titulars: cada petició s'ha d'omplir fins a la mida del lot."""
+    from types import SimpleNamespace as NS
+
+    o = NS(id=1)
+    arts = [NS(id=i, cluster_id=i // 2 if i < 6 else None) for i in range(10)]  # temes {0,1},{2,3},{4,5} i 4 sense tema
+    batches = SC.make_batches([(a, o) for a in arts], 4)
+    assert [len(b) for b in batches] == [4, 4, 2]
+    for cid in (0, 1, 2):  # els titulars d'un mateix tema van al mateix lot
+        assert len({n for n, b in enumerate(batches) for a, _ in b if a.cluster_id == cid}) == 1
+    big = [NS(id=i, cluster_id=7) for i in range(6)]
+    assert [len(b) for b in SC.make_batches([(a, o) for a in big], 4)] == [4, 2]  # un tema més gran que el lot es parteix
