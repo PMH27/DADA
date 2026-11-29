@@ -11,6 +11,20 @@ const LANGS = [
   { id: "auto", label: "Detecta-la" },
 ];
 
+/** Feina en curs: es recorda al navegador perquè una transcripció llarga (20–60 min) no es perdi si es recarrega la pàgina. */
+export const JOB_KEY = "dada.transcription.job";
+
+function storedJob(): string | null {
+  try { return window.localStorage.getItem(JOB_KEY); } catch { return null; }
+}
+
+function rememberJob(id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(JOB_KEY, id);
+    else window.localStorage.removeItem(JOB_KEY);
+  } catch { /* navegació privada: no es recorda, però funciona igual */ }
+}
+
 /** Transcripció automàtica (ADR 0015): fitxer → Speechmatics (servidor, UE) · enllaç → l'ordinador de la persona.
  *  Quan acaba, el WebVTT amb parlants passa al quadre de transcripció i s'assignen els parlants com sempre. */
 export function AutoTranscribe({
@@ -18,10 +32,10 @@ export function AutoTranscribe({
 }: {
   caps?: Capabilities["transcription"];
   videoUrl: string;
-  onTranscript: (vtt: string) => void;
+  onTranscript: (vtt: string, sourceUrl: string | null) => void;
 }) {
   const [language, setLanguage] = useState("ca");
-  const [jobId, setJobId] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<string | null>(storedJob);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [delivered, setDelivered] = useState<string | null>(null);
@@ -35,10 +49,11 @@ export function AutoTranscribe({
   });
   const data: TranscriptionJob | undefined = job.data;
   const waiting = data?.status === "queued" && data.backend === "worker";
+  const workerBusy = data?.status === "running" && data.backend === "worker";
   // Mentre una feina espera l'ordinador, es torna a mirar si s'ha connectat (mateixa clau que la pàgina: una sola petició)
   const live = useQuery({
     queryKey: ["capabilities"], queryFn: () => api<Capabilities>("/api/system/capabilities"),
-    enabled: waiting, refetchInterval: waiting ? 10_000 : false,
+    enabled: waiting || workerBusy, refetchInterval: waiting || workerBusy ? 10_000 : false,
   });
   const seenAt = (live.data?.transcription ?? caps)?.worker_seen_at ?? null;
   const online = !!seenAt && Date.now() - new Date(seenAt).getTime() < 90_000;
@@ -46,9 +61,15 @@ export function AutoTranscribe({
   useEffect(() => {
     if (data?.status === "done" && data.transcript && delivered !== data.id) {
       setDelivered(data.id);
-      onTranscript(data.transcript);
+      rememberJob(null);
+      onTranscript(data.transcript, data.source_url);
     }
+    if (data?.status === "failed") rememberJob(null);
   }, [data, delivered, onTranscript]);
+
+  useEffect(() => {  // feina recordada que ja no existeix (esborrada passades 24 h): s'oblida
+    if (job.isError && jobId) { rememberJob(null); setJobId(null); }
+  }, [job.isError, jobId]);
 
   if (!caps || (!caps.file && !caps.url)) return null;
 
@@ -56,7 +77,9 @@ export function AutoTranscribe({
     setError(null);
     setBusy(true);
     try {
-      setJobId((await run()).id);
+      const created = await run();
+      rememberJob(created.id);
+      setJobId(created.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -118,7 +141,11 @@ export function AutoTranscribe({
       {data && (
         <p className="mt-2 text-xs" role="status" data-testid="transcription-status">
           {data.status === "queued" && (online ? "A la cua: el teu ordinador la recollirà d'aquí a uns segons…" : "A la cua: esperant el teu ordinador…")}
-          {data.status === "running" && (data.backend === "worker" ? "El teu ordinador hi està treballant…" : "Transcrivint…")}
+          {data.status === "running" && (data.backend === "worker"
+            ? (online
+              ? `El teu ordinador hi està treballant (encarregada ${formatRelative(data.created_at)}). Un vídeo de 20 min tarda uns 3–6 min amb GPU i 20–40 amb CPU; pots tancar aquesta pàgina i tornar-hi.`
+              : "El teu ordinador no respon. Si s'ha tancat el treballador, torna'l a engegar: la feina tornarà a la cua sola (com a molt en 30 min).")
+            : "Transcrivint…")}
           {data.status === "failed" && <span className="text-red-700">No s'ha pogut transcriure: {data.error}</span>}
           {data.status === "done" && (
             <span className="text-emerald-800">

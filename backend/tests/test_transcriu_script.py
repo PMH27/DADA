@@ -254,3 +254,56 @@ def test_gpu_library_error_falls_back_to_cpu(tr, monkeypatch):
     monkeypatch.setattr(tr, "_transcribe_once", broken)
     with pytest.raises(ValueError):  # els altres errors no s'amaguen
         tr.transcribe(None, "m", "ca", "cuda", "int8_float16")
+
+
+def test_gpu_library_dirs_find_cuda_dlls_from_torch_or_nvidia_wheels(tr, tmp_path):
+    torch_dir = tmp_path / "torch"
+    (torch_dir / "lib").mkdir(parents=True)
+    (torch_dir / "lib" / "cublas64_12.dll").write_bytes(b"")
+    site_dir = tmp_path / "site"
+    (site_dir / "nvidia" / "cudnn" / "bin").mkdir(parents=True)
+    (site_dir / "nvidia" / "cudnn" / "bin" / "cudnn64_9.dll").write_bytes(b"")
+    (site_dir / "nvidia" / "altres" / "bin").mkdir(parents=True)  # sense DLL de CUDA: no compta
+    assert tr.gpu_library_dirs(torch_dir, [site_dir]) == [torch_dir / "lib", site_dir / "nvidia" / "cudnn" / "bin"]
+    assert tr.gpu_library_dirs(tmp_path / "no-hi-es", []) == []
+    assert tr.pick_device("cpu") == "cpu" and tr.pick_device("cuda") == "cuda"
+    assert tr.pick_device("auto") == "cpu"  # aquí no hi ha CTranslate2 ni GPU
+
+
+def test_worker_survives_network_errors(tr):
+    args = tr.parse_args(["--treballador", "--servidor", "https://dada.example"])
+
+    class Flaky(FakeAPI):
+        def __init__(self):
+            super().__init__([{"id": "a1", "url": "https://youtu.be/x", "language": "ca"}])
+            self.claims = self.sends = 0
+
+        def claim(self):
+            self.claims += 1
+            if self.claims == 1:
+                raise OSError("connexió refusada")  # p. ex. el servidor s'està redesplegant
+            return super().claim()
+
+        def result(self, job_id, vtt):
+            self.sends += 1
+            if self.sends < 3:
+                raise OSError("timed out")
+            return super().result(job_id, vtt)
+
+    api, waits = Flaky(), []
+    vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHola.\n"
+    assert tr.run_worker(api, args, once=True, work=lambda job: vtt, sleep=waits.append) == 0  # no peta: torna a provar
+    assert tr.run_worker(api, args, once=True, work=lambda job: vtt, sleep=waits.append) == 1
+    assert api.results == [("a1", vtt)] and api.sends == 3 and len(waits) == 2
+    assert tr.send_with_retry(lambda: (_ for _ in ()).throw(OSError("x")), attempts=2, sleep=waits.append) is None
+
+
+def test_worker_sends_transcript_without_speakers_if_diarization_fails(tr):
+    args = tr.parse_args(["--treballador", "--servidor", "https://dada.example"])
+
+    def no_license(*a):
+        raise RuntimeError("401 Client Error: gated repo pyannote/speaker-diarization-community-1")
+
+    assert tr.diarize_or_skip(None, "cpu", args, run=no_license) == []
+    turns = [tr.Turn(0, 1, "SPEAKER_00")]
+    assert tr.diarize_or_skip(None, "cpu", args, run=lambda *a: turns) == turns

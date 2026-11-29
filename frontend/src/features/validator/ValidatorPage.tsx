@@ -23,7 +23,11 @@ export function ValidatorPage() {
   const [videoUrl, setVideoUrl] = useState("");
   const [transcript, setTranscript] = useState("");
   const [origin, setOrigin] = useState<"pasted" | "uploaded" | "transcribed">("pasted");
-  const onAutoTranscript = useCallback((vtt: string) => { setTranscript(vtt); setOrigin("transcribed"); }, []);
+  const onAutoTranscript = useCallback((vtt: string, sourceUrl: string | null) => {
+    setTranscript(vtt);
+    setOrigin("transcribed");
+    if (sourceUrl) setVideoUrl((cur) => cur.trim() || sourceUrl);  // en tornar a la pàgina, l'enllaç del vídeo també es recupera
+  }, []);
   const [videoTitle, setVideoTitle] = useState("");
   const [channel, setChannel] = useState("");
   const [textTitle, setTextTitle] = useState("");

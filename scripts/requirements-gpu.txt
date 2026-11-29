@@ -1,0 +1,12 @@
+# GPU NVIDIA per a la transcripció local (Windows, Python 3.14). Substitueix el PyTorch «només CPU» de PyPI pel de CUDA 12.8,
+# que porta dins (torch\lib) les DLL que faster-whisper necessita: cublas64_12.dll i cudnn64_9.dll. Així la GPU serveix
+# tant per a la transcripció (faster-whisper/CTranslate2) com per a la separació de parlants (pyannote).
+# Verificat el 2026-11-29 a download.pytorch.org: hi són les DLL i aquestes empremtes. Baixada: ≈ 2,8 GB.
+# Instal·lació (regla 6: revisa-ho abans; NO s'instal·la sol):
+#   .\.venv-transcriu\Scripts\python -m pip install --no-deps -r scripts\requirements-gpu.txt
+# Desfer-ho (tornar a CPU): .\.venv-transcriu\Scripts\python -m pip install --no-deps --force-reinstall torch==2.11.0 torchaudio==2.11.1
+--index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128 \
+    --hash=sha256:d6c21797ff75271b4fbdd905e2d703be4ecea5ea5bbdde4d1c201e9c71bc411d
+torchaudio==2.11.0+cu128 \
+    --hash=sha256:44545a8059a5ac730fbb4e9a0087345209627f97aff8e160ca79c861ae3d19ca

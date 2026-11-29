@@ -37,21 +37,40 @@ pip install -r scripts\requirements-transcriu.lock.txt
 `requirements-transcriu.txt` té les 5 dependències directes amb versió exacta; el `.lock.txt`, totes les transitives (resoltes per a
 Windows + Python 3.14 el 2026-11-28).
 
-**GPU NVIDIA (opcional).** La roda de PyTorch de PyPI per a Windows és només CPU, i la transcripció també funciona sense GPU (més lenta).
-Per usar la GPU:
-- **pyannote:** reinstal·la `torch==2.11.0` i `torchaudio==2.11.1` des de l'índex CUDA de PyTorch (l'ordre exacta és a
-  [pytorch.org/get-started](https://pytorch.org/get-started/locally/)).
-- **faster-whisper:** necessita cuBLAS i cuDNN 9 per a CUDA 12 (vegeu la secció «GPU» de
-  [faster-whisper](https://github.com/SYSTRAN/faster-whisper#gpu)).
+### GPU NVIDIA (opcional, molt més ràpid)
 
-Amb 4 GB de VRAM: el model `large-v3` en `int8_float16` hi cap (~3 GB). L'script allibera la GPU abans de separar parlants, perquè no
-calgui tenir els dos models alhora.
+El PyTorch de PyPI per a Windows és **només CPU**, i faster-whisper necessita les DLL de CUDA 12 (`cublas64_12.dll`,
+`cudnn64_9.dll`): sense elles surt «Library cublas64_12.dll is not found» i el treballador continua amb la CPU. La solució és
+**una sola instal·lació**: el PyTorch amb CUDA 12.8 (`scripts/requirements-gpu.txt`, versions i empremtes sha256 fixades), que
+porta aquestes DLL a `torch\lib`; `transcriu.py` les fa visibles a faster-whisper i pyannote també passa a la GPU.
+
+1. Comprova que tens una GPU NVIDIA i un controlador recent: `nvidia-smi` (ha de mostrar la GPU i «CUDA Version: 12.x» o més).
+   Si no, actualitza el controlador des de nvidia.com.
+2. Instal·la-ho (≈ 2,8 GB):
+   ```powershell
+   .\.venv-transcriu\Scripts\python -m pip install --no-deps -r scripts\requirements-gpu.txt
+   ```
+3. Comprova-ho (ha de dir `True` i el nom de la GPU):
+   ```powershell
+   .\.venv-transcriu\Scripts\python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+   ```
+4. Engega el treballador amb `-Dispositiu cuda` (o sense res: `auto` fa servir la GPU si la troba). A la consola veuràs
+   `Llibreries de CUDA: …\torch\lib`, «(cuda, int8_float16)» i «Separant parlants amb pyannote (GPU…)».
+
+Temps orientatius per a 20 min d'àudio: CPU, 20–40 min (transcripció) + 10–20 min (parlants); GPU de 4 GB, 3–6 min en total.
+Amb 4 GB de VRAM el model `large-v3` en `int8_float16` hi cap (~3 GB): l'script allibera la GPU abans de separar parlants.
+Si `int8_float16` dona problemes en una GPU antiga, prova `--precisio int8`. Per tornar a CPU:
+`.\.venv-transcriu\Scripts\python -m pip install --no-deps --force-reinstall torch==2.11.0 torchaudio==2.11.1`.
 
 ## 2. Token de Hugging Face (només per separar parlants)
 
 1. Crea un compte a Hugging Face i un **token de lectura** (Settings → Access Tokens).
 2. Accepta les condicions de [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1).
-3. Defineix-lo només a la sessió (no el desis a cap fitxer del repositori):
+3. Amb `treballador.ps1`, enganxa'l **amb el botó dret** quan te'l demani. Espera que surti la pregunta abans d'enganxar;
+   si la deixes buida, et pregunta si vols continuar sense parlants. Al final et pregunta si vols que l'ordinador **recordi** els
+   tokens (es desen a les variables del teu usuari de Windows, no al repositori; `-Oblida` els esborra). `-SenseParlants` no el demana.
+   Si un token no funciona (o no has acceptat les condicions), la transcripció arriba igualment, sense parlants, i la consola diu per què.
+4. Si fas servir `transcriu.py` directament, defineix-lo només a la sessió (no el desis a cap fitxer del repositori):
 
 ```powershell
 $env:HF_TOKEN = "hf_..."

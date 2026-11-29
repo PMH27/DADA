@@ -211,6 +211,48 @@ def download_audio(url: str, folder: Path) -> tuple[Path, dict]:
 
 
 GPU_LIBRARY_HINTS = ("cublas", "cudnn", "cudart", "cuda driver", "cuda failed", "no cuda", "cuda error")
+GPU_DLL_PATTERNS = ("cublas64_*.dll", "cudnn64_*.dll")
+
+
+def gpu_library_dirs(torch_dir: Path | None = None, site_dirs: list[Path] | None = None) -> list[Path]:
+    """Carpetes amb les DLL de CUDA 12 (cuBLAS, cuDNN) que porten els paquets pip: el PyTorch amb CUDA (`torch/lib`,
+    `scripts/requirements-gpu.txt`) o els paquets `nvidia-*-cu12` (`nvidia/*/bin`). No importa torch (és lent)."""
+    import importlib.util
+    import site
+
+    if torch_dir is None:
+        spec = importlib.util.find_spec("torch")
+        torch_dir = Path(spec.origin).parent if spec and spec.origin else None
+    if site_dirs is None:
+        site_dirs = [Path(d) for d in [*site.getsitepackages(), site.getusersitepackages()]]
+    candidates = [torch_dir / "lib"] if torch_dir else []
+    for root in site_dirs:
+        candidates += sorted((root / "nvidia").glob("*/bin"))
+    return [d for d in dict.fromkeys(candidates) if d.is_dir() and any(any(d.glob(pat)) for pat in GPU_DLL_PATTERNS)]
+
+
+def enable_gpu_libraries() -> list[Path]:
+    """A Windows, fa visibles les DLL de CUDA a CTranslate2 (faster-whisper) abans d'importar-lo: sense això, encara que
+    hi siguin, surt «Library cublas64_12.dll is not found». A Linux/macOS no cal (no fa res)."""
+    if os.name != "nt":
+        return []
+    dirs = gpu_library_dirs()
+    for d in dirs:
+        os.add_dll_directory(str(d))
+        os.environ["PATH"] = str(d) + os.pathsep + os.environ.get("PATH", "")
+    return dirs
+
+
+def pick_device(requested: str) -> str:
+    """`auto` → `cuda` si CTranslate2 veu una GPU de NVIDIA; si no, `cpu`."""
+    if requested != "auto":
+        return requested
+    try:
+        import ctranslate2
+
+        return "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
+    except Exception:  # noqa: BLE001
+        return "cpu"
 
 
 def is_gpu_library_error(exc: BaseException) -> bool:
@@ -256,16 +298,49 @@ def diarize(audio, device: str, num: int | None, min_n: int | None, max_n: int |
 
     token = os.environ.get("HF_TOKEN")
     if not token:
-        raise SystemExit("Falta HF_TOKEN (token de lectura de Hugging Face, amb la llicència del model acceptada). "
+        try:  # també val el token desat amb «hf auth login»
+            from huggingface_hub import get_token
+
+            token = get_token()
+        except Exception:  # noqa: BLE001
+            token = None
+    if not token:
+        raise RuntimeError("Falta HF_TOKEN (token de lectura de Hugging Face, amb la llicència del model acceptada). "
                          "Vegeu docs/transcripcio-local.md o useu --sense-parlants.")
     pipeline = Pipeline.from_pretrained(DIARIZATION_MODEL, token=token)
-    if device == "cuda" or (device == "auto" and torch.cuda.is_available()):
+    if device in ("cuda", "auto") and torch.cuda.is_available():
         pipeline.to(torch.device("cuda"))
+        where = "GPU"
+    else:
+        where = "CPU"
+        if device == "cuda":  # el PyTorch per defecte de Windows és només CPU: cal el de CUDA (requirements-gpu.txt)
+            print("  (pyannote va amb la CPU: aquest PyTorch no té CUDA; vegeu «GPU NVIDIA» a docs/transcripcio-local.md)",
+                  file=sys.stderr, flush=True)
+    print(f"Separant parlants amb pyannote ({where}; amb CPU pot trigar tant com la transcripció)…", file=sys.stderr, flush=True)
     kwargs = {k: v for k, v in {"num_speakers": num, "min_speakers": min_n, "max_speakers": max_n}.items() if v}
-    result = pipeline({"waveform": torch.from_numpy(audio).unsqueeze(0), "sample_rate": SAMPLE_RATE}, **kwargs)
+    waveform = {"waveform": torch.from_numpy(audio).unsqueeze(0), "sample_rate": SAMPLE_RATE}
+    try:
+        from pyannote.audio.pipelines.utils.hook import ProgressHook
+    except ImportError:  # pragma: no cover - depèn de la versió de pyannote
+        result = pipeline(waveform, **kwargs)
+    else:
+        with ProgressHook() as hook:
+            result = pipeline(waveform, hook=hook, **kwargs)
     # pyannote 4: la versió «exclusiva» (un sol parlant alhora) encaixa millor amb les paraules de la transcripció
     annotation = getattr(result, "exclusive_speaker_diarization", None) or getattr(result, "speaker_diarization", result)
     return [Turn(t.start, t.end, str(spk)) for t, _, spk in annotation.itertracks(yield_label=True)]
+
+
+def diarize_or_skip(audio, device: str, args: argparse.Namespace, run=None) -> list[Turn]:
+    """En mode treballador, un error de pyannote (token, llicència no acceptada, memòria…) no ha de llençar una
+    transcripció que ja ha costat minuts: s'envia sense parlants i s'explica per què a la consola."""
+    try:
+        return (run or diarize)(audio, device, args.parlants, args.min_parlants, args.max_parlants)
+    except Exception as exc:  # noqa: BLE001
+        print(f"\n  ⚠ No s'han pogut separar els parlants ({type(exc).__name__}: {exc}). Envio la transcripció sense "
+              "parlants. Comprova el token de Hugging Face i que has acceptat les condicions de "
+              f"https://huggingface.co/{DIARIZATION_MODEL}", file=sys.stderr, flush=True)
+        return []
 
 
 # --- mode treballador: l'ordinador fa les feines que la web li encarrega (ADR 0015) -------------------------------------
@@ -378,17 +453,12 @@ def run_ai_job(api: WorkerAPI, job: dict, model: str, call=None) -> int:
 def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> tuple[str, dict]:
     """Tot el procés local per a una font (fitxer o URL): retorna (WebVTT amb parlants, metadades)."""
 
-    device = args.dispositiu
-    if device == "auto":
-        try:
-            import ctranslate2
-            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
-        except Exception:  # noqa: BLE001
-            device = "cpu"
+    device = pick_device(args.dispositiu)
     compute = args.precisio or ("int8_float16" if device == "cuda" else "int8")
     model_name = args.model or default_model(language)
     with tempfile.TemporaryDirectory(prefix="dada-transcriu-") as tmp:
         if is_url(source):
+            print("  Baixant l'àudio…", file=sys.stderr, flush=True)
             path, meta = download_audio(source, Path(tmp))
         else:
             path = Path(source)
@@ -396,11 +466,28 @@ def transcribe_to_vtt(source: str, language: str, args: argparse.Namespace) -> t
                 raise SystemExit(f"No existeix el fitxer: {path}")
             meta = {"title": path.stem}
         audio = decode_audio_file(path)
+    print(f"  Transcrivint {vtt_time(len(audio) / SAMPLE_RATE)} d'àudio amb {model_name} ({device}, {compute})…",
+          file=sys.stderr, flush=True)
     segments, detected = transcribe(audio, model_name, language, device, compute)
-    turns = [] if args.sense_parlants else diarize(audio, device, args.parlants, args.min_parlants, args.max_parlants)
+    turns = [] if args.sense_parlants else diarize_or_skip(audio, device, args)
     final = rename_speakers(merge_turns(split_by_speaker(segments, turns)))
-    meta |= {"language": detected, "model": model_name, "diarization": None if args.sense_parlants else DIARIZATION_MODEL}
+    meta |= {"language": detected, "model": model_name, "diarization": DIARIZATION_MODEL if turns else None}
     return to_vtt(final), meta
+
+
+def send_with_retry(send, *, attempts: int = 4, wait_s: float = 15.0, sleep=None) -> int | None:
+    """Una transcripció de mitja hora no s'ha de perdre per un tall de xarxa en enviar-la: es reprova uns quants cops."""
+    import time
+
+    sleep = sleep or time.sleep
+    for i in range(attempts):
+        try:
+            return send()
+        except OSError as exc:
+            print(f"  (no s'ha pogut enviar: {exc}; reprovo…)", file=sys.stderr)
+            if i < attempts - 1:
+                sleep(wait_s)
+    return None
 
 
 def run_worker(api: WorkerAPI, args: argparse.Namespace, *, once: bool = False, sleep=None, work=None) -> int:
@@ -413,7 +500,14 @@ def run_worker(api: WorkerAPI, args: argparse.Namespace, *, once: bool = False, 
     done = 0
     print(f"Treballador connectat a {api.base} (Ctrl+C per aturar).", file=sys.stderr)
     while True:
-        job = api.claim()
+        try:
+            job = api.claim()
+        except OSError as exc:  # sense xarxa, servidor reiniciant-se…: s'espera i es torna a provar, no s'atura
+            print(f"Sense connexió amb el servidor ({exc}); torno a provar d'aquí a {args.interval:.0f} s…", file=sys.stderr)
+            if once:
+                return done
+            sleep(args.interval)
+            continue
         if job is None:
             if not getattr(args, "sense_ia", True) and ollama_ready():
                 ai_job = api.claim_ai()
@@ -433,17 +527,24 @@ def run_worker(api: WorkerAPI, args: argparse.Namespace, *, once: bool = False, 
 
         def beat(job_id: str = job["id"], stop: threading.Event = stop) -> None:
             while not stop.wait(60):
-                api.heartbeat(job_id)
+                try:
+                    api.heartbeat(job_id)
+                except OSError:  # un tall de xarxa no ha d'aturar el senyal: es reprova al minut següent
+                    pass
 
         threading.Thread(target=beat, daemon=True).start()
         try:
             vtt = work(job)
-            status = api.result(job["id"], vtt)
-            print(f"  → enviada (HTTP {status})", file=sys.stderr)
-            done += 1
         except Exception as exc:  # noqa: BLE001 — qualsevol error es retorna al servidor i el bucle continua
-            api.fail(job["id"], f"{type(exc).__name__}: {exc}")
+            try:
+                api.fail(job["id"], f"{type(exc).__name__}: {exc}")
+            except OSError:
+                pass  # si no es pot avisar, la feina torna a la cua sola quan caduca el termini
             print(f"  → error: {exc}", file=sys.stderr)
+        else:
+            status = send_with_retry(lambda job_id=job["id"], text=vtt: api.result(job_id, text), sleep=sleep)
+            print(f"  → enviada (HTTP {status})" if status else "  → no s'ha pogut enviar (sense connexió)", file=sys.stderr)
+            done += 1 if status and status < 300 else 0
         finally:
             stop.set()
         if once:
@@ -477,6 +578,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")  # Windows sense mode desenvolupador: avís inofensiu
+    if args.dispositiu != "cpu":
+        for d in enable_gpu_libraries():
+            print(f"Llibreries de CUDA: {d}", file=sys.stderr)
     if args.treballador:
         token = os.environ.get("DADA_WORKER_TOKEN", "")
         if not args.servidor or len(token) < 24:
@@ -485,13 +589,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.font:
         raise SystemExit("Indica un fitxer o una URL (o usa --treballador).")
 
-    device = args.dispositiu
-    if device == "auto":
-        try:
-            import ctranslate2
-            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
-        except Exception:  # noqa: BLE001
-            device = "cpu"
+    device = pick_device(args.dispositiu)
     compute = args.precisio or ("int8_float16" if device == "cuda" else "int8")
     model_name = args.model or default_model(args.idioma)
 
@@ -511,7 +609,6 @@ def main(argv: list[str] | None = None) -> int:
     segments, language = transcribe(audio, model_name, args.idioma, device, compute)
     turns: list[Turn] = []
     if not args.sense_parlants:
-        print("Separant parlants (pyannote)…", file=sys.stderr)
         turns = diarize(audio, device, args.parlants, args.min_parlants, args.max_parlants)
     final = rename_speakers(merge_turns(split_by_speaker(segments, turns)))
 
